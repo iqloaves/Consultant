@@ -1,15 +1,447 @@
+// Become A Consultant — game bootstrap and controller.
+import * as THREE from 'three';
 import { World } from './world/world.js';
 import { audio } from './core/audio.js';
-const w = new World(document.getElementById('game'), { quality: new URLSearchParams(location.search).get('q') || 'high', audio });
-window.__world = w;
-w.build().then(() => {
-  const p = w.createPlayer({ female: true, skin: 2, hairStyle: 'bun' });
-  const sp = new URLSearchParams(location.search);
-  const x = +(sp.get('x') ?? 0), z = +(sp.get('z') ?? -8), y = +(sp.get('y') ?? 0.12), yaw = +(sp.get('yaw') ?? Math.PI);
-  p.teleport({ x, y, z, copy() {} } && new (p.position.constructor)(x, y, z), yaw);
-  p.indoor = sp.get('in') === '1';
-  w.engine.setTimeOfDay(+(sp.get('t') ?? 10));
-  w.engine.onUpdate((dt, t) => { p.update(dt); w.city.update(dt, t, p); w.hospital.update(dt, p); w.apartment.update(dt); w.updateNPCs(dt); w.lights.update(dt, p.position, w.engine.nightFactor); w.engine.followShadow(p.position); for (const m of w.hospital.monitors) m.update(dt); });
-  w.engine.start();
-  window.__ready = true;
-});
+import { store, fmtClock } from './core/state.js';
+import { NURSE_RANKS, rankProgress } from './core/ranks.js';
+import { h, modal, toast, fade, overlays, onOverlayChange, confirmBox } from './ui/dom.js';
+import { loadingScreen, mainMenu, pathwayScreen, createCharacter } from './ui/screens.js';
+import { HUD } from './ui/hud.js';
+import { openTablet } from './ui/tablet.js';
+import { runQuiz } from './ui/quiz.js';
+import { getBank, selectItems, MODULES, DIFF } from './data/questions/bank.js';
+import { CaseManager, condById } from './sim/cases.js';
+import { Encounters } from './sim/encounter.js';
+import { PROCEDURES } from './data/procedures.js';
+import * as MG from './sim/minigames.js';
+import { ALL_CONDITIONS } from './data/questions/genClinical.js';
+import { DRUGS } from './data/drugs.js';
+import { mulberry, shuffle, pick } from './data/questions/common.js';
+
+const params = new URLSearchParams(location.search);
+const isMobile = matchMedia('(pointer: coarse)').matches;
+
+class Game {
+  constructor() { this.store = store; this.waypoint = null; this.timeAcc = 0; this.sessionN = 0; }
+
+  async boot() {
+    const L = loadingScreen();
+    const saved = store.load();
+    const quality = params.get('q') || saved?.settings.quality || (isMobile ? 'low' : 'high');
+    this.world = new World(document.getElementById('game'), { quality, audio });
+    window.__game = this;
+    await this.world.build((p, t) => L.set(p * 0.9, t));
+    L.set(0.93, 'Compiling the question bank…');
+    await new Promise((r) => setTimeout(r, 30));
+    const bank = getBank();
+    L.set(1, `${bank.stats.total.toLocaleString()} questions ready`);
+    this.player = this.world.createPlayer(saved?.profile || { female: true, skin: 2, hairStyle: 'bun', scrubs: 'teal' });
+    this.player.enabled = false;
+    // menu backdrop: slow orbit of the hospital at golden hour
+    this.world.engine.setTimeOfDay(17.6, false);
+    this.menuCam = true;
+    this.engineLoop();
+    this.world.engine.start();
+    window.__ready = true;
+    L.done();
+    if (params.get('autostart') === '1') return this.quickStart();
+    mainMenu({ hasSave: !!saved, bankTotal: bank.stats.total, onContinue: () => this.startGame(false), onNew: () => this.newCareer(), onSettings: () => this.settingsQuick() });
+    addEventListener('pointerdown', () => audio.init(), { once: true });
+  }
+
+  settingsQuick() { const m = modal({ title: 'Settings', cls: 'narrow' }); const q = h('div.chips', ['low', 'medium', 'high', 'ultra'].map((k) => h('span.chip' + (this.world.engine.qualityName === k ? '.on' : ''), { onclick: (e) => { [...q.children].forEach((x) => x.classList.remove('on')); e.target.classList.add('on'); this.world.engine.setQuality(k); } }, k))); m.body.append(h('b', 'Graphics quality'), h('div', { style: { height: '8px' } }), q); }
+
+  async newCareer() {
+    const career = await pathwayScreen();
+    const look = await createCharacter();
+    store.create({ name: look.name, female: look.female, skin: look.skin, hair: look.hair, hairStyle: look.hairStyle, scrubs: look.scrubs, height: look.height, bulk: look.bulk, country: look.country, career });
+    // rebuild player with the chosen look
+    this.world.scene.remove(this.player.char.root);
+    this.player = this.world.createPlayer(store.state.profile);
+    this.startGame(true);
+  }
+  async quickStart() { // test hook: ?autostart=1
+    if (!store.load()) store.create({ name: 'Test Nurse', female: true, skin: 2, hair: 0, hairStyle: 'bun', scrubs: 'teal', height: 1, bulk: 1, country: 'Nigeria', career: 'nurse' });
+    this.world.scene.remove(this.player.char.root); this.player = this.world.createPlayer(store.state.profile);
+    this.startGame(false);
+  }
+
+  startGame(fresh) {
+    const S = store.state;
+    audio.init(); audio.setVolume(S.settings.volume);
+    this.player.sensitivity = S.settings.sensitivity;
+    if (S.settings.quality && S.settings.quality !== this.world.engine.qualityName) this.world.engine.setQuality(S.settings.quality);
+    this.cases = new CaseManager(store, this.world);
+    this.enc = new Encounters(this);
+    this.hud = new HUD(this);
+    this.menuCam = false; this.player.enabled = true;
+    this.cases.placeAll();
+    // spawn
+    const A = this.world.apartment;
+    const pos = params.get('x') ? { x: +params.get('x'), y: +(params.get('y') ?? 0.12), z: +params.get('z'), yaw: +(params.get('yaw') ?? 0) } : S.pos;
+    if (pos && !fresh) this.player.teleport(new THREE.Vector3(pos.x, pos.y, pos.z), pos.yaw);
+    else this.player.teleport(A.spots.home.clone(), Math.PI);
+    if (params.get('t')) S.minutes = +params.get('t') * 60;
+    this.bindKeys();
+    store.on((type, data) => this.onEvent(type, data));
+    onOverlayChange((n) => { this.player.enabled = n === 0 && !this.enc.active; if (n) this.hud.setPrompt(null); });
+    setInterval(() => this.autosave(), 45000);
+    addEventListener('visibilitychange', () => document.hidden && this.autosave());
+    addEventListener('beforeunload', () => this.autosave());
+    this.started = true;
+    if (fresh) this.intro();
+    else toast(`Welcome back, ${S.profile.name}. Day ${S.day}, ${fmtClock(S.minutes)}.`, 'good');
+  }
+
+  intro() {
+    const S = store.state;
+    const m = modal({ title: 'Welcome, Intern Nurse', icon: '🎓', cls: 'narrow' });
+    m.body.append(h('p', { style: { lineHeight: 1.65 } }, `Congratulations, ${S.profile.name}. You have just completed your BNSc and begin your internship at `, h('b', 'Unity Teaching Hospital'), ' today.'),
+      h('p', { style: { lineHeight: 1.65 } }, 'You live in Apartment 3B, Harmony Court. The hospital is directly across Unity Avenue. Each day: clock in at the Staff Locker, care for your allocated patients, catch medication errors, perform procedures and keep learning. Promotion takes real time and effort — there are no shortcuts.'),
+      h('div.card', { style: { fontSize: '13px', lineHeight: 1.7 } }, h('b', 'Controls'), h('div', 'WASD move · Shift run · Click to capture mouse · Wheel zoom · E interact · Tab tablet · P patients · Q practice · Esc close')));
+    m.foot.append(h('button.btn.primary', { onclick: () => m.close() }, 'Let’s go'));
+  }
+
+  // ------------------------------------------------------------------ input
+  bindKeys() {
+    addEventListener('keydown', (e) => {
+      if (!this.started || e.repeat) return;
+      if (e.target.tagName === 'INPUT') return;
+      if (e.code === 'Tab') { e.preventDefault(); if (!overlays.open) this.openTablet(); return; }
+      if (overlays.open || this.enc.active) return;
+      if (e.code === 'KeyE') this.interact();
+      if (e.code === 'KeyP') this.openTablet('patients');
+      if (e.code === 'KeyQ') this.openTablet('practice');
+      if (e.code === 'KeyM') this.openMapHelp();
+    });
+  }
+  openTablet(tab) { if (overlays.open) return; document.exitPointerLock?.(); openTablet(this, tab); }
+  openMapHelp() {
+    const m = modal({ title: 'City & hospital guide', icon: '🗺️', cls: 'narrow' });
+    m.body.append(h('div.kv', ...[['Harmony Court (home)', 'South side of Unity Avenue — Apartment 3B on the 3rd floor (lobby elevator).'], ['Unity Teaching Hospital', 'North side of Unity Avenue. Main entrance faces the avenue.'], ['Ground floor', 'Lobby & reception · Staff room & lockers (west) · Elevators · Emergency Dept (east) · Med–Surg Ward (west, rear) · Nurses’ station & medication room (centre) · ICU · Skills Lab & Exam Hall (east, rear)'], ['Floor 2', 'Labour & Delivery · Midwives’ station · Paediatrics'], ['City Medical Library', 'Across Harmony Street, south side — reading room'], ['Pharmacy', 'Behind the hospital, near Harmony Street']].flatMap(([k, v]) => [h('dt', k), h('dd', v)])));
+  }
+
+  // ------------------------------------------------------------ interaction
+  nearest() {
+    const p = this.player.position; let best = null; let bd = 1e9;
+    for (const it of this.world.reg.interactables) {
+      if (!it.enabled || !it.id) continue;
+      if (Math.abs(p.y - (it.floorY ?? it.pos.y)) > 1.6) continue;
+      const d = Math.hypot(p.x - it.pos.x, p.z - it.pos.z);
+      if (d < it.r && d < bd) { bd = d; best = { kind: 'it', it, label: it.label }; }
+    }
+    if (this.cases) for (const s of this.cases.slots) {
+      if (!s.patient) continue; if (Math.abs(p.y - s.y) > 1.6) continue;
+      const d = Math.hypot(p.x - s.nursePos.x, p.z - s.nursePos.z);
+      if (d < 1.7 && d < bd + 0.3) {
+        const pt = this.cases.active.find((x) => x.slotId === s.id);
+        if (pt) { const t = this.cases.tasks(pt)[0]; bd = d; best = { kind: 'bed', slot: s, p: pt, label: `${pt.name} — ${t ? t.label.split(':')[0] : 'review chart'}` }; }
+      }
+    }
+    for (const [door, label, id] of [[this.world.city.libraryDoor, 'City Medical Library — reading room (Home Reading, bonus XP)', 'citylib'], [this.world.city.pharmacyDoor, 'Community Pharmacy — counselling & pharmacology drills', 'pharmacy']]) {
+      if (!door) continue; const d = Math.hypot(p.x - door.x, p.z - door.z); if (d < 2.2 && d < bd) { bd = d; best = { kind: 'it', it: { id }, label }; }
+    }
+    return best;
+  }
+  interact() {
+    const n = this.nearest(); if (!n) return;
+    audio.click();
+    if (n.kind === 'bed') return this.attend(n.p);
+    const it = n.it;
+    if (it.doors) { const open = !it.doors[0].open; it.doors.forEach((d) => d.toggle(open)); audio.door(); return; }
+    const S = store.state;
+    switch (it.id) {
+      case 'locker': return this.shiftToggle();
+      case 'elevator': return this.elevatorMenu();
+      case 'aptElevator': return this.ride(this.world.apartment.spots.floorElevator, 0, 'Floor 3');
+      case 'aptElevator3': return this.ride(this.world.apartment.spots.lobbyElevator, Math.PI, 'Lobby');
+      case 'station': case 'station2': return this.workstation(it.id === 'station2');
+      case 'board': return this.openTablet('patients');
+      case 'medroom': return this.pickModule(['pharm', 'calc'], 'Automated Dispensing Cabinet');
+      case 'exam': return this.examHall();
+      case 'skills': return this.skillsLab();
+      case 'reception': return this.reception();
+      case 'triage': return this.caseRoulette();
+      case 'study': return this.runModule('home', { bonus: 1.25, label: 'Study desk' });
+      case 'citylib': return this.runModule('home', { bonus: 1.4, label: 'City Medical Library' });
+      case 'pharmacy': return this.runModule('pharm', { bonus: 1.1 });
+      case 'library': return this.openTablet('library');
+      case 'sleep': return this.sleep();
+      case 'eat': return this.eat();
+      case 'tv': return this.documentary();
+      default: toast(n.label);
+    }
+    void S;
+  }
+  async ride(spot, yaw, label) {
+    audio.elevator();
+    await fade(() => { this.player.teleport(spot.clone(), yaw); store.advance(1); });
+    toast(`🛗 ${label}`);
+  }
+  elevatorMenu() {
+    const H = this.world.hospital; const S = store.state;
+    const m = modal({ title: 'Elevator', icon: '🛗', cls: 'narrow' });
+    const floors = [['Ground — Lobby, ER, Ward, ICU, Skills Lab', H.spots.elevatorG, true], ['Floor 2 — Labour & Delivery, Paediatrics', H.spots.elevator2, true], ['Floor 3 — Operating Theatres', null, false, 'Opens at Senior Nursing Officer'], ['Floor 4 — Nursing Administration', null, false, 'Opens at Director ranks'], ['Roof — Helipad', null, false, 'Restricted']];
+    m.body.append(h('div.elev', floors.map(([l, spot, open, why]) => h('button.btn', { disabled: !open, onclick: () => { m.close(); this.ride(spot, Math.PI, l.split(' —')[0]); } }, l, h('span.small.mute', open ? (Math.abs(this.player.position.y - spot.y) < 1 ? 'You are here' : '') : `🔒 ${why}`)))));
+    void S;
+  }
+
+  // ------------------------------------------------------------------ shifts
+  shiftToggle() {
+    const S = store.state; const hr = S.minutes / 60;
+    if (!S.onShift) {
+      if (hr < 6 || hr > 21) return toast('Shifts run between 06:00 and 21:00. Go home and rest.', 'warn');
+      if (S.energy < 15) return toast('You are exhausted. Eat and sleep before your next shift.', 'warn');
+      S.onShift = true; S.shiftStart = S.minutes; S.shiftDay = S.day; S.shiftTasks = 0;
+      audio.notify();
+      const adm = this.cases.fill();
+      toast(`🕘 Clocked in at ${fmtClock(S.minutes)}. ${this.cases.active.length} patient(s) allocated${adm.length ? `, ${adm.length} new admission(s)` : ''}.`, 'good', 5000);
+      if (S.flags.firstShift) { S.flags.firstShift = false; this.firstShiftBrief(); }
+    } else {
+      const dur = (S.day - S.shiftDay) * 1440 + S.minutes - S.shiftStart;
+      const counts = dur >= 240 && S.shiftTasks >= 3;
+      const msg = counts ? `Shift complete (${Math.floor(dur / 60)} h, ${S.shiftTasks} care episodes). +120 XP` : `Clocking out early: a shift counts after 4 hours and at least 3 care episodes (you: ${Math.floor(dur / 60)} h, ${S.shiftTasks}).`;
+      confirmBox('Clock out?', msg, 'Clock out').then((ok) => {
+        if (!ok) return;
+        S.onShift = false;
+        if (counts) { S.stats.shifts++; if (S.lastWorkedDay !== S.day) { S.stats.daysWorked++; S.lastWorkedDay = S.day; } store.addXP(120); audio.levelUp(); }
+        toast(counts ? '✅ Shift logged toward promotion.' : 'Shift not counted.', counts ? 'good' : 'warn');
+        this.checkRank();
+        store.save();
+      });
+    }
+  }
+  firstShiftBrief() {
+    const m = modal({ title: 'Charge Nurse Grace — first-day briefing', icon: '👩🏾‍⚕️', cls: 'narrow' });
+    m.body.append(h('p', { style: { lineHeight: 1.65 } }, '“Welcome to the ward! Your patients are on the tablet (P) and marked on your minimap. New admissions need full clerking: history, examination, what is most likely, investigations and a plan. Then medications — check every order. Some charts contain errors on purpose; it happens in real life. Catch them.”'),
+      h('p', { style: { lineHeight: 1.65 } }, '“The nurses’ station has Daily Work Prep. The medication room drills pharmacology and calculations. The Skills Lab has the manikin and exam terminals. Patients stay for realistic lengths of time — come back each shift.”'));
+    m.foot.append(h('button.btn.primary', { onclick: () => m.close() }, 'Understood'));
+  }
+  attend(p) {
+    const S = store.state;
+    if (!S.onShift) return toast('Clock in at the Staff Locker to care for patients.', 'warn');
+    const t = this.cases.tasks(p);
+    if (!t.length) return toast(`${p.name}: all care for today is complete. Recovery ${Math.round(p.progress)}%.`);
+    if (t.length === 1) return this.enc.open(p, t[0].id);
+    const m = modal({ title: `${p.name}`, icon: '🛏️', cls: 'narrow' });
+    m.body.append(h('div.col', t.map((x) => h(`button.btn${x.urgent ? '.danger' : ''}`, { style: { justifyContent: 'flex-start' }, onclick: () => { m.close(); this.enc.open(p, x.id); } }, x.label))));
+  }
+  afterEncounter(p, taskId, quality) {
+    const S = store.state; S.shiftTasks++;
+    if (this.waypoint?.p === p && !this.cases.tasks(p).length) this.waypoint = null;
+    this.checkRank(); store.save();
+    void quality; void taskId;
+  }
+
+  // ----------------------------------------------------------------- places
+  workstation(floor2) {
+    const m = modal({ title: floor2 ? 'Midwives’ Station' : 'Clinical Workstation', icon: '🖥️', cls: 'narrow' });
+    const S = store.state;
+    m.body.append(h('div.col',
+      h('button.btn', { style: { justifyContent: 'space-between' }, onclick: () => { m.close(); this.runModule(floor2 ? 'specialty' : 'daily', { shift: true }); } }, floor2 ? 'Maternal & child health practice' : 'Daily Work Prep', h('span.small.mute', S.onShift ? 'counts as shift work' : '')),
+      h('button.btn', { style: { justifyContent: 'space-between' }, onclick: () => { m.close(); this.runModule('situational', { shift: true }); } }, 'Situational demands', h('span.small.mute', 'priorities & escalation')),
+      h('button.btn', { style: { justifyContent: 'space-between' }, onclick: () => { m.close(); this.runModule('labs'); } }, 'Results & scores review', h('span.small.mute', 'labs · ABGs · scores')),
+      h('button.btn', { style: { justifyContent: 'space-between' }, onclick: () => { m.close(); this.openTablet('patients'); } }, 'Patient list & tasks', h('span.small.mute', `${this.cases.active.length} patients`))));
+  }
+  pickModule(ids, title) {
+    const m = modal({ title, icon: '💊', cls: 'narrow' });
+    m.body.append(h('div.col', ids.map((id) => { const mod = MODULES.find((x) => x.id === id); return h('button.btn', { style: { justifyContent: 'space-between' }, onclick: () => { m.close(); this.runModule(id); } }, mod.name, h('span.small.mute', mod.desc.slice(0, 60) + '…')); })));
+  }
+  examHall() {
+    const prog = rankProgress(store.state);
+    const m = modal({ title: 'Exam Terminals', icon: '🖥️', cls: 'narrow' });
+    m.body.append(h('div.col',
+      h('button.btn.primary', { disabled: !prog.ready, style: { justifyContent: 'space-between' }, onclick: () => { m.close(); this.promotionExam(); } }, prog.next ? `Promotion exam → ${prog.next.short}` : 'Summit reached', h('span.small', prog.ready ? 'Unlocked' : '🔒 requirements pending')),
+      h('button.btn', { style: { justifyContent: 'space-between' }, onclick: () => { m.close(); this.runModule('promo'); } }, 'Adaptive mock exam (40)', h('span.small.mute', 'timed · all domains')),
+      h('button.btn', { style: { justifyContent: 'space-between' }, onclick: () => { m.close(); this.runModule('cases'); } }, 'Unfolding case studies', h('span.small.mute', '6-step clinical judgement')),
+      h('button.btn', { style: { justifyContent: 'space-between' }, onclick: () => { m.close(); this.runModule('ecg'); } }, 'ECG & rhythms', h('span.small.mute', 'live strips'))));
+  }
+  skillsLab() {
+    const m = modal({ title: 'Skills Lab — Simulation Manikin', icon: '🧑‍⚕️', cls: 'narrow' });
+    const go = async (id) => {
+      m.close(); const proc = PROCEDURES[id]; const ch = this.player.char; ch.setPose(proc.pose); this.player.enabled = false;
+      const map = { bp: () => MG.bpGame({ sbp: 100 + Math.round(Math.random() * 70), dbp: 60 + Math.round(Math.random() * 30) }), ecg: MG.ecgGame, cannula: MG.cannulaGame, inject: () => MG.injectGame(Math.random() < 0.5 ? 'IM' : 'SC'), cpr: MG.cprGame, o2: () => MG.o2Game(pick(Math.random, ['copd', 'severe', 'mild', 'child'])), glucose: () => MG.glucoseGame(), count: MG.gcsGame };
+      const res = await (map[proc.game] || (() => MG.stepsGame(proc)))();
+      ch.setPose('idle'); this.player.enabled = true;
+      store.addProcedure(id); store.recordAnswer({ id: null, d: 2, cat: 'Clinical Skills Stations' }, res.quality >= 0.7, res.quality); store.advance(proc.mins);
+      toast(`${proc.name}: ${Math.round(res.quality * 100)}%${res.notes?.[0] ? ' — ' + res.notes[0] : ''}`, res.quality >= 0.7 ? 'good' : 'warn', 5000);
+    };
+    m.body.append(h('p.small.mute', 'Practise procedures on the manikin. Each counts toward your procedure requirement.'), h('div.col', Object.entries(PROCEDURES).map(([id, p]) => h('button.btn.small', { style: { justifyContent: 'space-between' }, onclick: () => go(id) }, p.name, h('span.mute', `${p.mins} min`)))),
+      h('button.btn.primary', { style: { marginTop: '12px' }, onclick: () => { m.close(); this.runModule('stations'); } }, 'Clinical skills stations (question set)'));
+  }
+  reception() {
+    const S = store.state;
+    const m = modal({ title: 'Reception — Amaka', icon: '💁🏾‍♀️', cls: 'narrow' });
+    m.body.append(h('p', { style: { lineHeight: 1.6 } }, `“Good ${S.minutes < 720 ? 'morning' : S.minutes < 1020 ? 'afternoon' : 'evening'}, ${S.profile.name}! Staff lockers are through the west door. Elevators are just past the lobby. The nurses’ station is straight down the main corridor, the ER is east and the Skills Lab is at the back on the east side.”`), h('p.small.mute', 'Tip: press M for the guide and P for your patient list.'));
+  }
+
+  // ------------------------------------------------------------ home actions
+  sleep() {
+    const S = store.state;
+    if (S.onShift) return toast('You are still on shift — clock out first.', 'warn');
+    if (S.minutes > 6 * 60 && S.minutes < 18 * 60 && S.energy > 45) return toast('Too early to sleep. Study, eat or go to work.', 'warn');
+    confirmBox('Sleep', 'Sleep until 06:30 tomorrow? The game will be saved.', 'Sleep').then(async (ok) => {
+      if (!ok) return;
+      await fade(() => {
+        const toMorning = ((24 * 60 - S.minutes) + 6.5 * 60) % (24 * 60) || 24 * 60;
+        store.advance(toMorning); S.energy = 100; this.player.teleport(this.world.apartment.spots.bedside.clone(), 0);
+      }, 900);
+      toast(`☀️ Day ${S.day}. Energy restored.`, 'good'); store.save();
+    });
+  }
+  eat() { const S = store.state; store.advance(30); S.energy = Math.min(100, S.energy + 35); audio.notify(); toast('🍲 You cooked and ate a healthy meal. +35 energy.', 'good'); }
+  async documentary() {
+    const r = mulberry(Date.now() % 1e6); const c = pick(r, ALL_CONDITIONS);
+    const m = modal({ title: `Documentary: ${c.name}`, icon: '📺' });
+    m.body.append(h('p', { style: { lineHeight: 1.7 } }, `Tonight’s programme follows a patient with ${c.name}. “${c.cc}” The team notices ${c.clue}. ${c.timeline}`), h('div.explain', h('b', 'Key management: '), c.mx.slice(0, 3).join('; ')));
+    m.foot.append(h('button.btn.primary', { onclick: () => { m.close(); store.advance(45); store.state.energy = Math.min(100, store.state.energy + 10); this.runModule(null, { items: selectItems({ cond: c.id, n: 4, seed: 'doc' + Date.now() }), title: `Quick quiz: ${c.name}` }); } }, 'Quiz me on it'));
+  }
+
+  // --------------------------------------------------------------- practice
+  async runModule(id, o = {}) {
+    if (overlays.open) return;
+    const S = store.state; const mod = MODULES.find((x) => x.id === id) || { name: o.title || 'Practice', n: o.items?.length || 10 };
+    const seed = `${S.created}:${S.day}:${S.minutes}:${this.sessionN++}`;
+    const numeric = !S.settings.quickNumeric;
+    const bonus = o.bonus || 1;
+    const onAnswer = (q, ok, partial) => { const xp = store.recordAnswer(q, ok, partial); if (bonus > 1) store.addXP(Math.round(xp * (bonus - 1))); store.advance(id === 'home' ? 3 : 2); if (id === 'home') S.stats.studyMinutes += 3; return Math.round(xp * bonus); };
+    let res;
+    if (id === 'promo') {
+      res = await runQuiz({ title: 'Adaptive mock exam', icon: '📝', adaptive: { n: mod.n, seed, seen: store.seenSet }, exam: true, secondsPerItem: 70, passMark: 0.7, numeric, onAnswer, intro: h('div', h('h3', 'Adaptive mock exam'), h('p.mute', 'Questions get harder as you answer correctly and easier when you miss — like computer-adaptive licensure tests. All domains, all styles. 70 seconds per item on average. Rationales at the end.')) });
+    } else {
+      const items = o.items || selectItems({ cats: mod.cats, n: mod.n, seed, seen: store.seenSet });
+      if (!items.length) return toast('No items available.', 'warn');
+      res = await runQuiz({ title: `${mod.name}${o.label ? ' · ' + o.label : ''}`, icon: '📚', items, exam: false, secondsPerItem: mod.timed ? 90 : null, numeric, onAnswer });
+    }
+    if (o.shift && S.onShift && res.answered >= 5) { S.shiftTasks++; toast('Counted as shift work.', 'good'); }
+    this.checkRank(); store.save();
+  }
+  customSession(cats, diffs, n) {
+    const items = selectItems({ cats: cats.length ? cats : null, n, seed: `${Date.now()}`, seen: store.seenSet }).filter((q) => diffs.includes(q.d));
+    const more = items.length < n ? selectItems({ cats: cats.length ? cats : null, n: n * 3, seed: `${Date.now()}b`, seen: store.seenSet }).filter((q) => diffs.includes(q.d) && !items.includes(q)) : [];
+    this.runModule(null, { items: [...items, ...more].slice(0, n), title: 'Custom session' });
+  }
+  caseRoulette() {
+    const { items } = getBank(); const r = mulberry(Date.now() % 1e7);
+    const vign = shuffle(r, items.filter((q) => q.sub === 'Most likely diagnosis')).slice(0, 6);
+    const cs = shuffle(r, items.filter((q) => q.type === 'case')).slice(0, 1);
+    this.runModule(null, { items: shuffle(r, [...vign, ...cs]), title: '🎲 Case Roulette — what is most likely?' });
+  }
+  reviewMissed() {
+    const { byId } = getBank(); const ids = store.state.missed.slice(-25);
+    const items = ids.map((i) => byId.get(i)).filter(Boolean);
+    if (!items.length) return toast('Nothing to review — great work!', 'good');
+    this.runModule(null, { items, title: '🔁 Review missed questions' });
+  }
+
+  // ------------------------------------------------------------- promotion
+  async promotionExam() {
+    const S = store.state; const prog = rankProgress(S); if (!prog.ready) return toast('Promotion requirements not yet met.', 'warn');
+    const ex = prog.next.req.exam;
+    const res = await runQuiz({
+      title: `Promotion exam — ${prog.next.title}`, icon: '🎖️', adaptive: { n: ex.n, seed: `promo${S.rank}:${S.day}:${S.minutes}`, seen: store.seenSet, start: 2 + S.rank * 0.15 }, exam: true, secondsPerItem: 75, passMark: ex.pass, numeric: !S.settings.quickNumeric,
+      onAnswer: (q, ok, partial) => { store.advance(1); return store.recordAnswer(q, ok, partial); },
+      intro: h('div', h('h3', `Promotion examination: ${prog.next.title}`), h('p.mute', `${ex.n} adaptive questions across every domain and difficulty tier. Pass mark ${Math.round(ex.pass * 100)}%. Timed. Rationales are shown at the end.`)),
+    });
+    if (res.aborted) return toast('Exam abandoned.', 'warn');
+    S.stats.exams.push({ day: S.day, rank: S.rank + 1, score: res.score, passed: res.passed });
+    if (res.passed) {
+      S.rank++; audio.levelUp(); store.addXP(500 + S.rank * 100);
+      const R = NURSE_RANKS[S.rank]; const country = S.profile.country === 'Other' ? 'USA' : S.profile.country;
+      const m = modal({ title: 'Promotion!', icon: '🎖️', cls: 'narrow' });
+      m.body.append(h('h2', R.title), h('p.mute', R.equiv[country] || ''), h('p', { style: { lineHeight: 1.6 } }, R.scope), h('div.explain', R.real));
+      m.foot.append(h('button.btn.primary', { onclick: () => m.close() }, 'Continue'));
+    }
+    store.save();
+  }
+  checkRank() { const p = rankProgress(store.state); if (p.ready && !this._readyNotified) { this._readyNotified = true; toast(`🎖️ Promotion exam unlocked: ${p.next.short}. Go to the Exam Terminals.`, 'good', 7000); audio.levelUp(); } if (!p.ready) this._readyNotified = false; }
+
+  // ---------------------------------------------------------------- events
+  onEvent(type) {
+    if (type === 'newday') {
+      const ev = this.cases.newDay();
+      for (const e of ev) {
+        if (e.type === 'comp') { toast(`🚨 ${e.p.name} (${this.cases.slot(e.p.slotId)?.label}) is deteriorating!`, 'bad', 6000); }
+        if (e.type === 'ready') toast(`${e.p.name} is ready for discharge.`, 'good');
+      }
+      const S = store.state; if (S.onShift && S.day - S.shiftDay >= 1 && S.minutes > 120) { /* very long shift */ }
+    }
+  }
+  setWaypoint(slot, p) { this.waypoint = { x: slot.pos.x, z: slot.pos.z, y: slot.y, p, label: slot.label }; toast(`📍 Waypoint: ${slot.label}${slot.y > 2 ? ' (Floor 2 — use the elevator)' : ''}`); }
+  goToAlert() { const c = this.cases?.active.find((p) => p.comp); if (c) this.setWaypoint(this.cases.slot(c.slotId), c); }
+  quitToMenu() { this.autosave(); location.reload(); }
+  autosave() { if (!this.started) return; const p = this.player.position; store.state.pos = { x: p.x, y: p.y, z: p.z, yaw: this.player.yaw }; store.save(); }
+
+  objective() {
+    const S = store.state; const hr = S.minutes / 60;
+    const urgent = this.cases.active.find((p) => p.comp);
+    if (urgent) return ['URGENT', `${urgent.name} is deteriorating — ${this.cases.slot(urgent.slotId)?.label}.`];
+    if (S.onShift) {
+      const all = this.cases.allTasks();
+      if (all.length) { const t = all[0]; return ['Next task', `${t.slot.label}${t.slot.y > 2 ? ' (Floor 2)' : ''}: ${t.p.name} — ${t.t.label}`]; }
+      return ['Shift', 'All patient care done. Daily Work Prep at the nurses’ station, practise in the Skills Lab, or clock out at the locker.'];
+    }
+    if (hr >= 21 || hr < 5) return ['Evening', 'Go home and sleep (Apartment 3B, Harmony Court).'];
+    const prog = rankProgress(S);
+    if (prog.ready) return ['Promotion', 'Requirements met — take the promotion exam at the Exam Terminals (Skills Lab).'];
+    return ['Today', 'Go to Unity Teaching Hospital and clock in at the Staff Locker (west of the lobby). Or study at home / the City Medical Library.'];
+  }
+
+  // ------------------------------------------------------------------ loop
+  engineLoop() {
+    const W = this.world; const E = W.engine; let acc = 0, slow = 0, orbit = 0;
+    E.onUpdate((dt, t) => {
+      if (this.menuCam) { orbit += dt * 0.05; E.camera.position.set(Math.sin(orbit) * 64, 38, -40 + Math.cos(orbit) * 64); E.camera.lookAt(0, 8, -40); W.city.update(dt, t, this.player); W.updateNPCs(dt); W.lights.update(dt, E.camera.position, E.nightFactor); return; }
+      const P = this.player; const S = store.state;
+      P.update(dt);
+      W.city.update(dt, t, P); W.hospital.update(dt, P); W.apartment.update(dt); W.updateNPCs(dt);
+      W.lights.update(dt, P.position, E.nightFactor); E.followShadow(P.position);
+      for (const m of W.hospital.monitors) { const d = m.group.position.distanceToSquared(this.menuCam ? E.camera.position : P.position); if (d < 900) m.update(dt); else m.t += dt; }
+      if (!this.started) return;
+      // game clock: 1 game-minute per real second while free-roaming
+      if (!overlays.open && !this.enc.active) { acc += dt; if (acc >= 1) { store.advance(Math.floor(acc)); acc %= 1; } }
+      slow += dt;
+      if (slow > 0.25) {
+        slow = 0;
+        const z = W.zoneAt(P.position); P.indoor = !!(z && z.indoor !== false);
+        this.hud.setZone(z?.name || 'Lakeview City');
+        E.setTimeOfDay(S.minutes / 60, P.indoor);
+        audio.setAmbience?.(z?.home ? 'home' : z?.building === 'hospital' ? 'hospital' : 'city');
+        for (const c of W.hospital.clocks) c.userData.setTime?.(Math.floor(S.minutes / 60), S.minutes % 60);
+        this.hud.update();
+        const [a, b] = this.objective(); this.hud.setObjective(a, b);
+        const urgent = this.cases.active.find((p) => p.comp); this.hud.setAlert(urgent ? `🚨 ${urgent.name} deteriorating — ${this.cases.slot(urgent.slotId)?.label}` : null);
+        if (!overlays.open && !this.enc.active) { const n = this.nearest(); this.hud.setPrompt(n?.label); } else this.hud.setPrompt(null);
+        this.drawBoard();
+        if (S.energy <= 0 && !this._tired) { this._tired = true; toast('😴 You are exhausted — eat and sleep soon.', 'warn', 6000); } if (S.energy > 20) this._tired = false;
+      }
+      const markers = [];
+      if (S.onShift) for (const p of this.cases.active) { const s = this.cases.slot(p.slotId); const tasks = this.cases.tasks(p); if (tasks.length && Math.abs(s.y - P.position.y) < 2) markers.push({ x: s.pos.x, z: s.pos.z, color: p.comp ? '#ff3b55' : p.status === 'new' ? '#ffb020' : '#3d8bfd', r: 6, ring: !!p.comp }); }
+      if (this.waypoint) markers.push({ x: this.waypoint.x, z: this.waypoint.z, color: '#2bd3c0', r: 7, ring: true });
+      this.hud.drawMap(P, markers);
+    });
+  }
+  drawBoard() {
+    const b = this.world.hospital.board; if (!b || (this._bt = (this._bt || 0) + 1) % 8) return;
+    const c = b.canvas; const x = c.getContext('2d'); const W = c.width, H = c.height;
+    x.fillStyle = '#0c1d2b'; x.fillRect(0, 0, W, H);
+    x.fillStyle = '#2bd3c0'; x.font = `bold ${H * 0.07}px sans-serif`; x.fillText('PATIENT STATUS BOARD', W * 0.03, H * 0.1);
+    x.fillStyle = '#9fb3c0'; x.font = `${H * 0.045}px sans-serif`; x.fillText(`Day ${store.state.day} · ${fmtClock(store.state.minutes)}`, W * 0.72, H * 0.1);
+    const rows = this.cases.active.slice(0, 8);
+    rows.forEach((p, i) => {
+      const y = H * (0.2 + i * 0.1); const s = this.cases.slot(p.slotId); const c2 = condById(p.condId);
+      x.fillStyle = i % 2 ? '#12283a' : '#0f2232'; x.fillRect(W * 0.02, y - H * 0.06, W * 0.96, H * 0.09);
+      x.fillStyle = p.comp ? '#ff5a6f' : p.status === 'ready' ? '#43c97f' : p.status === 'new' ? '#ffb020' : '#e9f1f5';
+      x.font = `bold ${H * 0.045}px sans-serif`; x.fillText(s.id, W * 0.03, y);
+      x.font = `${H * 0.045}px sans-serif`; x.fillText(`${p.name}`, W * 0.12, y);
+      x.fillStyle = '#9fb3c0'; x.fillText(p.status === 'new' ? 'New admission' : c2.name.slice(0, 34), W * 0.42, y);
+      x.fillText(`D${p.hday} · ${Math.round(p.progress)}%${p.allergy ? ' · ⚠ ' + p.allergy : ''}`, W * 0.8, y);
+    });
+    if (!rows.length) { x.fillStyle = '#9fb3c0'; x.fillText('No patients allocated — clock in to receive admissions.', W * 0.05, H * 0.3); }
+    b.tex.needsUpdate = true;
+  }
+}
+
+const game = new Game();
+game.boot().catch((e) => { console.error(e); document.body.append(Object.assign(document.createElement('pre'), { textContent: 'Failed to start: ' + e.message, style: 'color:#f88;position:fixed;top:10px;left:10px;z-index:999' })); });
+void DIFF; void DRUGS;

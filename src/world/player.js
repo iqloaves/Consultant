@@ -24,8 +24,8 @@ export class Player {
     dom.addEventListener('click', () => { if (this.enabled && !this.focus && !matchMedia('(pointer: coarse)').matches) dom.requestPointerLock?.(); });
     addEventListener('mousemove', (e) => {
       if (document.pointerLockElement === dom && this.enabled) {
-        this.camYaw -= e.movementX * 0.0025;
-        this.pitch = THREE.MathUtils.clamp(this.pitch + e.movementY * 0.002, -0.35, 1.1);
+        this.camYaw -= e.movementX * 0.0025 * (this.sensitivity || 1);
+        this.pitch = THREE.MathUtils.clamp(this.pitch + e.movementY * 0.002 * (this.sensitivity || 1), -0.35, 1.1);
       } else if (this.dragging) {
         this.camYaw -= (e.clientX - this.dragX) * 0.005; this.pitch = THREE.MathUtils.clamp(this.pitch + (e.clientY - this.dragY) * 0.004, -0.35, 1.1);
         this.dragX = e.clientX; this.dragY = e.clientY;

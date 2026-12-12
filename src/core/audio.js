@@ -54,8 +54,10 @@ export class Audio {
     this.ambient = { f, g };
   }
   setAmbience(kind) {
-    if (!this.ambient) return;
+    if (!this.ambient || this.ambientKind === kind) return;
+    this.ambientKind = kind;
     const { f, g } = this.ambient, t = this.ctx.currentTime;
+    f.frequency.cancelScheduledValues(t); g.gain.cancelScheduledValues(t);
     if (kind === 'city') { f.frequency.setTargetAtTime(380, t, 0.5); g.gain.setTargetAtTime(0.045, t, 0.5); }
     else if (kind === 'hospital') { f.frequency.setTargetAtTime(220, t, 0.5); g.gain.setTargetAtTime(0.022, t, 0.5); }
     else { f.frequency.setTargetAtTime(160, t, 0.5); g.gain.setTargetAtTime(0.012, t, 0.5); }

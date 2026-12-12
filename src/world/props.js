@@ -137,10 +137,11 @@ export class PatientMonitor {
     if (this.cursor < prev) ctx.fillRect(0, 0, this.cursor + 8, H);
     const drawTrace = (row, colorS, fn) => {
       ctx.strokeStyle = colorS; ctx.lineWidth = 2; ctx.beginPath();
-      for (let x = prev; x !== Math.floor(this.cursor); x = (x + 1) % 360) {
+      const xs = Math.floor(prev), xe = Math.floor(this.cursor);
+      for (let x = xs, n = 0; x !== xe && n < 361; x = (x + 1) % 360, n++) {
         const tt = this.t - (((this.cursor - x + 360) % 360) / speed);
         const y = row - fn(tt) * 34;
-        if (x === prev) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        if (n === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         if (x === 359) { ctx.stroke(); ctx.beginPath(); }
       }
       ctx.stroke();
