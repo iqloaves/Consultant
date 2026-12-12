@@ -25,6 +25,9 @@ tier, and it fails the trademark scan if a banned name slips in.
 | Skills stations, delegation, "who first", infection control, safety, ethics/law, immediate actions | `genCore.js` (stations are built from `procedures.js`) | Add rows to `UAP`/`EN`/`RN`, `PTS` (with acuity 1–4), `ISO`, `PRESSURE`, `POSITIONS`, `ETHS`, `LAW`, `SITU` |
 | Mental health, maternal & newborn, paediatrics | `genSpecialty.js` | Add rows to `TC`, `DEFENCE`, `MHFACTS`, `CTG`, `MATFACTS`, `AGES`, `PLAY`, `PEDFACTS` |
 | Ethics & law, leadership, fundamentals, infection, mental health, patient education | `genProfessional.js` | Add rows to `ETHLAW`, `LEAD`, `FUND`, `INFX`, `MHQ`, `EDQ` (and their `*_SATA` lists), `PRINC` × `SETTINGS`, `CONCERNS` |
+| More drugs, side effects of every drug, when to hold/stop/continue | `src/data/drugs2.js` (new drugs) and `src/data/drugExtra.js` (side effects, `stop`, `cont` for the original drugs) → `genPharm2.js` | Add a drug with `se: 'a\|b\|c'`, `stop` and `cont`. Each drug gives side-effect, discontinuation, continuation, uses-in-conditions and reverse-contraindication items. |
+| First-line treatment, what to avoid, second line, positions, hold/continue/stop decisions, drugs used in conditions | `src/data/therapeutics.js` → `genTherapeutics.js` | Add rows to `FIRST_LINE`, `POSITIONS`, `DECISIONS` or `COND_DRUGS` |
+| Nursing and medical school syllabus: anatomy, physiology, biochemistry, genetics, microbiology, pathology, pharmacokinetics, nutrition, community health, research, clinical signs, fractures, investigations, specialties | `src/data/syllabus.js` → `genSyllabus.js` | Add rows to the tables (`CRANIAL`, `NERVES`, `HORMONES`, `MICROBES`, `PATH`, `SIGNS`, `FRACTURES`, …) |
 | Adaptive exam blueprint | `bank.js` → `EXAM_BLUEPRINT` | Category weights used by promotion and mock exams |
 
 ## Rules for every new item

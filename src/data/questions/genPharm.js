@@ -104,6 +104,6 @@ export function genPharm() {
   });
   return out;
 }
-const lower = (s) => (s && !/^[A-Z0-9]{2}/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+const lower = (s) => (s && !/^([A-Z0-9]{2}|[A-Z]\. )/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 export { pick };

@@ -29,7 +29,7 @@ export function vitalsText(v) {
   if (v.spo2 != null) p.push(`SpO₂ ${v.spo2}%`);
   return p.join(', ');
 }
-const lower = (s) => (s && !/^[A-Z0-9]{2}/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+const lower = (s) => (s && !/^([A-Z0-9]{2}|[A-Z]\. )/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 
 export function genClinical() {
   const out = [];

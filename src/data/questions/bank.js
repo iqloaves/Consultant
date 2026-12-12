@@ -10,6 +10,9 @@ import { genCases } from './genCases.js';
 import { genCore } from './genCore.js';
 import { genSpecialty } from './genSpecialty.js';
 import { genProfessional } from './genProfessional.js';
+import { genPharm2 } from './genPharm2.js';
+import { genTherapeutics } from './genTherapeutics.js';
+import { genSyllabus } from './genSyllabus.js';
 import { rngFor, shuffle } from './common.js';
 
 export const DIFF = [null, { name: 'Beginner', short: 'B', color: '#4caf7d' }, { name: 'Intermediate', short: 'I', color: '#3d8bfd' }, { name: 'Advanced', short: 'A', color: '#f0a020' }, { name: 'Expert', short: 'E', color: '#e0445a' }];
@@ -36,6 +39,12 @@ export const CATEGORIES = {
   'ECG & Rhythm Recognition': { icon: '📈', color: '#f06292' },
   'Clinical Scores & Formulas': { icon: '📐', color: '#90caf9' },
   'Unfolding Case Studies': { icon: '🗂️', color: '#ce93d8' },
+  'Therapeutics & First-Line Treatment': { icon: '🎯', color: '#ff7043' },
+  'Patient Positioning': { icon: '🛏️', color: '#4db6ac' },
+  'Basic Medical Sciences': { icon: '🧬', color: '#7986cb' },
+  'Pathology & Microbiology': { icon: '🦠', color: '#a1887f' },
+  'Community & Public Health': { icon: '🌍', color: '#66bb6a' },
+  'Surgery & Medical Specialties': { icon: '🔪', color: '#ba68c8' },
 };
 
 // Practice modules (shown on the tablet and at study locations). Each draws
@@ -53,6 +62,8 @@ export const MODULES = [
   { id: 'stations', name: 'Clinical Skills Stations', where: 'Skills lab', desc: 'Step-ordering and checklist stations: hand hygiene, injections, cannulation, catheterisation, BLS and more.', cats: ['Clinical Skills Stations', 'Infection Prevention'], n: 8 },
   { id: 'specialty', name: 'Speciality Rotations', where: 'Maternity · Paediatrics · Mental Health', desc: 'Maternal & newborn, paediatrics and mental-health practice.', cats: ['Maternal & Newborn', 'Paediatrics', 'Mental Health', 'Adult Health'], n: 12 },
   { id: 'cases', name: 'Unfolding Case Studies', where: 'Ward round', desc: 'Multi-step cases: recognise cues → analyse → prioritise → act → evaluate.', cats: ['Unfolding Case Studies'], n: 3 },
+  { id: 'syllabus', name: 'Med & Nursing School Syllabus', where: 'City Medical Library · Apartment study desk', desc: 'Anatomy, physiology, biochemistry, genetics, microbiology, pathology, pharmacokinetics, nutrition, community health, research, surgery and specialties.', cats: ['Basic Medical Sciences', 'Pathology & Microbiology', 'Community & Public Health', 'Surgery & Medical Specialties'], n: 15 },
+  { id: 'therapeutics', name: 'Therapeutics & Positioning', where: 'Medication room · Ward', desc: 'First-line treatments, what to avoid, second-line options, when to hold/continue/stop drugs, side effects of every drug and correct patient positions.', cats: ['Therapeutics & First-Line Treatment', 'Patient Positioning', 'Pharmacology'], n: 15 },
 ];
 
 let BANK = null;
@@ -61,7 +72,7 @@ export function getBank() {
   const items = [];
   const add = (arr, prefix) => arr.forEach((q, i) => { if (q) items.push(q.id ? q : { ...q, id: `${prefix}-${i}`, style: q.style || (q.cat === 'Clinical Skills Stations' ? 'station' : i % 3 === 0 ? 'board' : 'licensure'), sub: q.sub || 'Core', why: q.why || null }); });
   add(CORE1, 'core1'); add(CORE2, 'core2');
-  add(genPharm()); add(genClinical()); add(genCalc()); add(genInterp()); add(genCases()); add(genCore()); add(genSpecialty()); add(genProfessional());
+  add(genPharm()); add(genClinical()); add(genCalc()); add(genInterp()); add(genCases()); add(genCore()); add(genSpecialty()); add(genProfessional()); add(genPharm2()); add(genTherapeutics()); add(genSyllabus());
   // de-duplicate by id, and by stem + keyed answer (the same question format may
   // recur with a different correct scenario, but never as an exact repeat)
   const byId = new Map(); const keys = new Set();
@@ -132,6 +143,7 @@ export const EXAM_BLUEPRINT = [
   ['Adult Health', 6], ['Maternal & Newborn', 4], ['Paediatrics', 4], ['Mental Health', 4], ['Patient Education', 5],
   ['Dosage Calculation', 5], ['Laboratory & ABG Interpretation', 5], ['ECG & Rhythm Recognition', 3], ['Clinical Scores & Formulas', 2],
   ['Rationales', 4], ['Clinical Skills Stations', 3], ['Unfolding Case Studies', 3],
+  ['Therapeutics & First-Line Treatment', 5], ['Patient Positioning', 2], ['Basic Medical Sciences', 3], ['Pathology & Microbiology', 3], ['Community & Public Health', 2], ['Surgery & Medical Specialties', 3],
 ];
 function blueprintCat(seed, k) {
   const total = EXAM_BLUEPRINT.reduce((a, [, w]) => a + w, 0);

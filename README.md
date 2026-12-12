@@ -1,6 +1,6 @@
 # Become A Consultant
 
-A browser-based 3D clinical career simulator and exam-preparation game. You start as a **BNSc graduate (Intern Nurse)** on the **Nurse Plus** pathway and work up a unified international ladder to **Nurse Consultant**. Progress comes from caring for simulated patients in a full 3D hospital, catching medication errors, performing procedures and working through a bank of more than **14,000 original questions**.
+A browser-based 3D clinical career simulator and exam-preparation game. You start as a **BNSc graduate (Intern Nurse)** on the **Nurse Plus** pathway and work up a unified international ladder to **Nurse Consultant**. Progress comes from caring for simulated patients in a full 3D hospital, catching medication errors, performing procedures and working through a bank of more than **22,000 original questions**.
 
 > For education and exam preparation only. It does not replace clinical training, local protocols or current product information.
 
@@ -60,7 +60,7 @@ URL options:
 - **Complications** set off alarms and must be recognised and acted on. Some lead to CPR.
 - **Discharge teaching** covers right and wrong statements and medicines counselling. If you reach the milestones faster than real life, the game **explains the normal timeline** and the reasons for it.
 
-### The question bank (14,000+ original items)
+### The question bank (22,000+ original items)
 - Styles mirror licensure, board-CBT and clinical-station exams without using any trademarked exam names:
   - single best answer
   - select all that apply
@@ -70,7 +70,10 @@ URL options:
   - six-step unfolding case studies
 - **Four tiers are interleaved in every session for every rank:** Beginner, Intermediate, Advanced and Expert.
 - Domains:
-  - pharmacology (160+ drugs) and rationales
+  - pharmacology (340+ drugs): side effects of every drug, contraindications, uses in conditions, when to hold, continue or stop, and rationales
+  - therapeutics: first-line and second-line treatments, what to avoid, drugs used in each condition
+  - patient positioning for procedures and conditions
+  - nursing and medical school syllabus: anatomy, physiology, biochemistry, genetics, microbiology, pathology, pharmacokinetics, nutrition, community and public health, research, clinical signs, fractures, investigations, surgery and specialties
   - clinical reasoning and diagnosis, management and prioritisation, situational judgement, patient education
   - dosage calculation (20 families)
   - labs and ABGs, ECGs, clinical scores and formulas
