@@ -233,11 +233,18 @@ export class Encounters {
     const allergyMatch = p.allergy && (d.n.toLowerCase().includes(p.allergy.toLowerCase().slice(0, 5)) || (p.allergy === 'Penicillin' && /cillin|penem|amoxiclav/i.test(d.n)) || (p.allergy === 'NSAIDs' && /NSAID/i.test(d.c)) || (p.allergy === 'Morphine' && /morphine/i.test(d.n)) || (p.allergy === 'Sulfonamides' && /sulfa|trimoxazole/i.test(d.n)));
     if (allergyMatch) traps.push('allergy');
     const roll = r();
-    if (!traps.length && roll < 0.45) {
-      const t = pick(r, ['dose', 'id', 'hold', 'route', 'hold']);
+    const ints = (d.int || []).filter(([x]) => findDrug(x));
+    if (!traps.length && roll < 0.5) {
+      const t = pick(r, ints.length ? ['dose', 'id', 'hold', 'route', 'interaction', 'interaction'] : ['dose', 'id', 'hold', 'route', 'hold']);
       traps.push(t);
     }
     const trap = traps[0] || null;
+    // the patient's current regular medicines (always shown — the nurse must read them every time)
+    const interacts = (a, b) => (a.int || []).some(([x]) => x.toLowerCase() === b.n.toLowerCase()) || (b.int || []).some(([x]) => x.toLowerCase() === a.n.toLowerCase());
+    const LONG_TERM = p.age < 16 ? ['Paracetamol', 'Salbutamol', 'Folic acid', 'Ferrous sulfate'] : ['Amlodipine', 'Metformin', 'Atorvastatin', 'Omeprazole', 'Levothyroxine', 'Paracetamol', 'Salbutamol', 'Folic acid', 'Lisinopril', 'Losartan', 'Ferrous sulfate', 'Allopurinol', 'Sertraline', 'Tiotropium'];
+    const benign = shuffle(r, LONG_TERM.map(findDrug).filter((x) => x && x !== d && !interacts(d, x))).slice(0, p.age < 16 ? 1 : 2).map((x) => x.n);
+    const ix = trap === 'interaction' ? pick(r, ints) : null;
+    const current = ix ? shuffle(r, [ix[0], benign[0]]) : benign;
     // render med card
     const N = inAdmission ? null : 4;
     if (N) this.setSteps(N, 0);
@@ -249,12 +256,13 @@ export class Encounters {
     this.ui.body.append(h('h3', 'Medication administration'), h('div.small.mute', 'Check the prescription against the patient, the wristband and the drug. Look for anything unsafe.'),
       h('div.medcard', h('div.mh', h('span', 'PRESCRIPTION'), h('span', order[3])), h('div.mb', h('div', h('b', d.n), ` ${doseShown} ${routeShown}`), h('div.mute', `Indication: ${c.name}`), h('div.mute', `Prescriber: Dr ${pick(r, ['Okafor', 'Adeyemi', 'Musa', 'Chen'])} · signed`))),
       h('div.medcard', h('div.mh', { style: { background: 'rgba(255,255,255,.08)' } }, h('span', 'PATIENT WRISTBAND')), h('div.mb', h('div', h('b', idShown), ` · Hosp. no. ${100000 + p.pid * 37}`), h('div', p.allergy ? h('span.allergy', `ALLERGY: ${p.allergy}`) : 'Allergies: none known'))),
+      h('div.found', h('b', 'Current regular medicines: '), current.join(', ') || 'none'),
       holdV ? h('div.found', h('b', 'Latest check: '), holdV.text) : h('div.found', h('b', 'Latest observations: '), vitalsText(p.vit)),
       h('div.small.mute', `Usual dose reference: ${d.dose} · ${d.route}`));
     // decision
     const decision = await new Promise((res) => { this.ui.foot.innerHTML = ''; this.ui.foot.append(h('button.btn.danger', { onclick: () => res('hold') }, 'Withhold & clarify'), h('button.btn.primary', { onclick: () => res('give') }, 'Administer')); });
     let quality = 0; const st = this.g.store.state.stats;
-    const reasons = { allergy: `Documented allergy to ${p.allergy} — this drug may cause a reaction`, dose: 'The prescribed dose is about ten times the usual dose (possible decimal-point error)', id: 'The wristband name does not match the prescription — wrong-patient risk', hold: holdV ? holdV.reason : '', route: `The route is not appropriate for ${d.n}` };
+    const reasons = { allergy: `Documented allergy to ${p.allergy} — this drug may cause a reaction`, dose: 'The prescribed dose is about ten times the usual dose (possible decimal-point error)', id: 'The wristband name does not match the prescription — wrong-patient risk', hold: holdV ? holdV.reason : '', route: `The route is not appropriate for ${d.n}`, interaction: ix ? `Serious interaction: ${d.n} with ${ix[0]} (${ix[1]}) — clarify with the prescriber/pharmacist before giving` : '' };
     if (trap) {
       if (decision === 'hold') {
         this.clear();

@@ -46,7 +46,7 @@ URL options:
   6. Management plan and priority
   7. First medication
 - **Daily reviews** combine trending observations, ward-round questions and plan decisions.
-- **Medication rounds** include deliberate traps: allergy conflicts, ten-fold doses, wrong-patient wristbands, wrong routes and breached hold parameters. You then do the specific pre-administration check and a draw-up calculation.
+- **Medication rounds** include deliberate traps: allergy conflicts, ten-fold doses, wrong-patient wristbands, wrong routes, breached hold parameters and serious drug–drug interactions with the patient’s current medicines. You then do the specific pre-administration check and a draw-up calculation.
 - **Procedures** are interactive mini-games:
   - manual BP with Korotkoff sounds
   - 12-lead electrode placement
