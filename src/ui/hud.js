@@ -1,0 +1,86 @@
+// Heads-up display: identity & rank/XP, clock/day/energy, zone name,
+// objective tracker, interaction prompt, minimap and quick buttons.
+import { h } from './dom.js';
+import { NURSE_RANKS } from '../core/ranks.js';
+import { fmtClock } from '../core/state.js';
+import { ROADS } from '../world/city.js';
+
+export class HUD {
+  constructor(game) {
+    this.g = game;
+    this.name = h('div.name'); this.rank = h('div.rank'); this.xpBar = h('i'); this.xpL = h('span'); this.xpR = h('span');
+    this.tl = h('div.hud-tl', this.name, this.rank, h('div.bar', this.xpBar), h('div.xp', this.xpL, this.xpR));
+    this.time = h('div.time'); this.day = h('div.sub'); this.energyBar = h('i'); this.shift = h('div.sub');
+    this.tr = h('div.hud-tr', h('div.box', h('div.sub', 'ENERGY'), h('div.energy', h('div.bar', this.energyBar)), this.shift), h('div.box', this.time, this.day));
+    this.zone = h('div.hud-zone'); this.obj = h('div.hud-obj');
+    this.prompt = h('div.prompt.hidden'); this.prompt.onclick = () => this.g.interact();
+    this.map = h('canvas.minimap', { width: 380, height: 380 });
+    this.bl = h('div.hud-bl', h('button.btn.small', { onclick: () => this.g.openTablet() }, h('span.kbd', 'Tab'), ' Tablet'), h('button.btn.small', { onclick: () => this.g.openTablet('patients') }, h('span.kbd', 'P'), ' Patients'), h('button.btn.small', { onclick: () => this.g.openTablet('practice') }, h('span.kbd', 'Q'), ' Practice'), h('button.btn.small', { onclick: () => this.g.openMapHelp() }, h('span.kbd', 'M'), ' Map'));
+    this.alert = h('div.alert-banner.hidden'); this.alert.onclick = () => this.g.goToAlert();
+    this.root = h('div.passthru', this.tl, this.tr, this.zone, this.obj, this.prompt, this.map, this.bl, this.alert);
+    this.root.style.cssText = 'position:fixed;inset:0;pointer-events:none';
+    [this.prompt, this.bl, this.alert].forEach((e) => (e.style.pointerEvents = 'auto'));
+    document.getElementById('ui').append(this.root);
+    this.buildMapBase();
+  }
+  show(v) { this.root.classList.toggle('hidden', !v); }
+  update() {
+    const S = this.g.store.state; if (!S) return;
+    const R = NURSE_RANKS[S.rank];
+    this.name.textContent = `${S.profile.name}`;
+    this.rank.textContent = `${R.title}`;
+    const lvl = levelOf(S.xp);
+    this.xpBar.style.width = `${lvl.frac * 100}%`; this.xpL.textContent = `Knowledge level ${lvl.level}`; this.xpR.textContent = `${S.xp.toLocaleString()} XP`;
+    this.time.textContent = fmtClock(S.minutes); this.day.textContent = `Day ${S.day} · ${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][(S.day + 0) % 7]}`;
+    this.energyBar.style.width = `${S.energy}%`;
+    this.shift.textContent = S.onShift ? `ON SHIFT · ${fmtClock(S.minutes - S.shiftStart + 0 < 0 ? 0 : S.minutes - S.shiftStart).replace(':', 'h ')}m` : 'Off duty';
+    this.shift.style.color = S.onShift ? '#7dffb0' : '';
+  }
+  setZone(t) { if (this._z !== t) { this._z = t; this.zone.textContent = t || ''; this.zone.classList.toggle('hidden', !t); } }
+  setObjective(title, text) { this.obj.innerHTML = ''; if (!text) { this.obj.classList.add('hidden'); return; } this.obj.classList.remove('hidden'); this.obj.append(h('b', title), text); }
+  setPrompt(label) { if (this._p === label) return; this._p = label; if (!label) return this.prompt.classList.add('hidden'); this.prompt.classList.remove('hidden'); this.prompt.innerHTML = ''; this.prompt.append(h('span.kbd', 'E'), label); }
+  setAlert(text) { if (!text) return this.alert.classList.add('hidden'); this.alert.classList.remove('hidden'); this.alert.textContent = text; }
+
+  buildMapBase() {
+    const S = 2; // px per metre
+    const W = 900 * S; const c = document.createElement('canvas'); c.width = W; c.height = W; const x = c.getContext('2d');
+    const tx = (v) => (v + 450) * S;
+    x.fillStyle = '#2c3d2a'; x.fillRect(0, 0, W, W);
+    x.fillStyle = '#596670'; x.fillRect(tx(-400), tx(-400), 800 * S, 800 * S);
+    x.fillStyle = '#1f2a31'; for (const r of ROADS) x.fillRect(tx(r.x0), tx(r.z0), (r.x1 - r.x0) * S, (r.z1 - r.z0) * S);
+    x.fillStyle = '#3b6b3a'; x.fillRect(tx(-30), tx(12), 40 * S, 60 * S);
+    const reg = this.g.world.reg;
+    for (const k of reg.colliders) {
+      if (k.y1 - k.y0 < 1.5 || k.y0 > 3) continue;
+      const w = k.maxX - k.minX, d = k.maxZ - k.minZ; if (w * d > 3000) continue;
+      x.fillStyle = w > 6 && d > 6 ? '#b8c2c8' : '#e7edf0'; x.fillRect(tx(k.minX), tx(k.minZ), Math.max(1, w * S), Math.max(1, d * S));
+    }
+    x.fillStyle = '#c73b47'; x.font = `bold ${14 * S}px sans-serif`; x.textAlign = 'center';
+    x.fillText('✚', tx(0), tx(-40));
+    x.fillStyle = '#ffe08a'; x.fillText('⌂', tx(26), tx(22));
+    this.mapBase = c; this.mapScale = S;
+  }
+  drawMap(player, markers = []) {
+    const ctx = this.map.getContext('2d'); const W = this.map.width; const S = this.mapScale; const zoom = 1.6;
+    ctx.save(); ctx.clearRect(0, 0, W, W);
+    ctx.beginPath(); ctx.arc(W / 2, W / 2, W / 2, 0, 7); ctx.clip();
+    ctx.translate(W / 2, W / 2); ctx.rotate(player.camYaw + Math.PI); ctx.scale(zoom, zoom);
+    ctx.drawImage(this.mapBase, -(player.position.x + 450) * S, -(player.position.z + 450) * S);
+    for (const m of markers) {
+      ctx.fillStyle = m.color || '#ff5a6f'; ctx.beginPath(); ctx.arc((m.x - player.position.x) * S, (m.z - player.position.z) * S, m.r || 5, 0, 7); ctx.fill();
+      if (m.ring) { ctx.strokeStyle = m.color; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc((m.x - player.position.x) * S, (m.z - player.position.z) * S, 10 + Math.sin(performance.now() / 200) * 3, 0, 7); ctx.stroke(); }
+    }
+    ctx.restore();
+    // player arrow (always up)
+    ctx.save(); ctx.translate(W / 2, W / 2); ctx.rotate(-(player.yaw - player.camYaw));
+    ctx.fillStyle = '#2bd3c0'; ctx.strokeStyle = '#012'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(11, 12); ctx.lineTo(0, 6); ctx.lineTo(-11, 12); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center'; ctx.save(); ctx.translate(W / 2, W / 2); ctx.rotate(player.camYaw + Math.PI); ctx.fillText('N', 0, -W / 2 + 26); ctx.restore();
+  }
+}
+
+/** Knowledge levels: smooth curve, each level needs more XP. */
+export function levelOf(xp) {
+  let level = 1, need = 300, acc = 0;
+  while (xp >= acc + need) { acc += need; level++; need = Math.round(need * 1.12 + 40); }
+  return { level, frac: (xp - acc) / need, toNext: acc + need - xp };
+}

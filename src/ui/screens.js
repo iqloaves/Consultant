@@ -1,0 +1,102 @@
+// Loading screen, main menu, character creation (live 3D preview) and the
+// career pathway selection (Nurse Plus open; Doctors and others locked).
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { h, toast } from './dom.js';
+import { Character, SKIN_TONES, HAIR_COLORS, SCRUB_COLORS } from '../world/character.js';
+import { CAREERS } from '../core/careers.js';
+import { NURSE_RANKS } from '../core/ranks.js';
+import { audio } from '../core/audio.js';
+
+const TIPS = [
+  'Every rank sees every difficulty: Beginner, Intermediate, Advanced and Expert questions are interleaved from day one.',
+  'Medication rounds hide deliberate errors — wrong patient, ten-fold doses, allergies, hold parameters. Catch them.',
+  'Patients stay for a realistic number of days. If you get there faster, you’ll learn the normal timeline and why.',
+  'Promotion needs shifts, safe discharges, procedures, hard questions AND a timed adaptive exam. No shortcuts.',
+  'Read at home or in the City Medical Library to grow knowledge XP between shifts.',
+  'The Nurse Plus pathway expects physician-level clinical reasoning: clerk, examine, decide what is most likely.',
+  'Press Tab for your tablet: patients, practice modules, the clinical library and your career ladder.',
+];
+
+export function loadingScreen() {
+  const bar = h('i', { style: { width: '0%' } }); const label = h('div.small.mute', 'Preparing…'); const tip = h('div.loadtip', TIPS[Math.floor(Math.random() * TIPS.length)]);
+  const el = h('div.screen.loading', h('div.logo', h('div.cross'), h('h1', 'Become A ', h('span', 'Consultant'))), h('div.loadbar', h('div.bar', { style: { height: '8px' } }, bar)), label, tip);
+  document.getElementById('ui').append(el);
+  let ti = setInterval(() => (tip.textContent = TIPS[Math.floor(Math.random() * TIPS.length)]), 5200);
+  return { set(p, t) { bar.style.width = `${Math.round(p * 100)}%`; if (t) label.textContent = t; }, done() { clearInterval(ti); el.style.transition = 'opacity .6s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 650); } };
+}
+
+export function mainMenu({ hasSave, bankTotal, onContinue, onNew, onSettings }) {
+  return new Promise(() => {
+    const el = h('div.screen.dim', h('div.menu',
+      h('div.hero', h('div.logo', h('div.cross'), h('h1', 'Become A ', h('span', 'Consultant'))),
+        h('p', 'A 3D clinical career simulator. Start as a BNSc graduate on the Nurse Plus pathway and climb a unified international ladder to Nurse Consultant — by clerking real cases, catching medication errors, performing procedures and mastering an exam-grade question bank.'),
+        h('div.pill-stats', h('div', h('b', bankTotal.toLocaleString()), 'practice questions'), h('div', h('b', NURSE_RANKS.length), 'unified ranks'), h('div', h('b', '54'), 'clinical cases'), h('div', h('b', '4'), 'difficulty tiers, interleaved')),
+        h('p.small', { style: { marginTop: '16px', color: 'var(--dim)' } }, 'For education and exam preparation. Not a substitute for clinical training, local protocols or current product information.')),
+      h('div.panel', { style: { padding: '22px' } }, h('div.stack',
+        hasSave ? h('button.btn.primary', { onclick: () => { audio.click(); el.remove(); onContinue(); } }, 'Continue career', h('span', '▶')) : null,
+        h('button.btn', { onclick: async () => { audio.click(); if (hasSave && !confirm('Start a new career? Your current save will be replaced.')) return; el.remove(); onNew(); } }, 'New career', h('span', '＋')),
+        h('button.btn', { onclick: () => onSettings() }, 'Settings', h('span', '⚙')),
+        h('div.small.mute', { style: { marginTop: '10px', lineHeight: 1.6 } }, h('b', 'Controls: '), 'WASD move · Shift run · Mouse look (click to capture) · Wheel zoom · E interact · Tab tablet · P patients · Q practice · Esc close'),
+      ))));
+    document.getElementById('ui').append(el);
+  });
+}
+
+export function pathwayScreen() {
+  return new Promise((resolve) => {
+    const grid = h('div.grid');
+    for (const c of CAREERS) {
+      const card = h(`div.path${c.open ? '.open' : '.locked'}`, h('div.ic', c.icon), h('h3', c.name), h('div.small', { style: { color: c.color, fontWeight: 700 } }, c.tagline), h('p.small.mute', { style: { margin: 0, lineHeight: 1.5 } }, c.desc),
+        c.ranks.length ? h('div.small.mute', `${c.ranks.length} ranks${c.open ? '' : ' (prepared)'}`) : null);
+      card.onclick = () => { if (!c.open) { audio.wrong(); toast(`${c.name} unlocks soon. Nurse Plus is open now.`, 'warn'); return; } audio.click(); el.remove(); resolve(c.id); };
+      grid.append(card);
+    }
+    const ladder = h('div.ladder', NURSE_RANKS.map((r, i) => h('div', h('b', i), r.title)));
+    const el = h('div.screen.dim', h('div.panel.paths', h('h2', 'Choose your pathway'), h('p.mute', 'All other career fields will unlock soon. The Nurse Plus pathway is open now.'), grid,
+      h('h3', { style: { marginTop: '22px' } }, 'The unified Nurse Plus ladder'), h('p.small.mute', 'Merged from Nigerian, US, Canadian, UK and Australian nursing structures. Entry: BNSc graduate.'), ladder));
+    document.getElementById('ui').append(el);
+  });
+}
+
+export function createCharacter() {
+  return new Promise((resolve) => {
+    const st = { name: '', female: true, skin: 2, hair: 0, hairStyle: 'bun', scrubs: 'teal', height: 1, bulk: 1, country: 'Nigeria' };
+    // 3D preview
+    const prev = h('div.preview'); const r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, devicePixelRatio)); r.toneMapping = THREE.ACESFilmicToneMapping; r.outputColorSpace = THREE.SRGBColorSpace;
+    const scene = new THREE.Scene(); const pm = new THREE.PMREMGenerator(r); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50); cam.position.set(0, 1.25, 4.4); cam.lookAt(0, 0.95, 0);
+    const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(2, 4, 3); scene.add(key); scene.add(new THREE.HemisphereLight(0xbfdfff, 0x203040, 0.6));
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(1.2, 48), new THREE.MeshStandardMaterial({ color: 0x1b2a33, roughness: 0.6, metalness: 0.2 })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
+    let ch = null; let raf = 0; let rot = 0.4; let drag = null;
+    const rebuild = () => {
+      if (ch) scene.remove(ch.root);
+      ch = new Character({ female: st.female, skin: SKIN_TONES[st.skin], hair: HAIR_COLORS[st.hair], hairStyle: st.hairStyle, outfit: 'scrubs', outfitColor: SCRUB_COLORS[st.scrubs], height: st.height, bulk: st.bulk, stethoscope: true, badge: true });
+      ch.setPose('idle'); scene.add(ch.root);
+    };
+    const loop = (t) => { const w = prev.clientWidth, hh = prev.clientHeight; if (r.domElement.width !== Math.floor(w * r.getPixelRatio())) { r.setSize(w, hh, false); cam.aspect = w / hh; cam.updateProjectionMatrix(); } if (ch) { ch.root.rotation.y = rot; ch.update(1 / 60, 0); } if (!drag) rot += 0.003; r.render(scene, cam); raf = requestAnimationFrame(loop); };
+    r.domElement.style.cssText = 'width:100%;height:100%;display:block;cursor:grab';
+    r.domElement.addEventListener('pointerdown', (e) => (drag = e.clientX)); addEventListener('pointerup', () => (drag = null)); addEventListener('pointermove', (e) => { if (drag != null) { rot += (e.clientX - drag) * 0.01; drag = e.clientX; } });
+    prev.append(r.domElement, h('div', { style: { position: 'absolute', left: '20px', bottom: '16px', color: 'var(--mute)', fontSize: '12px' } }, 'Drag to rotate'));
+    // form
+    const chips = (opts, key, cb) => { const box = h('div.chips'); opts.forEach(([v, label]) => { const c = h(`span.chip${st[key] === v ? '.on' : ''}`, { onclick: () => { st[key] = v; [...box.children].forEach((x) => x.classList.remove('on')); c.classList.add('on'); cb?.(); rebuild(); } }, label); box.append(c); }); return box; };
+    const sw = (arr, key) => { const box = h('div.swatches'); arr.forEach((col, i) => { const s = h(`div.swatch${st[key] === i ? '.on' : ''}`, { style: { background: '#' + col.toString(16).padStart(6, '0') }, onclick: () => { st[key] = i; [...box.children].forEach((x) => x.classList.remove('on')); s.classList.add('on'); rebuild(); } }); box.append(s); }); return box; };
+    const scrubBox = h('div.swatches'); Object.entries(SCRUB_COLORS).forEach(([k, col]) => { const s = h(`div.swatch${st.scrubs === k ? '.on' : ''}`, { title: k, style: { background: '#' + col.toString(16).padStart(6, '0') }, onclick: () => { st.scrubs = k; [...scrubBox.children].forEach((x) => x.classList.remove('on')); s.classList.add('on'); rebuild(); } }); scrubBox.append(s); });
+    const name = h('input.input', { placeholder: 'e.g. Ada Okoro', maxlength: 28 });
+    const slider = (key, min, max) => { const s = h('input', { type: 'range', min, max, step: 0.01, value: st[key], style: { width: '100%' } }); s.oninput = () => { st[key] = +s.value; rebuild(); }; return s; };
+    const form = h('div.form', h('h2', 'Create your nurse'), h('p.small.mute', { style: { margin: 0 } }, 'You begin as a BNSc graduate — Intern Nurse.'),
+      h('label', 'Name'), name,
+      h('label', 'Body'), chips([[true, 'Female'], [false, 'Male']], 'female', () => { st.hairStyle = st.female ? 'bun' : 'short'; }),
+      h('label', 'Skin tone'), sw(SKIN_TONES, 'skin'),
+      h('label', 'Hair style'), chips([['bun', 'Bun'], ['long', 'Long'], ['braids', 'Braids'], ['afro', 'Afro'], ['wrap', 'Head wrap'], ['short', 'Short'], ['buzz', 'Buzz'], ['bald', 'Bald']], 'hairStyle'),
+      h('label', 'Hair colour'), sw(HAIR_COLORS, 'hair'),
+      h('label', 'Scrubs'), scrubBox,
+      h('label', 'Height'), slider('height', 0.92, 1.08), h('label', 'Build'), slider('bulk', 0.9, 1.15),
+      h('label', 'Home country (shows equivalent real-world grades)'), chips([['Nigeria', 'Nigeria'], ['USA', 'USA'], ['Canada', 'Canada'], ['UK/Australia', 'UK / Australia'], ['Other', 'Other']], 'country'),
+      h('button.btn.primary.big', { style: { marginTop: '8px' }, onclick: () => { st.name = name.value.trim() || (st.female ? 'Nurse Ada' : 'Nurse Tobi'); cancelAnimationFrame(raf); r.dispose(); el.remove(); audio.levelUp(); resolve({ ...st, skinHex: SKIN_TONES[st.skin], hairHex: HAIR_COLORS[st.hair] }); } }, 'Start as Intern Nurse →'));
+    const el = h('div.screen.dim', h('div.panel.create', form, prev));
+    document.getElementById('ui').append(el);
+    rebuild(); raf = requestAnimationFrame(loop);
+    setTimeout(() => name.focus(), 100);
+  });
+}

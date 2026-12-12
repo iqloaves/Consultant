@@ -1,0 +1,180 @@
+// The question bank: hand-authored cores + deterministic generators.
+// Built lazily once; ids are stable across sessions so progress can be saved.
+import { CORE1 } from './core1.js';
+import { CORE2 } from './core2.js';
+import { genPharm } from './genPharm.js';
+import { genClinical } from './genClinical.js';
+import { genCalc } from './genCalc.js';
+import { genInterp } from './genInterp.js';
+import { genCases } from './genCases.js';
+import { genCore } from './genCore.js';
+import { genSpecialty } from './genSpecialty.js';
+import { genProfessional } from './genProfessional.js';
+import { rngFor, shuffle } from './common.js';
+
+export const DIFF = [null, { name: 'Beginner', short: 'B', color: '#4caf7d' }, { name: 'Intermediate', short: 'I', color: '#3d8bfd' }, { name: 'Advanced', short: 'A', color: '#f0a020' }, { name: 'Expert', short: 'E', color: '#e0445a' }];
+export const STYLES = { licensure: 'Licensure-style', board: 'Board CBT-style', station: 'Clinical Station-style' };
+
+export const CATEGORIES = {
+  'Fundamentals & Safety': { icon: '🛡️', color: '#5fb3b3' },
+  'Infection Prevention': { icon: '🧼', color: '#6cc070' },
+  'Leadership, Delegation & Prioritisation': { icon: '🧭', color: '#c792ea' },
+  'Ethics, Law & Professional Practice': { icon: '⚖️', color: '#b39ddb' },
+  'Maternal & Newborn': { icon: '🤰', color: '#f48fb1' },
+  'Paediatrics': { icon: '🧸', color: '#ffb74d' },
+  'Mental Health': { icon: '🧠', color: '#9fa8da' },
+  'Adult Health': { icon: '🫀', color: '#ef6c6c' },
+  'Clinical Skills Stations': { icon: '🩺', color: '#4dd0e1' },
+  'Pharmacology': { icon: '💊', color: '#ff8a65' },
+  'Rationales': { icon: '💡', color: '#ffd54f' },
+  'Clinical Reasoning & Diagnosis': { icon: '🔎', color: '#64b5f6' },
+  'Management & Prioritisation': { icon: '📋', color: '#81c784' },
+  'Situational Judgement': { icon: '🚨', color: '#e57373' },
+  'Patient Education': { icon: '🗣️', color: '#aed581' },
+  'Dosage Calculation': { icon: '🧮', color: '#ffcc80' },
+  'Laboratory & ABG Interpretation': { icon: '🧪', color: '#80cbc4' },
+  'ECG & Rhythm Recognition': { icon: '📈', color: '#f06292' },
+  'Clinical Scores & Formulas': { icon: '📐', color: '#90caf9' },
+  'Unfolding Case Studies': { icon: '🗂️', color: '#ce93d8' },
+};
+
+// Practice modules (shown on the tablet and at study locations). Each draws
+// a mix; difficulty is always interleaved from Beginner to Expert.
+export const MODULES = [
+  { id: 'daily', name: 'Daily Work Prep', where: 'Nurses’ station · start of shift', desc: 'A shift-sized mix of pharmacology, calculations, results and bedside priorities — the knowledge your patients need today.', cats: ['Pharmacology', 'Dosage Calculation', 'Laboratory & ABG Interpretation', 'Management & Prioritisation', 'Fundamentals & Safety', 'Clinical Reasoning & Diagnosis', 'Situational Judgement'], n: 12, timed: false },
+  { id: 'home', name: 'Home Reading', where: 'Apartment study desk · City Medical Library', desc: 'Long-form reading sessions across every domain with full rationales. Builds knowledge XP for promotion.', cats: null, n: 20, timed: false },
+  { id: 'promo', name: 'Promotional Exam Prep', where: 'Skills lab exam room', desc: 'Adaptive, timed mock exams in licensure, board-CBT and station styles. Difficulty adapts to you, then holds you to the standard.', cats: null, n: 40, timed: true, adaptive: true },
+  { id: 'situational', name: 'Situational Demands', where: 'Ward · call bells & emergencies', desc: 'Deterioration, delegation, conflict, ethics and complications — decide under pressure.', cats: ['Situational Judgement', 'Leadership, Delegation & Prioritisation', 'Ethics, Law & Professional Practice', 'Mental Health', 'Management & Prioritisation'], n: 10, timed: true },
+  { id: 'pharm', name: 'Pharmacology Lab', where: 'Medication room', desc: 'Classes, adverse effects, interactions, antidotes, checks and teaching for 160+ drugs.', cats: ['Pharmacology'], n: 15 },
+  { id: 'rationale', name: 'Rationale Drills', where: 'Anywhere', desc: 'Know WHY. Every action has a reason — prove you know it.', cats: ['Rationales', 'Fundamentals & Safety', 'Patient Education'], n: 12 },
+  { id: 'calc', name: 'Dosage Calculation', where: 'Medication room', desc: 'Tablets to titrated vasoactive infusions. Numeric entry; tolerance-checked.', cats: ['Dosage Calculation'], n: 12, numeric: true },
+  { id: 'ecg', name: 'ECG & Rhythms', where: 'ICU central monitor', desc: 'Live rhythm strips — identify, then act.', cats: ['ECG & Rhythm Recognition'], n: 10 },
+  { id: 'labs', name: 'Labs, ABGs & Scores', where: 'Nurses’ station', desc: 'Interpret values, gases and clinical scores.', cats: ['Laboratory & ABG Interpretation', 'Clinical Scores & Formulas'], n: 12 },
+  { id: 'stations', name: 'Clinical Skills Stations', where: 'Skills lab', desc: 'Step-ordering and checklist stations: hand hygiene, injections, cannulation, catheterisation, BLS and more.', cats: ['Clinical Skills Stations', 'Infection Prevention'], n: 8 },
+  { id: 'specialty', name: 'Speciality Rotations', where: 'Maternity · Paediatrics · Mental Health', desc: 'Maternal & newborn, paediatrics and mental-health practice.', cats: ['Maternal & Newborn', 'Paediatrics', 'Mental Health', 'Adult Health'], n: 12 },
+  { id: 'cases', name: 'Unfolding Case Studies', where: 'Ward round', desc: 'Multi-step cases: recognise cues → analyse → prioritise → act → evaluate.', cats: ['Unfolding Case Studies'], n: 3 },
+];
+
+let BANK = null;
+export function getBank() {
+  if (BANK) return BANK;
+  const items = [];
+  const add = (arr, prefix) => arr.forEach((q, i) => { if (q) items.push(q.id ? q : { ...q, id: `${prefix}-${i}`, style: q.style || (q.cat === 'Clinical Skills Stations' ? 'station' : i % 3 === 0 ? 'board' : 'licensure'), sub: q.sub || 'Core', why: q.why || null }); });
+  add(CORE1, 'core1'); add(CORE2, 'core2');
+  add(genPharm()); add(genClinical()); add(genCalc()); add(genInterp()); add(genCases()); add(genCore()); add(genSpecialty()); add(genProfessional());
+  // de-duplicate by id, and by stem + keyed answer (the same question format may
+  // recur with a different correct scenario, but never as an exact repeat)
+  const byId = new Map(); const keys = new Set();
+  const list = [];
+  const keyOf = (q) => q.stem + '||' + (q.type === 'case' ? '' : Array.isArray(q.ans) ? q.ans.map((a) => q.opts[a]).sort().join('|') : q.opts?.[q.ans] ?? '');
+  for (const q of items) {
+    const k = keyOf(q);
+    if (byId.has(q.id) || keys.has(k)) continue;
+    if (!validate(q)) continue;
+    byId.set(q.id, q); keys.add(k); list.push(q);
+  }
+  const stats = { total: list.length, byCat: {}, byDiff: [0, 0, 0, 0, 0], byType: {} };
+  for (const q of list) {
+    stats.byCat[q.cat] = (stats.byCat[q.cat] || 0) + 1; stats.byDiff[q.d]++; stats.byType[q.type] = (stats.byType[q.type] || 0) + 1;
+  }
+  BANK = { items: list, byId, stats };
+  return BANK;
+}
+
+function validate(q) {
+  if (!q.stem || !q.cat || !(q.d >= 1 && q.d <= 4)) return false;
+  if (q.type === 'case') return Array.isArray(q.parts) && q.parts.length >= 3;
+  if (!Array.isArray(q.opts) || q.opts.length < 2) return false;
+  if (new Set(q.opts.map((o) => String(o).toLowerCase())).size !== q.opts.length) return false;
+  if (q.type === 'sata') return Array.isArray(q.ans) && q.ans.length >= 1;
+  if (q.type === 'order') return true;
+  return Number.isInteger(q.ans) && q.ans >= 0 && q.ans < q.opts.length;
+}
+
+/** Interleaved selection: cycles difficulty tiers so every session mixes
+ * Beginner → Expert ("nobody is spared"). Prefers unseen items. */
+export function selectItems({ cats = null, subs = null, sys = null, cond = null, n = 10, seed = 'x', seen = null, types = null, minD = 1, maxD = 4, pattern = [1, 3, 2, 4, 2, 1, 3, 4] } = {}) {
+  const { items } = getBank();
+  const r = rngFor('sel' + seed);
+  let pool = items.filter((q) => (!cats || cats.includes(q.cat)) && (!subs || subs.includes(q.sub)) && (!sys || q.sys === sys) && (!cond || q.cond === cond) && (!types || types.includes(q.type)) && q.d >= minD && q.d <= maxD);
+  const tiers = [[], [], [], [], []];
+  for (const q of shuffle(r, pool)) tiers[q.d].push(q);
+  // unseen first inside each tier
+  if (seen) for (let t = 1; t <= 4; t++) tiers[t].sort((a, b) => (seen.has(a.id) ? 1 : 0) - (seen.has(b.id) ? 1 : 0));
+  // also spread categories: round-robin by category within a tier
+  for (let t = 1; t <= 4; t++) tiers[t] = spread(tiers[t]);
+  const out = []; let k = Math.floor(r() * pattern.length); let guard = 0;
+  while (out.length < n && guard++ < n * 10) {
+    const t = pattern[k++ % pattern.length];
+    let tt = t; let tries = 0;
+    while (!tiers[tt].length && tries++ < 4) tt = (tt % 4) + 1;
+    if (!tiers[tt].length) break;
+    out.push(tiers[tt].shift());
+  }
+  return out;
+}
+function spread(arr) {
+  const groups = new Map();
+  for (const q of arr) { const k = q.cat + '|' + (q.sub || ''); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(q); }
+  const gs = [...groups.values()]; const out = [];
+  let any = true;
+  while (any) { any = false; for (const g of gs) if (g.length) { out.push(g.shift()); any = true; } }
+  return out;
+}
+
+/** Computer-adaptive step: choose next difficulty from running ability. */
+// Exam blueprint: share of a full-domain adaptive exam drawn from each category,
+// modelled on international licensure test plans (safety, management of care,
+// pharmacology, physiological adaptation, reduction of risk, psychosocial…).
+export const EXAM_BLUEPRINT = [
+  ['Management & Prioritisation', 10], ['Fundamentals & Safety', 8], ['Pharmacology', 12], ['Clinical Reasoning & Diagnosis', 10],
+  ['Situational Judgement', 6], ['Leadership, Delegation & Prioritisation', 6], ['Infection Prevention', 4], ['Ethics, Law & Professional Practice', 4],
+  ['Adult Health', 6], ['Maternal & Newborn', 4], ['Paediatrics', 4], ['Mental Health', 4], ['Patient Education', 5],
+  ['Dosage Calculation', 5], ['Laboratory & ABG Interpretation', 5], ['ECG & Rhythm Recognition', 3], ['Clinical Scores & Formulas', 2],
+  ['Rationales', 4], ['Clinical Skills Stations', 3], ['Unfolding Case Studies', 3],
+];
+function blueprintCat(seed, k) {
+  const total = EXAM_BLUEPRINT.reduce((a, [, w]) => a + w, 0);
+  let x = rngFor(`${seed}|bp|${k}`)() * total;
+  for (const [c, w] of EXAM_BLUEPRINT) { if ((x -= w) < 0) return c; }
+  return EXAM_BLUEPRINT[0][0];
+}
+export function nextAdaptive(state, opts) {
+  // state: {theta (1–4 float), asked:Set}
+  const target = Math.max(1, Math.min(4, Math.round(state.theta)));
+  const k = state.asked.size;
+  const tries = [];
+  if (!opts.cats) { const c = blueprintCat(opts.seed, k); tries.push({ cats: [c], minD: target, maxD: target }, { cats: [c], minD: Math.max(1, target - 1), maxD: Math.min(4, target + 1) }); }
+  tries.push({ minD: target, maxD: target }, {});
+  for (const t of tries) {
+    const pool = selectItems({ ...opts, ...t, n: 3, seed: `${opts.seed}:${k}:${tries.indexOf(t)}`, seen: state.asked });
+    const q = pool.find((x) => !state.asked.has(x.id));
+    if (q) return q;
+  }
+  return null;
+}
+export function updateTheta(state, d, correct) {
+  const step = 0.6 / Math.sqrt(1 + state.asked.size * 0.15);
+  state.theta = Math.max(1, Math.min(4.4, state.theta + (correct ? step * (d >= state.theta ? 1 : 0.5) : -step * (d <= state.theta ? 1 : 0.5))));
+}
+
+/** Score an answer. Returns {correct, partial (0–1)}. */
+export function scoreAnswer(q, resp) {
+  if (q.type === 'num') {
+    if (resp && typeof resp === 'object' && 'idx' in resp) return { correct: resp.idx === q.ans, partial: resp.idx === q.ans ? 1 : 0 };
+    const v = parseFloat(String(resp).replace(/[^0-9.\-]/g, ''));
+    const ok = isFinite(v) && Math.abs(v - q.value) <= Math.max(q.tol, Math.abs(q.value) * 0.005);
+    return { correct: ok, partial: ok ? 1 : 0 };
+  }
+  if (q.type === 'sata') {
+    const set = new Set(resp || []); const ans = new Set(q.ans);
+    let plus = 0, minus = 0; for (const i of set) (ans.has(i) ? plus++ : minus++);
+    const partial = Math.max(0, (plus - minus) / ans.size);
+    return { correct: plus === ans.size && minus === 0, partial };
+  }
+  if (q.type === 'order') {
+    const seq = resp || []; let ok = 0; for (let i = 0; i < q.ans.length; i++) if (seq[i] === q.ans[i]) ok++;
+    return { correct: ok === q.ans.length, partial: ok / q.ans.length };
+  }
+  return { correct: resp === q.ans, partial: resp === q.ans ? 1 : 0 };
+}
