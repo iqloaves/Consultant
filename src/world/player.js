@@ -1,0 +1,158 @@
+// Third-person controller: pointer-lock mouse look, WASD/arrow movement,
+// sprint, collision against the world registry, smart camera that avoids
+// walls and ceilings, cinematic camera focus for encounters, touch joystick.
+import * as THREE from 'three';
+import { heightAt } from './city.js';
+
+export class Player {
+  constructor(engine, reg, character, audio) {
+    this.engine = engine; this.reg = reg; this.char = character; this.audio = audio;
+    this.position = character.root.position;
+    this.yaw = Math.PI; this.pitch = 0.22; this.dist = 4.2;
+    this.camYaw = Math.PI;
+    this.keys = {}; this.enabled = true; this.radius = 0.28;
+    this.vel = new THREE.Vector3();
+    this.floorY = 0.12; this.indoor = false;
+    this.focus = null; // {pos, look}
+    this.stepT = 0;
+    this.camPos = new THREE.Vector3(); this.camLook = new THREE.Vector3();
+    this.joy = { x: 0, y: 0 };
+    const dom = engine.renderer.domElement;
+    addEventListener('keydown', (e) => { this.keys[e.code] = true; });
+    addEventListener('keyup', (e) => { this.keys[e.code] = false; });
+    addEventListener('blur', () => { this.keys = {}; });
+    dom.addEventListener('click', () => { if (this.enabled && !this.focus && !matchMedia('(pointer: coarse)').matches) dom.requestPointerLock?.(); });
+    addEventListener('mousemove', (e) => {
+      if (document.pointerLockElement === dom && this.enabled) {
+        this.camYaw -= e.movementX * 0.0025;
+        this.pitch = THREE.MathUtils.clamp(this.pitch + e.movementY * 0.002, -0.35, 1.1);
+      } else if (this.dragging) {
+        this.camYaw -= (e.clientX - this.dragX) * 0.005; this.pitch = THREE.MathUtils.clamp(this.pitch + (e.clientY - this.dragY) * 0.004, -0.35, 1.1);
+        this.dragX = e.clientX; this.dragY = e.clientY;
+      }
+    });
+    dom.addEventListener('mousedown', (e) => { if (e.button === 2) { this.dragging = true; this.dragX = e.clientX; this.dragY = e.clientY; } });
+    addEventListener('mouseup', () => { this.dragging = false; });
+    dom.addEventListener('contextmenu', (e) => e.preventDefault());
+    dom.addEventListener('wheel', (e) => { this.dist = THREE.MathUtils.clamp(this.dist + e.deltaY * 0.004, 1.6, 9); }, { passive: true });
+    this.setupTouch(dom);
+  }
+
+  setupTouch(dom) {
+    let stickId = null, lookId = null, sx = 0, sy = 0, lx = 0, ly = 0;
+    dom.addEventListener('touchstart', (e) => {
+      for (const t of e.changedTouches) {
+        if (t.clientX < innerWidth * 0.4 && stickId === null) { stickId = t.identifier; sx = t.clientX; sy = t.clientY; }
+        else if (lookId === null) { lookId = t.identifier; lx = t.clientX; ly = t.clientY; }
+      }
+    }, { passive: true });
+    dom.addEventListener('touchmove', (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === stickId) { this.joy.x = THREE.MathUtils.clamp((t.clientX - sx) / 60, -1, 1); this.joy.y = THREE.MathUtils.clamp((t.clientY - sy) / 60, -1, 1); }
+        if (t.identifier === lookId) { this.camYaw -= (t.clientX - lx) * 0.006; this.pitch = THREE.MathUtils.clamp(this.pitch + (t.clientY - ly) * 0.004, -0.35, 1.1); lx = t.clientX; ly = t.clientY; }
+      }
+    }, { passive: true });
+    const end = (e) => { for (const t of e.changedTouches) { if (t.identifier === stickId) { stickId = null; this.joy.x = this.joy.y = 0; } if (t.identifier === lookId) lookId = null; } };
+    dom.addEventListener('touchend', end); dom.addEventListener('touchcancel', end);
+  }
+
+  teleport(p, yaw) {
+    this.position.copy(p); this.floorY = p.y;
+    if (yaw !== undefined) { this.yaw = yaw; this.camYaw = yaw; this.char.root.rotation.y = yaw; }
+    this.snapCamera = true;
+  }
+
+  collide(nx, nz) {
+    const r = this.radius, y = this.position.y;
+    for (const c of this.reg.colliders) {
+      if (!c.on || y + 1.6 < c.y0 || y + 0.2 > c.y1) continue;
+      const cx = THREE.MathUtils.clamp(nx, c.minX, c.maxX), cz = THREE.MathUtils.clamp(nz, c.minZ, c.maxZ);
+      const dx = nx - cx, dz = nz - cz, d2 = dx * dx + dz * dz;
+      if (d2 < r * r) {
+        if (d2 > 1e-8) { const d = Math.sqrt(d2); nx = cx + dx / d * r; nz = cz + dz / d * r; }
+        else { // centre inside box: push out along smallest axis
+          const pens = [[nx - c.minX + r, -1, 0], [c.maxX - nx + r, 1, 0], [nz - c.minZ + r, 0, -1], [c.maxZ - nz + r, 0, 1]].sort((a, b) => a[0] - b[0]);
+          nx += pens[0][1] * pens[0][0]; nz += pens[0][2] * pens[0][0];
+        }
+      }
+    }
+    return [nx, nz];
+  }
+
+  update(dt) {
+    const ch = this.char;
+    let mx = 0, mz = 0;
+    if (this.enabled && !this.focus) {
+      const k = this.keys;
+      if (k.KeyW || k.ArrowUp) mz += 1; if (k.KeyS || k.ArrowDown) mz -= 1;
+      if (k.KeyA || k.ArrowLeft) mx += 1; if (k.KeyD || k.ArrowRight) mx -= 1;
+      mx -= this.joy.x; mz -= this.joy.y;
+    }
+    const len = Math.hypot(mx, mz);
+    const run = (this.keys.ShiftLeft || this.keys.ShiftRight) && len > 0;
+    const speed = run ? 6.2 : 2.6;
+    if (len > 0.05) {
+      mx /= Math.max(1, len); mz /= Math.max(1, len);
+      const fwd = new THREE.Vector3(Math.sin(this.camYaw), 0, Math.cos(this.camYaw));
+      const right = new THREE.Vector3(fwd.z, 0, -fwd.x);
+      const dir = fwd.multiplyScalar(mz).add(right.multiplyScalar(mx));
+      const tv = dir.multiplyScalar(speed);
+      this.vel.lerp(tv, Math.min(1, dt * 10));
+      const targetYaw = Math.atan2(this.vel.x, this.vel.z);
+      let dy = targetYaw - this.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      this.yaw += dy * Math.min(1, dt * 12);
+    } else this.vel.multiplyScalar(Math.max(0, 1 - dt * 12));
+    const v = this.vel.length();
+    if (v > 0.05) {
+      const [nx, nz] = this.collide(this.position.x + this.vel.x * dt, this.position.z + this.vel.z * dt);
+      this.position.x = nx; this.position.z = nz;
+      ch.setPose(run && v > 3.5 ? 'run' : 'walk');
+      this.stepT += dt * v;
+      if (this.stepT > (run ? 1.35 : 0.85)) { this.stepT = 0; this.audio?.step(this.indoor); }
+    } else if (ch.pose === 'walk' || ch.pose === 'run') ch.setPose('idle');
+    // ground height (outdoors follows sidewalk/road)
+    if (!this.indoor && this.position.y < 1.5) {
+      const h = heightAt(this.position.x, this.position.z);
+      this.position.y += (h - this.position.y) * Math.min(1, dt * 12);
+    }
+    ch.root.rotation.y = this.yaw;
+    ch.update(dt, v);
+    this.updateCamera(dt);
+  }
+
+  updateCamera(dt) {
+    const cam = this.engine.camera;
+    let pos, look;
+    if (this.focus) {
+      pos = this.focus.pos; look = this.focus.look;
+    } else {
+      look = new THREE.Vector3(this.position.x, this.position.y + 1.55, this.position.z);
+      const d = this.indoor ? Math.min(this.dist, 3.4) : this.dist;
+      const dir = new THREE.Vector3(-Math.sin(this.camYaw) * Math.cos(this.pitch), Math.sin(this.pitch), -Math.cos(this.camYaw) * Math.cos(this.pitch));
+      // camera collision: march outwards
+      let free = d;
+      for (let s = 0.3; s <= d; s += 0.15) {
+        const p = look.clone().addScaledVector(dir, s);
+        if (this.pointBlocked(p)) { free = Math.max(0.35, s - 0.25); break; }
+      }
+      pos = look.clone().addScaledVector(dir, free);
+      if (this.indoor) pos.y = Math.min(pos.y, this.floorY + 3.25);
+      pos.y = Math.max(pos.y, this.position.y + 0.3);
+      // shoulder offset
+      const right = new THREE.Vector3(Math.cos(this.camYaw), 0, -Math.sin(this.camYaw));
+      pos.addScaledVector(right, -0.35 * Math.min(1, free / 2)); look.addScaledVector(right, -0.35 * Math.min(1, free / 2));
+    }
+    const k = this.snapCamera ? 1 : Math.min(1, dt * (this.focus ? 3 : 14));
+    this.camPos.lerp(pos, k); this.camLook.lerp(look, k);
+    this.snapCamera = false;
+    cam.position.copy(this.camPos); cam.lookAt(this.camLook);
+  }
+
+  pointBlocked(p) {
+    for (const c of this.reg.colliders) {
+      if (!c.on) continue;
+      if (p.x > c.minX - 0.12 && p.x < c.maxX + 0.12 && p.z > c.minZ - 0.12 && p.z < c.maxZ + 0.12 && p.y > c.y0 && p.y < c.y1) return true;
+    }
+    return false;
+  }
+}
