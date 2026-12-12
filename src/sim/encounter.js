@@ -31,9 +31,10 @@ export class Encounters {
     const pl = g.player; const ch = pl.char;
     const nurse = slot.nursePos.clone(); nurse.y = slot.y;
     pl.teleport(nurse, Math.atan2(slot.head.x - nurse.x, slot.head.z - nurse.z));
-    const camPos = slot.head.clone().addScaledVector(slot.fwd, 2.3).addScaledVector(slot.side, 1.15); camPos.y = slot.y + 1.9;
-    pl.focus = { pos: camPos, look: slot.head.clone().setY(slot.y + 0.95) };
-    pl.enabled = false; ch.setPose('talk');
+    // frame from beyond the foot of the bed, slightly off-centre, so patient and nurse are both in shot
+    const camPos = slot.head.clone().addScaledVector(slot.fwd, 2.55).addScaledVector(slot.side, -0.3); camPos.y = slot.y + 2.0;
+    pl.focus = { pos: camPos, look: slot.head.clone().addScaledVector(slot.fwd, 0.55).addScaledVector(slot.side, 0.45).setY(slot.y + 0.85) };
+    pl.enabled = false; ch.setPose('talk'); document.body.classList.add('in-enc');
     const pch = slot.patient?.ch; if (pch) pch.talking = true;
     // --- panel ---
     const steps = h('div.steps'); const body = h('div.enc-body'); const foot = h('div.enc-foot');
@@ -48,7 +49,7 @@ export class Encounters {
     } catch (e) { console.error(e); }
     // --- wrap up ---
     if (pch) pch.talking = false;
-    ch.setPose('idle'); pl.focus = null; pl.enabled = true;
+    ch.setPose('idle'); pl.focus = null; pl.enabled = true; document.body.classList.remove('in-enc');
     this.close(); this.active = null;
     if (taskId !== 'discharge') {
       const delta = g.cases.complete(p, taskId, quality);
@@ -62,7 +63,7 @@ export class Encounters {
   setSteps(n, i) { const s = this.ui.steps; s.innerHTML = ''; for (let k = 0; k < n; k++) s.append(h(`i${k < i ? '.done' : k === i ? '.cur' : ''}`)); }
   clear() { this.ui.body.innerHTML = ''; this.ui.foot.innerHTML = ''; this.ui.body.scrollTop = 0; }
   say(text, who = 'patient') { this.ui.body.append(h(`div.speech${who === 'nurse' ? '.nurse' : ''}`, text)); }
-  next(label = 'Continue') { return new Promise((res) => { this.ui.foot.innerHTML = ''; const b = h('button.btn.primary', { onclick: () => res() }, label); this.ui.foot.append(b); }); }
+  next(label = 'Continue') { return new Promise((res) => { this.ui.foot.innerHTML = ''; const b = h('button.btn.primary', { onclick: () => { this.ui.foot.innerHTML = ''; res(); } }, label); this.ui.foot.append(b); }); }
   tick(mins) { this.g.store.advance(mins); }
   vitalsBox(v) {
     const ab = (k, val) => NORMAL[k] && (val < NORMAL[k][0] || val > NORMAL[k][1]);

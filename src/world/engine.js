@@ -101,7 +101,7 @@ export class Engine {
       } catch (e) { console.warn('AO unavailable', e); }
     }
     if (Q.bloom) {
-      this.bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), 0.32, 0.55, 0.88);
+      this.bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), 0.28, 0.4, 1.6);
       c.addPass(this.bloomPass);
     }
     c.addPass(new OutputPass());
@@ -138,7 +138,7 @@ export class Engine {
     const fc = fogNight.clone().lerp(fogDay, day).lerp(fogDusk, warm * day * 0.5);
     this.scene.fog.color.copy(fc);
     this.sky.material.uniforms.rayleigh.value = 1 + 2 * warm;
-    if (this.bloomPass) this.bloomPass.strength = 0.25 + 0.5 * this.nightFactor;
+    if (this.bloomPass) this.bloomPass.strength = (indoor ? 0.16 : 0.22) + 0.4 * this.nightFactor;
     for (const fn of this.nightListeners) fn(this.nightFactor);
   }
 

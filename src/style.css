@@ -232,3 +232,4 @@ h1, h2, h3, h4 { margin: 0; letter-spacing: -0.01em; }
   .tablet { grid-template-columns: 1fr; } .tabs { flex-direction: row; overflow: auto; }
   .lib-list { grid-template-columns: 1fr; } .summary-grid { grid-template-columns: repeat(2, 1fr); }
 }
+.in-enc .hud-obj, .in-enc .hud-bl, .in-enc .hud-tr { opacity: 0; pointer-events: none; transition: opacity 0.3s; }

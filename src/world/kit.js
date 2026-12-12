@@ -6,8 +6,11 @@ import * as TX from './textures.js';
 
 // ---------- materials ----------
 const mats = new Map();
+// Floors and large matte surfaces reflect the generic studio environment map far
+// more than the real room would; keep their image-based specular subtle.
+const LOW_ENV = /^(marble|vinyl|wood|sidewalk|asphalt|concrete|bathTile|tiles|paving|plaza|ceiling|wall|carpet)/;
 function std(key, params) {
-  if (!mats.has(key)) mats.set(key, new THREE.MeshStandardMaterial(params));
+  if (!mats.has(key)) mats.set(key, new THREE.MeshStandardMaterial(LOW_ENV.test(key) && params.envMapIntensity === undefined ? { envMapIntensity: 0.45, ...params } : params));
   return mats.get(key);
 }
 function phys(key, params) {
@@ -40,7 +43,7 @@ export function M(name) {
     case 'wallSage': return std(name, { ...TX.paintedWall([176, 190, 160]), roughness: 0.9 });
     case 'wallTerracotta': return std(name, { ...TX.paintedWall([200, 130, 100]), roughness: 0.9 });
     case 'bathTile': return std(name, { ...TX.tilesBath(), roughness: 1 });
-    case 'glass': return phys(name, { color: 0x9fc4d8, roughness: 0.04, metalness: 0, transmission: 0, transparent: true, opacity: 0.32, envMapIntensity: 1.6, depthWrite: false, side: THREE.DoubleSide });
+    case 'glass': return phys(name, { color: 0x7fa4b8, roughness: 0.16, metalness: 0, transmission: 0, transparent: true, opacity: 0.16, envMapIntensity: 0.3, specularIntensity: 0.3, depthWrite: false, side: THREE.DoubleSide });
     case 'glassDark': return phys(name, { color: 0x30485a, roughness: 0.05, metalness: 0.3, envMapIntensity: 2.2 });
     case 'chrome': return std(name, { color: 0xdfe4ea, roughness: 0.18, metalness: 1 });
     case 'steel': return std(name, { color: 0xa9b0b8, roughness: 0.38, metalness: 0.85 });

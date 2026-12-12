@@ -30,6 +30,7 @@ class Game {
     const quality = params.get('q') || saved?.settings.quality || (isMobile ? 'low' : 'high');
     this.world = new World(document.getElementById('game'), { quality, audio });
     window.__game = this;
+    if (/[?&]debug=1/.test(location.search)) window.__THREE = THREE;
     await this.world.build((p, t) => L.set(p * 0.9, t));
     L.set(0.93, 'Compiling the question bank…');
     await new Promise((r) => setTimeout(r, 30));

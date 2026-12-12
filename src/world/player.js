@@ -146,6 +146,13 @@ export class Player {
     this.camPos.lerp(pos, k); this.camLook.lerp(look, k);
     this.snapCamera = false;
     cam.position.copy(this.camPos); cam.lookAt(this.camLook);
+    // during encounters a side panel covers the right of the screen: shift the
+    // projection so the framed bedside sits in the visible area
+    const W = innerWidth, Hh = innerHeight;
+    const target = this.focus && W > 820 ? Math.min(560, W) / 2 : 0;
+    this.viewShift = (this.viewShift || 0) + (target - (this.viewShift || 0)) * Math.min(1, dt * 4);
+    if (Math.abs(this.viewShift) > 0.5) cam.setViewOffset(W, Hh, this.viewShift, 0, W, Hh);
+    else if (cam.view?.enabled) { this.viewShift = 0; cam.clearViewOffset(); }
   }
 
   pointBlocked(p) {

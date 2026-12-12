@@ -207,7 +207,7 @@ export function marble() {
       if (seam) k -= 40;
       return [cl(k), cl(k - 3), cl(k - 6), 0.5];
     });
-    return { map: tex(p.c), roughnessMap: tex(roughFromHeight(p.height, S, 0.15, 0.1), 1, false) };
+    return { map: tex(p.c), roughnessMap: tex(roughFromHeight(p.height, S, 0.42, 0.1), 1, false) };
   });
 }
 
