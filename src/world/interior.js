@@ -16,12 +16,13 @@ export function ceilingRect(B, x0, x1, z0, z1, y, mat = 'ceiling') {
   B.add(boxGeo(w, 0.25, d, 4), M('concreteDark'), mat4((x0 + x1) / 2, y + 0.4, (z0 + z1) / 2), { cast: true });
 }
 // Grid of emissive ceiling panels; registers light anchors
-export function ceilingLights(B, lights, x0, x1, z0, z1, y, { spacing = 3, mat = 'lightPanel', color = 0xfff3e2, intensity = 14, range = 11, every = 2 } = {}) {
+export function ceilingLights(B, lights, x0, x1, z0, z1, y, { spacing = 3, mat = 'lightPanel', color = 0xfff3e2, intensity = 11, range = 11, every = 2 } = {}) {
   let i = 0;
   for (let x = x0 + spacing / 2; x < x1; x += spacing) {
     for (let z = z0 + spacing / 2; z < z1; z += spacing) {
       B.add(boxGeo(0.6, 0.03, 1.2, 1), M(mat), mat4(x, y - 0.015, z), { cast: false });
-      if (i++ % every === 0) lights.anchor(x, y - 0.3, z, color, intensity, range);
+      // the point light hangs well below the panel so the ceiling itself is not over-lit
+      if (i++ % every === 0) lights.anchor(x, y - 1.3, z, color, intensity * 0.55, range);
     }
   }
 }
@@ -61,7 +62,9 @@ export class LightPool {
     this.timer -= dt;
     if (this.timer > 0) { this.fade(dt); return; }
     this.timer = 0.25;
-    const sorted = this.anchors.filter((a) => a.on && Math.abs(a.pos.y - p.y) < 3.2 && (!a.night || nightFactor > 0.4))
+    // a light belongs to the storey the viewer stands on: ceiling fittings sit up to ~3.4 m above the floor,
+    // street lamps (night anchors) up to ~6 m
+    const sorted = this.anchors.filter((a) => { if (!a.on || (a.night && nightFactor <= 0.4)) return false; const dy = a.pos.y - p.y; return a.night ? dy > -1 && dy < 7 : dy > -0.5 && dy < 3.7; })
       .map((a) => [a, a.pos.distanceToSquared(p)]).sort((x, y) => x[1] - y[1]);
     for (let i = 0; i < this.pool.length; i++) {
       const l = this.pool[i];

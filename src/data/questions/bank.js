@@ -9,6 +9,7 @@ import { genInterp } from './genInterp.js';
 import { genCases } from './genCases.js';
 import { genCore } from './genCore.js';
 import { genSpecialty } from './genSpecialty.js';
+import { genProfessional } from './genProfessional.js';
 import { rngFor, shuffle } from './common.js';
 
 export const DIFF = [null, { name: 'Beginner', short: 'B', color: '#4caf7d' }, { name: 'Intermediate', short: 'I', color: '#3d8bfd' }, { name: 'Advanced', short: 'A', color: '#f0a020' }, { name: 'Expert', short: 'E', color: '#e0445a' }];
@@ -60,7 +61,7 @@ export function getBank() {
   const items = [];
   const add = (arr, prefix) => arr.forEach((q, i) => { if (q) items.push(q.id ? q : { ...q, id: `${prefix}-${i}`, style: q.style || (q.cat === 'Clinical Skills Stations' ? 'station' : i % 3 === 0 ? 'board' : 'licensure'), sub: q.sub || 'Core', why: q.why || null }); });
   add(CORE1, 'core1'); add(CORE2, 'core2');
-  add(genPharm()); add(genClinical()); add(genCalc()); add(genInterp()); add(genCases()); add(genCore()); add(genSpecialty());
+  add(genPharm()); add(genClinical()); add(genCalc()); add(genInterp()); add(genCases()); add(genCore()); add(genSpecialty()); add(genProfessional());
   // de-duplicate by id, and by stem + keyed answer (the same question format may
   // recur with a different correct scenario, but never as an exact repeat)
   const byId = new Map(); const keys = new Set();

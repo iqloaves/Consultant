@@ -68,6 +68,29 @@ export class World {
       c.root.position.copy(s.at); c.root.rotation.y = s.ry; c.setPose(s.pose);
       this.scene.add(c.root); this.npcs.push({ ch: c, static: true, name: s.name });
     }
+    // exam hall: fellow candidates (men and women alike) sitting promotion
+    // exams at the terminals — two desks stay free for the player
+    const cands = [
+      { c: 0, r: 0, opts: { female: false, outfitColor: SCRUB_COLORS.royal, hairStyle: 'short', skin: SKIN_TONES[5] }, name: 'Candidate Emeka (Staff Nurse)' },
+      { c: 1, r: 0, opts: { female: true, outfitColor: SCRUB_COLORS.wine, hairStyle: 'braids', skin: SKIN_TONES[4] }, name: 'Candidate Chioma (Nursing Officer)' },
+      { c: 0, r: 2, opts: { female: true, outfitColor: SCRUB_COLORS.ceil, hairStyle: 'long', skin: SKIN_TONES[1], glasses: true }, name: 'Candidate Priya (Staff Nurse)' },
+      { c: 1, r: 1, opts: { female: false, outfitColor: SCRUB_COLORS.green, hairStyle: 'buzz', skin: SKIN_TONES[2] }, name: 'Candidate James (Senior Staff Nurse)' },
+    ];
+    for (const k of cands) {
+      const x = 23.2 + k.c * 5.4, z = -53 + k.r * 4.6;
+      const c = new Character({ outfit: 'scrubs', ...k.opts, badge: true });
+      c.root.position.set(x, G, z + 0.72); c.root.rotation.y = Math.PI; c.setPose('type');
+      this.scene.add(c.root); this.npcs.push({ ch: c, static: true, name: k.name });
+    }
+    { // clinical educator demonstrating on the simulation manikin
+      const c = new Character({ female: true, outfit: 'scrubs', outfitColor: SCRUB_COLORS.navy, hairStyle: 'wrap', skin: SKIN_TONES[3], stethoscope: true, badge: true });
+      c.root.position.set(24.95, G, -59.1); c.root.rotation.y = Math.PI / 2; c.setPose('procedure');
+      this.scene.add(c.root); this.npcs.push({ ch: c, static: true, name: 'Clinical Educator Folake' });
+    }
+    { // the simulation manikin itself (vinyl skin, no hair) lying on the skills bed
+      const slot = H.beds.find((b) => b.isManikin);
+      if (slot) this.placePatient(slot, { female: false, skin: 0xd9c2ad, hair: 0x000000, hairStyle: 'bald', height: 1, bulk: 1 });
+    }
     // walking doctors & nurses on patrol routes
     const routes = [
       { pts: [[-28, -33], [28, -33]], opts: { outfit: 'coat', female: false, stethoscope: true, hairStyle: 'short', skin: SKIN_TONES[1], glasses: true }, name: 'Dr. Okafor (Consultant Physician)' },
@@ -75,7 +98,8 @@ export class World {
       { pts: [[8, -45], [18, -45], [18, -52], [8, -52]], opts: { outfit: 'coat', female: true, hairStyle: 'bun', skin: SKIN_TONES[2], stethoscope: true }, name: 'Dr. Adeyemi (Intensivist)' },
       { pts: [[12, -26], [30, -26]], opts: { outfit: 'scrubs', outfitColor: SCRUB_COLORS.green, female: false, hairStyle: 'bald', skin: SKIN_TONES[0], cap: true }, name: 'ER Physician Dr. Musa' },
       { pts: [[-8, -21], [8, -21], [8, -24], [-8, -24]], opts: { outfit: 'casual', outfitColor: 0x7d3c98, female: true, hairStyle: 'afro', skin: SKIN_TONES[1] }, name: 'Visitor' },
-      { pts: [[-28, F2 > 0 ? -33 : -33], [28, -33]], y: F2, opts: { outfit: 'scrubs', outfitColor: 0xb0507a, female: true, hairStyle: 'wrap', skin: SKIN_TONES[2] }, name: 'Midwife Halima' },
+      { pts: [[26, -54.5], [26, -42.5]], opts: { outfit: 'scrubs', outfitColor: SCRUB_COLORS.teal, female: false, hairStyle: 'short', skin: SKIN_TONES[0], glasses: true }, name: 'Exam Invigilator Mr. Bello (Nurse Educator)' },
+      { pts: [[-28, -33], [28, -33]], y: F2, opts: { outfit: 'scrubs', outfitColor: 0xb0507a, female: true, hairStyle: 'wrap', skin: SKIN_TONES[2] }, name: 'Midwife Halima' },
     ];
     for (const r of routes) {
       const c = new Character({ ...r.opts, badge: true });

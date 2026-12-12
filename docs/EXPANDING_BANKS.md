@@ -24,6 +24,7 @@ tier, and it fails the trademark scan if a banned name slips in.
 | Bedside procedures | `src/data/procedures.js` | Steps, pose, mini-game and knowledge check |
 | Skills stations, delegation, "who first", infection control, safety, ethics/law, immediate actions | `genCore.js` (stations are built from `procedures.js`) | Add rows to `UAP`/`EN`/`RN`, `PTS` (with acuity 1–4), `ISO`, `PRESSURE`, `POSITIONS`, `ETHS`, `LAW`, `SITU` |
 | Mental health, maternal & newborn, paediatrics | `genSpecialty.js` | Add rows to `TC`, `DEFENCE`, `MHFACTS`, `CTG`, `MATFACTS`, `AGES`, `PLAY`, `PEDFACTS` |
+| Ethics & law, leadership, fundamentals, infection, mental health, patient education | `genProfessional.js` | Add rows to `ETHLAW`, `LEAD`, `FUND`, `INFX`, `MHQ`, `EDQ` (and their `*_SATA` lists), `PRINC` × `SETTINGS`, `CONCERNS` |
 | Adaptive exam blueprint | `bank.js` → `EXAM_BLUEPRINT` | Category weights used by promotion and mock exams |
 
 ## Rules for every new item

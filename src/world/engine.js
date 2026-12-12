@@ -133,12 +133,12 @@ export class Engine {
     this.hemi.intensity = 0.2 + 0.55 * day + moon;
     this.hemi.color.setRGB(0.55 + 0.25 * day, 0.62 + 0.25 * day, 0.85 + 0.1 * day);
     this.renderer.toneMappingExposure = indoor ? 0.85 : 0.5 + 0.32 * day;
-    this.scene.environmentIntensity = indoor ? 0.6 : 0.25 + 0.4 * day;
+    this.scene.environmentIntensity = indoor ? 0.42 : 0.25 + 0.4 * day;
     const fogDay = new THREE.Color(0xc4d6e6), fogNight = new THREE.Color(0x0b1220), fogDusk = new THREE.Color(0xe0a080);
     const fc = fogNight.clone().lerp(fogDay, day).lerp(fogDusk, warm * day * 0.5);
     this.scene.fog.color.copy(fc);
     this.sky.material.uniforms.rayleigh.value = 1 + 2 * warm;
-    if (this.bloomPass) this.bloomPass.strength = (indoor ? 0.16 : 0.22) + 0.4 * this.nightFactor;
+    if (this.bloomPass) { this.bloomPass.strength = (indoor ? 0.14 : 0.22) + 0.4 * this.nightFactor; this.bloomPass.threshold = indoor ? 2.1 : 1.6; this.bloomPass.radius = indoor ? 0.25 : 0.4; }
     for (const fn of this.nightListeners) fn(this.nightFactor);
   }
 
