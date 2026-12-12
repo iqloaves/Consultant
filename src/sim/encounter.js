@@ -33,7 +33,12 @@ export class Encounters {
     pl.teleport(nurse, Math.atan2(slot.head.x - nurse.x, slot.head.z - nurse.z));
     // frame from beyond the foot of the bed, slightly off-centre, so patient and nurse are both in shot
     const camPos = slot.head.clone().addScaledVector(slot.fwd, 2.55).addScaledVector(slot.side, -0.3); camPos.y = slot.y + 2.0;
-    pl.focus = { pos: camPos, look: slot.head.clone().addScaledVector(slot.fwd, 0.55).addScaledVector(slot.side, 0.45).setY(slot.y + 0.85) };
+    const look = slot.head.clone().addScaledVector(slot.fwd, 0.55).addScaledVector(slot.side, 0.45).setY(slot.y + 0.85);
+    // keep the camera inside the room: march out from the bedside and stop short of walls/glass
+    { const dir = camPos.clone().sub(look); const len = dir.length(); dir.normalize(); let free = len;
+      for (let d = 0.4; d <= len; d += 0.08) { if (pl.pointBlocked(look.clone().addScaledVector(dir, d))) { free = Math.max(0.9, d - 0.3); break; } }
+      camPos.copy(look).addScaledVector(dir, free); }
+    pl.focus = { pos: camPos, look };
     pl.enabled = false; ch.setPose('talk'); document.body.classList.add('in-enc');
     const pch = slot.patient?.ch; if (pch) pch.talking = true;
     // --- panel ---
