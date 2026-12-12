@@ -7,6 +7,8 @@ import { genClinical } from './genClinical.js';
 import { genCalc } from './genCalc.js';
 import { genInterp } from './genInterp.js';
 import { genCases } from './genCases.js';
+import { genCore } from './genCore.js';
+import { genSpecialty } from './genSpecialty.js';
 import { rngFor, shuffle } from './common.js';
 
 export const DIFF = [null, { name: 'Beginner', short: 'B', color: '#4caf7d' }, { name: 'Intermediate', short: 'I', color: '#3d8bfd' }, { name: 'Advanced', short: 'A', color: '#f0a020' }, { name: 'Expert', short: 'E', color: '#e0445a' }];
@@ -58,14 +60,17 @@ export function getBank() {
   const items = [];
   const add = (arr, prefix) => arr.forEach((q, i) => { if (q) items.push(q.id ? q : { ...q, id: `${prefix}-${i}`, style: q.style || (q.cat === 'Clinical Skills Stations' ? 'station' : i % 3 === 0 ? 'board' : 'licensure'), sub: q.sub || 'Core', why: q.why || null }); });
   add(CORE1, 'core1'); add(CORE2, 'core2');
-  add(genPharm()); add(genClinical()); add(genCalc()); add(genInterp()); add(genCases());
-  // de-duplicate by id (and by stem for safety)
-  const byId = new Map(); const stems = new Set();
+  add(genPharm()); add(genClinical()); add(genCalc()); add(genInterp()); add(genCases()); add(genCore()); add(genSpecialty());
+  // de-duplicate by id, and by stem + keyed answer (the same question format may
+  // recur with a different correct scenario, but never as an exact repeat)
+  const byId = new Map(); const keys = new Set();
   const list = [];
+  const keyOf = (q) => q.stem + '||' + (q.type === 'case' ? '' : Array.isArray(q.ans) ? q.ans.map((a) => q.opts[a]).sort().join('|') : q.opts?.[q.ans] ?? '');
   for (const q of items) {
-    if (byId.has(q.id) || stems.has(q.stem)) continue;
+    const k = keyOf(q);
+    if (byId.has(q.id) || keys.has(k)) continue;
     if (!validate(q)) continue;
-    byId.set(q.id, q); stems.add(q.stem); list.push(q);
+    byId.set(q.id, q); keys.add(k); list.push(q);
   }
   const stats = { total: list.length, byCat: {}, byDiff: [0, 0, 0, 0, 0], byType: {} };
   for (const q of list) {
@@ -117,12 +122,35 @@ function spread(arr) {
 }
 
 /** Computer-adaptive step: choose next difficulty from running ability. */
+// Exam blueprint: share of a full-domain adaptive exam drawn from each category,
+// modelled on international licensure test plans (safety, management of care,
+// pharmacology, physiological adaptation, reduction of risk, psychosocial…).
+export const EXAM_BLUEPRINT = [
+  ['Management & Prioritisation', 10], ['Fundamentals & Safety', 8], ['Pharmacology', 12], ['Clinical Reasoning & Diagnosis', 10],
+  ['Situational Judgement', 6], ['Leadership, Delegation & Prioritisation', 6], ['Infection Prevention', 4], ['Ethics, Law & Professional Practice', 4],
+  ['Adult Health', 6], ['Maternal & Newborn', 4], ['Paediatrics', 4], ['Mental Health', 4], ['Patient Education', 5],
+  ['Dosage Calculation', 5], ['Laboratory & ABG Interpretation', 5], ['ECG & Rhythm Recognition', 3], ['Clinical Scores & Formulas', 2],
+  ['Rationales', 4], ['Clinical Skills Stations', 3], ['Unfolding Case Studies', 3],
+];
+function blueprintCat(seed, k) {
+  const total = EXAM_BLUEPRINT.reduce((a, [, w]) => a + w, 0);
+  let x = rngFor(`${seed}|bp|${k}`)() * total;
+  for (const [c, w] of EXAM_BLUEPRINT) { if ((x -= w) < 0) return c; }
+  return EXAM_BLUEPRINT[0][0];
+}
 export function nextAdaptive(state, opts) {
   // state: {theta (1–4 float), asked:Set}
   const target = Math.max(1, Math.min(4, Math.round(state.theta)));
-  const pool = selectItems({ ...opts, n: 1, minD: target, maxD: target, seed: opts.seed + ':' + state.asked.size, seen: state.asked });
-  const q = pool.find((x) => !state.asked.has(x.id)) || selectItems({ ...opts, n: 4, seed: opts.seed + '#' + state.asked.size, seen: state.asked }).find((x) => !state.asked.has(x.id));
-  return q || null;
+  const k = state.asked.size;
+  const tries = [];
+  if (!opts.cats) { const c = blueprintCat(opts.seed, k); tries.push({ cats: [c], minD: target, maxD: target }, { cats: [c], minD: Math.max(1, target - 1), maxD: Math.min(4, target + 1) }); }
+  tries.push({ minD: target, maxD: target }, {});
+  for (const t of tries) {
+    const pool = selectItems({ ...opts, ...t, n: 3, seed: `${opts.seed}:${k}:${tries.indexOf(t)}`, seen: state.asked });
+    const q = pool.find((x) => !state.asked.has(x.id));
+    if (q) return q;
+  }
+  return null;
 }
 export function updateTheta(state, d, correct) {
   const step = 0.6 / Math.sqrt(1 + state.asked.size * 0.15);

@@ -29,9 +29,10 @@ export function runQuiz(opts) {
     if (opts.secondsPerItem) {
       timerEl = h('span.timer'); head.insertBefore(timerEl, head.querySelector('.x'));
       const upd = () => { const t = Math.max(0, timeLeft); timerEl.textContent = `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`; timerEl.classList.toggle('low', t < 60); };
-      upd(); tick = setInterval(() => { timeLeft--; upd(); if (timeLeft <= 0) { clearInterval(tick); finish(false); } }, 1000);
+      upd();
     }
-    if (opts.intro) { m.body.append(opts.intro); m.foot.append(h('button.btn.primary.big', { onclick: () => next() }, 'Begin')); } else next();
+    const startClock = () => { if (timerEl && !tick) tick = setInterval(() => { timeLeft--; timerEl.textContent = `${Math.floor(Math.max(0, timeLeft) / 60)}:${String(Math.floor(Math.max(0, timeLeft) % 60)).padStart(2, '0')}`; timerEl.classList.toggle('low', timeLeft < 60); if (timeLeft <= 0) { clearInterval(tick); finish(false); } }, 1000); };
+    if (opts.intro) { m.body.append(opts.intro); m.foot.append(h('button.btn.primary.big', { onclick: () => { startClock(); next(); } }, 'Begin')); } else { startClock(); next(); }
 
     function setProg() {
       [...prog.children].forEach((el, i) => { el.className = i < results.length ? (exam ? 'cur' : results[i].correct ? 'ok' : 'no') : i === results.length ? 'cur' : ''; if (exam && i < results.length) el.className = 'ok'; });

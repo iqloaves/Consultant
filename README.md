@@ -1,6 +1,6 @@
 # Become A Consultant
 
-A browser-based 3D clinical career simulator and exam-preparation game. You start as a **BNSc graduate (Intern Nurse)** on the **Nurse Plus** pathway and work up a unified international ladder to **Nurse Consultant**. Progress comes from caring for simulated patients in a full 3D hospital, catching medication errors, performing procedures and working through a bank of more than **12,600 original questions**.
+A browser-based 3D clinical career simulator and exam-preparation game. You start as a **BNSc graduate (Intern Nurse)** on the **Nurse Plus** pathway and work up a unified international ladder to **Nurse Consultant**. Progress comes from caring for simulated patients in a full 3D hospital, catching medication errors, performing procedures and working through a bank of more than **14,000 original questions**.
 
 > For education and exam preparation only. It does not replace clinical training, local protocols or current product information.
 
@@ -60,7 +60,7 @@ URL options:
 - **Complications** set off alarms and must be recognised and acted on. Some lead to CPR.
 - **Discharge teaching** covers right and wrong statements and medicines counselling. If you reach the milestones faster than real life, the game **explains the normal timeline** and the reasons for it.
 
-### The question bank (12,600+ original items)
+### The question bank (14,000+ original items)
 - Styles mirror licensure, board-CBT and clinical-station exams without using any trademarked exam names:
   - single best answer
   - select all that apply

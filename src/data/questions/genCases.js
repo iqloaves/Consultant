@@ -35,7 +35,7 @@ export function genCases() {
     for (let n = 0; n < 2; n++) {
       const id = `case-${c.id}-${n}`; const r = rngFor(id);
       const pt = patientIntro(c, r);
-      const meta = { cat: 'Unfolding Case Studies', sub: 'Clinical judgement', d: 4, style: 'licensure', cond: c.id, sys: c.sys };
+      const meta = { cat: 'Unfolding Case Studies', sub: 'Clinical judgement', d: n === 0 ? 3 : 4, style: 'licensure', cond: c.id, sys: c.sys };
       const otherSys = ALL_CONDITIONS.filter((o) => o.sys !== c.sys);
       const ab = abnormalVitals(c.vit);
       const exam = shuffle(r, c.exam).slice(0, 2).map((e) => `${e[0]}: ${e[1]}`);

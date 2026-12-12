@@ -71,7 +71,7 @@ export function genPharm() {
       distract(r, others(d).map((o) => ({ t: o.n, why: `${o.n} is a ${lower(o.c)}.` })), [d.n], 3),
       `${d.n} = ${d.c}.`));
     // 12. Rationale of a pre-check
-    push(sba(`ph-${k}-rat`, { ...meta('Rationales', 3), cat: R }, `Rationale: why does the nurse "${lower(d.pre)}" before giving ${d.n}?`, `To detect or prevent ${lower(d.ae)}`,
+    push(sba(`ph-${k}-rat`, { ...meta('Rationales', 2 + (d.ha ? 1 : 0) + (k.length % 2)), cat: R }, `Rationale: why does the nurse "${lower(d.pre)}" before giving ${d.n}?`, `To detect or prevent ${lower(d.ae)}`,
       distract(r, others(d).map((o) => ({ t: `To detect or prevent ${lower(o.ae)}`, why: `This rationale applies to ${o.n}.` })), [`To detect or prevent ${lower(d.ae)}`], 3),
       `The check exists because ${d.n} can cause ${lower(d.ae)}.`));
     // 13. Route & typical dose (advanced recall)

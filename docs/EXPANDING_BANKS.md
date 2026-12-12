@@ -22,6 +22,9 @@ tier, and it fails the trademark scan if a banned name slips in.
 | Dosage calculation (20 families) | `genCalc.js` | Add drugs and strengths to the tables (`TABS`, `LIQ`, `INJ`, `MGKG`, `DAILY`, `TITRATE`, `RECON`) or add a family |
 | Labs, ABGs, ECG, scores, isolation, milestones | `src/data/labs.js` → `genInterp.js` | Add lab rows, rhythms, isolation pairs or milestones |
 | Bedside procedures | `src/data/procedures.js` | Steps, pose, mini-game and knowledge check |
+| Skills stations, delegation, "who first", infection control, safety, ethics/law, immediate actions | `genCore.js` (stations are built from `procedures.js`) | Add rows to `UAP`/`EN`/`RN`, `PTS` (with acuity 1–4), `ISO`, `PRESSURE`, `POSITIONS`, `ETHS`, `LAW`, `SITU` |
+| Mental health, maternal & newborn, paediatrics | `genSpecialty.js` | Add rows to `TC`, `DEFENCE`, `MHFACTS`, `CTG`, `MATFACTS`, `AGES`, `PLAY`, `PEDFACTS` |
+| Adaptive exam blueprint | `bank.js` → `EXAM_BLUEPRINT` | Category weights used by promotion and mock exams |
 
 ## Rules for every new item
 

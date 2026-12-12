@@ -37,7 +37,10 @@ export function genClinical() {
   const C = ALL_CONDITIONS;
   for (const c of C) {
     const k = c.id;
-    const meta = (cat, sub, d, style = 'licensure') => ({ cat, sub, d: clampD(d), style, tags: [c.name, c.sys], sys: c.sys, cond: c.id });
+    // condition-specific nursing knowledge is filed under its specialty
+    const spec = c.unit === 'maternity' || c.sys === 'repro' ? 'Maternal & Newborn' : c.unit === 'peds' ? 'Paediatrics' : c.sys === 'psych' ? 'Mental Health' : 'Adult Health';
+    const SPEC_SUBS = new Set(['Nursing care', 'Expected findings', 'Investigations']);
+    const meta = (cat, sub, d, style = 'licensure') => ({ cat: SPEC_SUBS.has(sub) ? spec : cat, sub, d: clampD(d), style, tags: [c.name, c.sys], sys: c.sys, cond: c.id });
     const otherSys = C.filter((o) => o.sys !== c.sys);
     const others = C.filter((o) => o !== c);
 
@@ -95,14 +98,14 @@ export function genClinical() {
     // --- Nursing care ---
     c.nursing.forEach((n, i) => {
       const id = `cx-${k}-nc${i}`; const r = rngFor(id);
-      push(sba(id, meta(MG, 'Nursing care', 2), `Which nursing intervention is specifically indicated for a patient with ${c.name}?`, n,
+      push(sba(id, meta(MG, 'Nursing care', 1 + (i % 3)), `Which nursing intervention is specifically indicated for a patient with ${c.name}?`, n,
         distract(r, otherSys.flatMap((o) => o.nursing.map((t) => ({ t, why: `Relevant to ${o.name}.` }))).filter(notGeneric), c.nursing, 3, 0.25), `Nursing care for ${c.name}: ${c.nursing.join('; ')}.`));
     });
     // --- Findings select-all ---
     {
       const id = `cx-${k}-sata`; const r = rngFor(id);
       const corr = shuffle(r, c.exam.map((e) => `${e[0]}: ${e[1]}`)).slice(0, Math.min(3, c.exam.length));
-      push(sata(id, meta(CR, 'Expected findings', 3), `Which examination findings are expected in ${c.name}?`, corr.map((t) => ({ t, why: 'Expected.' })),
+      push(sata(id, meta(CR, 'Expected findings', 3 + (k.length % 2)), `Which examination findings are expected in ${c.name}?`, corr.map((t) => ({ t, why: 'Expected.' })),
         distract(r, otherSys.flatMap((o) => o.exam.map((e) => ({ t: `${e[0]}: ${e[1]}`, why: `Seen in ${o.name}.` }))), c.exam.map((e) => `${e[0]}: ${e[1]}`), 6 - corr.length, 0.3),
         `Findings in ${c.name}: ${c.exam.map((e) => e[1]).join('; ')}.`));
     }
@@ -113,9 +116,9 @@ export function genClinical() {
       const pres = dm ? pres0.slice(dm[0].length).replace(/^./, (ch) => ch.toUpperCase()) : pres0;
       const day = dm ? +dm[1] : randInt(r, 1, Math.max(1, c.los[1]));
       const allComps = C.flatMap((o) => o.comps.map((x) => ({ n: x[0], a: x[2], o })));
-      push(sba(`cx-${k}-cpn${i}`, meta(SIT, 'Recognising complications', 3), `Day ${day} of admission for ${c.name}. ${pres} Which complication is most likely developing?`, nm,
+      push(sba(`cx-${k}-cpn${i}`, meta(SIT, 'Recognising complications', 2 + Math.min(2, i)), `Day ${day} of admission for ${c.name}. ${pres} Which complication is most likely developing?`, nm,
         distract(r, allComps.filter((x) => x.n !== nm).map((x) => ({ t: x.n, why: `Complication of ${x.o.name}.` })), [nm], 3), `${nm}: ${pres}`));
-      push(sba(`cx-${k}-cpa${i}`, meta(SIT, 'Responding to deterioration', 3 + (i % 2), 'licensure'), `Day ${day} of admission for ${c.name}. ${pres} What is the nurse’s most appropriate immediate action?`, act,
+      push(sba(`cx-${k}-cpa${i}`, meta(SIT, 'Responding to deterioration', [2, 3, 4][i % 3], 'licensure'), `Day ${day} of admission for ${c.name}. ${pres} What is the nurse’s most appropriate immediate action?`, act,
         distract(r, allComps.filter((x) => x.o !== c).map((x) => ({ t: x.a, why: `Action for ${x.n} (${x.o.name}).` })), [act], 3, 0.3), `${nm}: ${act}.`));
     });
     // --- Medication orders in context ---
@@ -131,12 +134,12 @@ export function genClinical() {
     c.teach.forEach((t, i) => {
       const r = rngFor(`cx-${k}-te${i}`);
       const wrong = c.wrongTeach.concat(others.flatMap((o) => o.wrongTeach));
-      push(sba(`cx-${k}-te${i}`, meta(ED, 'Discharge teaching', 2), `Discharge teaching for ${c.name}. Which statement shows the patient understands?`, `"${t}"`,
+      push(sba(`cx-${k}-te${i}`, meta(ED, 'Discharge teaching', i === 0 ? 1 : 2), `Discharge teaching for ${c.name}. Which statement shows the patient understands?`, `"${t}"`,
         distract(r, c.wrongTeach.map((w) => ({ t: `"${w}"`, why: 'Incorrect — needs further teaching.' })).concat(shuffle(r, wrong).slice(0, 6).map((w) => ({ t: `"${w}"`, why: 'Incorrect statement.' }))), [`"${t}"`], 3), `Correct teaching: ${t}.`));
     });
     c.wrongTeach.forEach((w, i) => {
       const r = rngFor(`cx-${k}-wt${i}`);
-      push(sba(`cx-${k}-wt${i}`, meta(ED, 'Discharge teaching', 3), `Discharge teaching for ${c.name}. Which statement indicates a need for FURTHER teaching?`, `"${w}"`,
+      push(sba(`cx-${k}-wt${i}`, meta(ED, 'Discharge teaching', 3 + (i % 2)), `Discharge teaching for ${c.name}. Which statement indicates a need for FURTHER teaching?`, `"${w}"`,
         distract(r, c.teach.map((t) => ({ t: `"${t}"`, why: 'Correct understanding.' })), [`"${w}"`], 3), `"${w}" is incorrect. Correct points: ${c.teach.slice(0, 3).join('; ')}.`));
     });
     // --- Clerking ---
