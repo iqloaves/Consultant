@@ -35,13 +35,12 @@ export const clockRate = (s) => ((s?.settings?.clockSpeed || 4) * 1440) / 86400;
 export const CLOCK_SPEEDS = [[4, '4 days per real day (1 game hour = 15 real min)'], [12, '12 days per real day (1 game hour = 5 real min)'], [60, '60 days per real day (1 game hour = 1 real min)']];
 
 export class Store {
-  constructor() { this.state = null; this.listeners = new Set(); this.seenSet = new Set(); }
+  constructor() { this.state = null; this.listeners = new Set(); this.seenSet = new Set(); this.restored = null; }
   // Saves live in this browser. Every save also refreshes a backup copy, and a
   // daily snapshot is kept, so a missing or damaged save is restored
   // automatically instead of the player starting over.
   has() { try { return BACKUP_KEYS.some((k) => !!localStorage.getItem(k)); } catch { return false; } }
   load() {
-    this.restored = null;
     for (const key of BACKUP_KEYS) {
       let s = null;
       try { const raw = localStorage.getItem(key); if (raw) s = JSON.parse(raw); } catch (e) { console.warn('save unreadable', key, e); }
