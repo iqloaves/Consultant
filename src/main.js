@@ -56,7 +56,8 @@ class Game {
     L.done();
     // the question bank finishes building in the background while the menu shows,
     // then newly painted scenery is saved so the next load is quicker
-    buildBankInBackground().then(() => setTimeout(saveTextureCache, 1500));
+    buildBankInBackground();
+    setTimeout(() => { this.texSave = saveTextureCache(); }, 4000);
     if (params.get('autostart') === '1') return this.quickStart();
     mainMenu({ hasSave: !!saved, bankTotal: bankTotalHint(), onContinue: () => this.startGame(false), onNew: () => this.newCareer(), onSettings: () => this.settingsQuick() });
     addEventListener('pointerdown', () => audio.init(), { once: true });

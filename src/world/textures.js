@@ -138,8 +138,10 @@ export async function preloadTextureCache() {
 }
 
 /** Save textures painted this session (call when the game is idle). */
+export const pendingTextureSaves = () => toSave.length;
 export async function saveTextureCache() {
-  if (typeof caches === 'undefined' || !toSave.length) return;
+  if (typeof caches === 'undefined' || !toSave.length) return 0;
+  let n = 0;
   try {
     const c = await caches.open(cacheName());
     while (toSave.length) {
@@ -151,10 +153,11 @@ export async function saveTextureCache() {
       const blob = await new Promise((r) => sheet.toBlob(r, 'image/png'));
       if (!blob) continue;
       const meta = encodeURIComponent(JSON.stringify({ key, chans: chans.map(({ img, ...m }) => m) }));
-      await c.put(texUrl(key), new Response(blob, { headers: { 'content-type': 'image/png', 'x-meta': meta } }));
+      await c.put(texUrl(key), new Response(blob, { headers: { 'content-type': 'image/png', 'x-meta': meta } })); n++;
       await new Promise((r) => setTimeout(r, 30)); // stay out of the way of frames
     }
   } catch (e) { console.warn('texture cache save failed', e); }
+  return n;
 }
 
 function mk(key, builder) {
