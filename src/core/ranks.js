@@ -9,28 +9,14 @@ export const NURSE_RANKS = [
     title: 'BNSc Graduate · Intern Nurse', short: 'Intern', band: 'Entry',
     equiv: { Nigeria: 'Intern Nurse (1-year internship after BNSc)', USA: 'New graduate nurse awaiting licensure / nurse residency', Canada: 'Graduate nurse (GN) awaiting licensure', 'UK/Australia': 'Newly qualified nurse (preceptorship)' },
     scope: 'Supervised care of stable patients; vital signs, medication rounds under supervision, documentation, basic procedures.',
-    real: 'Real world: about 12 months of internship or residency/preceptorship before full independent practice.',
+    real: 'Real world: about 12 months of internship or residency/preceptorship before full independent practice. In this game a BNSc graduate who completes internship is promoted straight to Senior Nursing Officer.',
     req: null,
-  },
-  {
-    title: 'Registered Nurse · Nursing Officer II', short: 'RN / NO II', band: 'Registered',
-    equiv: { Nigeria: 'Nursing Officer II (CONHESS 7)', USA: 'Registered Nurse (Clinical Nurse I)', Canada: 'Registered Nurse', 'UK/Australia': 'Staff Nurse (Band 5 / RN Level 1)' },
-    scope: 'Independent care of an allocation of ward patients; admissions, clerking, IV therapy, escalation.',
-    real: 'Real world: entry after passing the national licensure examination; typically 2–3 years before the next grade.',
-    req: { days: 6, shifts: 4, answered: 200, accuracy: 0.65, adv: 30, exp: 8, discharged: 3, procedures: 8, exam: { n: 30, pass: 0.65 } },
-  },
-  {
-    title: 'Nursing Officer I · Clinical Nurse II', short: 'NO I / CN II', band: 'Registered',
-    equiv: { Nigeria: 'Nursing Officer I (CONHESS 8)', USA: 'Clinical Nurse II', Canada: 'RN with specialty orientation', 'UK/Australia': 'Senior Staff Nurse (Band 5–6)' },
-    scope: 'Higher-acuity patients, ICU/ER rotations, precepting students.',
-    real: 'Real world: about 3 years per grade in the Nigerian service structure; 2–4 years on US/Canadian clinical ladders.',
-    req: { days: 14, shifts: 10, answered: 550, accuracy: 0.68, adv: 90, exp: 25, discharged: 8, procedures: 22, exam: { n: 35, pass: 0.68 } },
   },
   {
     title: 'Senior Nursing Officer · Clinical Nurse III', short: 'SNO / CN III', band: 'Senior',
     equiv: { Nigeria: 'Senior Nursing Officer (CONHESS 9)', USA: 'Clinical Nurse III', Canada: 'RN with specialty certification', 'UK/Australia': 'Charge Nurse / Deputy Sister (Band 6)' },
     scope: 'Shift coordination, complex cases, rapid-response first responder.',
-    real: 'Real world: usually 6–8 years post-registration; often needs a specialty certificate.',
+    real: 'Real world: usually 6–8 years post-registration; often needs a specialty certificate. Here it is the first promotion: a BNSc graduate moves straight from internship to Senior Nursing Officer, so this step carries the full Senior-grade standard.',
     req: { days: 24, shifts: 18, answered: 1000, accuracy: 0.70, adv: 180, exp: 55, discharged: 16, procedures: 40, exam: { n: 40, pass: 0.70 } },
   },
   {
@@ -100,15 +86,19 @@ export const DOCTOR_RANKS = ['House Officer (Intern)', 'Medical Officer / Junior
 // caught), and a harder promotion exam with a cooldown after a fail. If any
 // requirement is not met, the nurse simply stays at the current rank.
 const round = (v, k) => Math.round(v / k) * k;
-NURSE_RANKS.forEach((r, i) => {
+// The ladder once had two Registered grades between Intern and Senior Nursing
+// Officer. A BNSc graduate now goes straight from internship to SNO, so the
+// hardening below uses each rank's original position (k = i + 2): SNO keeps its
+// full Senior-grade standard and nothing gets easier.
+NURSE_RANKS.forEach((r, j) => {
   if (!r.req) return;
-  const q = r.req;
+  const q = r.req; const i = j + 2;
   q.answered = round(q.answered * 1.6, 50); q.adv = round(q.adv * 1.6, 5); q.exp = round(q.exp * 1.8, 5);
   q.days = Math.round(q.days * 1.3); q.shifts = Math.round(q.shifts * 1.3); q.discharged = Math.round(q.discharged * 1.3); q.procedures = Math.round(q.procedures * 1.3);
   q.accuracy = Math.min(0.88, +(q.accuracy + 0.04).toFixed(2));
   q.domains = { minN: 4 + 4 * i, acc: Math.min(0.8, +(0.6 + 0.02 * i).toFixed(2)), share: [0, 0.5, 0.6, 0.7, 0.8, 0.9][i] ?? 1 };
   q.safety = { caught: 2 * i + 1, rate: Math.min(0.85, +(0.7 + 0.015 * i).toFixed(3)) };
-  q.window = i === 1 ? 100 : 200;
+  q.window = 200;
   // adaptive exams push difficulty up as you succeed, so a pass needs BOTH a raw
   // score and a final ability estimate that rises with rank (Expert ≈ 4)
   q.exam = { n: q.exam.n + 10, pass: Math.min(0.75, +(0.6 + 0.015 * i).toFixed(3)), theta: +(2.4 + 0.14 * i).toFixed(2) };

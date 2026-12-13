@@ -19,7 +19,7 @@ export class CaseManager {
   get S() { return this.store.state; }
   get active() { return this.S.patients.filter((p) => p.status !== 'discharged'); }
   slot(id) { return this.slots.find((s) => s.id === id); }
-  capacity() { return Math.min(6, 2 + Math.floor(this.S.rank / 2)); }
+  capacity() { return Math.min(6, 2 + Math.floor((this.S.rank ? this.S.rank + 2 : 0) / 2)); }
 
   /** Admit until at capacity; returns newly admitted cases. */
   fill() {

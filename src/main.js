@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { World } from './world/world.js';
 import { audio } from './core/audio.js';
-import { store, fmtClock } from './core/state.js';
+import { store, fmtClock, clockRate } from './core/state.js';
+
 import { NURSE_RANKS, rankProgress } from './core/ranks.js';
 import { h, modal, toast, fade, overlays, onOverlayChange, confirmBox } from './ui/dom.js';
 import { loadingScreen, mainMenu, pathwayScreen, createCharacter } from './ui/screens.js';
@@ -17,6 +18,9 @@ import * as MG from './sim/minigames.js';
 import { ALL_CONDITIONS } from './data/questions/genClinical.js';
 import { DRUGS } from './data/drugs.js';
 import { mulberry, shuffle, pick } from './data/questions/common.js';
+
+// matches when the rotate-to-landscape prompt is showing; the clock waits
+const PORTRAIT = matchMedia('(orientation: portrait) and (pointer: coarse), (orientation: portrait) and (max-width: 820px)');
 
 const params = new URLSearchParams(location.search);
 const isMobile = matchMedia('(pointer: coarse)').matches;
@@ -48,6 +52,15 @@ class Game {
     if (params.get('autostart') === '1') return this.quickStart();
     mainMenu({ hasSave: !!saved, bankTotal: bank.stats.total, onContinue: () => this.startGame(false), onNew: () => this.newCareer(), onSettings: () => this.settingsQuick() });
     addEventListener('pointerdown', () => audio.init(), { once: true });
+    // Landscape only: on touch devices go fullscreen and lock the orientation
+    // where the browser allows it; elsewhere the CSS rotate prompt covers portrait.
+    if (matchMedia('(pointer: coarse)').matches) {
+      addEventListener('pointerup', () => {
+        const el = document.documentElement;
+        Promise.resolve(document.fullscreenElement || el.requestFullscreen?.({ navigationUI: 'hide' })).catch(() => {})
+          .then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
+      }, { once: true });
+    }
   }
 
   settingsQuick() { const m = modal({ title: 'Settings', cls: 'narrow' }); const q = h('div.chips', ['low', 'medium', 'high', 'ultra'].map((k) => h('span.chip' + (this.world.engine.qualityName === k ? '.on' : ''), { onclick: (e) => { [...q.children].forEach((x) => x.classList.remove('on')); e.target.classList.add('on'); this.world.engine.setQuality(k); } }, k))); m.body.append(h('b', 'Graphics quality'), h('div', { style: { height: '8px' } }), q); }
@@ -362,7 +375,7 @@ class Game {
     const S = store.state; const prog = rankProgress(S); if (!prog.ready) return toast('Promotion requirements not yet met.', 'warn');
     const ex = prog.next.req.exam;
     const res = await runQuiz({
-      title: `Promotion exam — ${prog.next.title}`, icon: '🎖️', adaptive: { n: ex.n, seed: `promo${S.rank}:${S.day}:${S.minutes}`, seen: store.seenSet, start: 2 + S.rank * 0.15 }, exam: true, secondsPerItem: 75, passMark: ex.pass, passTheta: ex.theta, numeric: !S.settings.quickNumeric,
+      title: `Promotion exam — ${prog.next.title}`, icon: '🎖️', adaptive: { n: ex.n, seed: `promo${S.rank}:${S.day}:${S.minutes}`, seen: store.seenSet, start: 2 + (S.rank + 2) * 0.15 }, exam: true, secondsPerItem: 75, passMark: ex.pass, passTheta: ex.theta, numeric: !S.settings.quickNumeric,
       onAnswer: (q, ok, partial) => { store.advance(1); return store.recordAnswer(q, ok, partial); },
       intro: h('div', h('h3', `Promotion examination: ${prog.next.title}`), h('p.mute', `${ex.n} adaptive questions across every domain of your pathway. Difficulty rises as you succeed. To pass you need a score of at least ${Math.round(ex.pass * 100)}% AND a final ability of at least ${ex.theta.toFixed(2)} on the 1–4 scale (4 = Expert). Timed. If you fail, you remain at your current rank and must wait before retaking.`)),
     });
@@ -422,8 +435,9 @@ class Game {
       W.lights.update(dt, P.position, E.nightFactor); E.followShadow(P.position);
       for (const m of W.hospital.monitors) { const d = m.group.position.distanceToSquared(this.menuCam ? E.camera.position : P.position); if (d < 900) m.update(dt); else m.t += dt; }
       if (!this.started) return;
-      // game clock: 1 game-minute per real second while free-roaming
-      if (!overlays.open && !this.enc.active) { acc += dt; if (acc >= 1) { store.advance(Math.floor(acc)); acc %= 1; } }
+      // game clock: a full 24-hour day, run at the chosen speed (default 4 game
+      // days per real day) while free-roaming; actions add their own time
+      if (!overlays.open && !this.enc.active && !PORTRAIT.matches) { acc += dt * clockRate(S); if (acc >= 1) { store.advance(Math.floor(acc)); acc %= 1; } }
       slow += dt;
       if (slow > 0.25) {
         slow = 0;
