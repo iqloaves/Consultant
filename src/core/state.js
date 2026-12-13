@@ -4,7 +4,7 @@ export const SAVE_KEY = 'bac_save_v1';
 export function newState(profile) {
   return {
     v: 1, created: Date.now(), profile,
-    career: 'nurse', rank: 0, xp: 0,
+    career: 'nurse', rank: 0, ladder: 2, xp: 0,
     day: 1, minutes: 6 * 60 + 40, energy: 100,
     onShift: false, shiftStart: 0, shiftTasks: 0,
     stats: { answered: 0, correct: 0, advCorrect: 0, expCorrect: 0, byCat: {}, byDiff: [0, 0, 0, 0, 0], byDiffC: [0, 0, 0, 0, 0], recent: [], shifts: 0, daysWorked: 0, discharged: 0, earlyDischarges: 0, procedures: {}, studyMinutes: 0, streak: 0, bestStreak: 0, exams: [], deaths: 0, errorsCaught: 0, errorsMissed: 0 },
@@ -12,9 +12,24 @@ export function newState(profile) {
     patients: [], nextPatientId: 1,
     log: [],
     flags: { tutorial: true, firstShift: true },
-    settings: { quality: null, volume: 0.7, sensitivity: 1, quickNumeric: false, diffMix: 'random' },
+    settings: { quality: null, volume: 0.7, sensitivity: 1, quickNumeric: false, diffMix: 'random', clockSpeed: 4 },
   };
 }
+
+// Saves from before the ladder change had Registered Nurse (1) and Nursing
+// Officer I (2) between Intern and SNO. Anyone past internship becomes SNO and
+// higher ranks shift down two places.
+const mapRank = (r) => (r <= 0 ? 0 : r <= 2 ? 1 : r - 2);
+function migrateLadder(s) {
+  s.rank = mapRank(s.rank || 0);
+  for (const e of s.stats.exams || []) e.rank = mapRank(e.rank);
+  s.ladder = 2;
+}
+
+/** Game minutes that pass per real second while free-roaming: `clockSpeed`
+ *  game days (each a full 24 hours) per real day. */
+export const clockRate = (s) => ((s?.settings?.clockSpeed || 4) * 1440) / 86400;
+export const CLOCK_SPEEDS = [[4, '4 days per real day (1 game hour = 15 real min)'], [12, '12 days per real day (1 game hour = 5 real min)'], [60, '60 days per real day (1 game hour = 1 real min)']];
 
 export class Store {
   constructor() { this.state = null; this.listeners = new Set(); this.seenSet = new Set(); }
@@ -25,6 +40,7 @@ export class Store {
       const s = JSON.parse(raw); if (s.v !== 1) return null;
       const base = newState(s.profile);
       this.state = { ...base, ...s, stats: { ...base.stats, ...s.stats }, settings: { ...base.settings, ...s.settings }, flags: { ...base.flags, ...s.flags } };
+      if (s.ladder !== 2) migrateLadder(this.state);
       this.seenSet = new Set(this.state.seen);
       return this.state;
     } catch (e) { console.warn('load failed', e); return null; }
