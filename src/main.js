@@ -1,4 +1,6 @@
 // Become A Consultant — game bootstrap and controller.
+import { guard } from './core/guard.js';
+import './core/viewport.js';
 import * as THREE from 'three';
 import { World } from './world/world.js';
 import { audio } from './core/audio.js';
@@ -19,8 +21,8 @@ import { ALL_CONDITIONS } from './data/questions/genClinical.js';
 import { DRUGS } from './data/drugs.js';
 import { mulberry, shuffle, pick } from './data/questions/common.js';
 
-// matches when the rotate-to-landscape prompt is showing; the clock waits
-const PORTRAIT = matchMedia('(orientation: portrait) and (pointer: coarse), (orientation: portrait) and (max-width: 820px)');
+guard();
+
 
 const params = new URLSearchParams(location.search);
 const isMobile = matchMedia('(pointer: coarse)').matches;
@@ -53,7 +55,7 @@ class Game {
     mainMenu({ hasSave: !!saved, bankTotal: bank.stats.total, onContinue: () => this.startGame(false), onNew: () => this.newCareer(), onSettings: () => this.settingsQuick() });
     addEventListener('pointerdown', () => audio.init(), { once: true });
     // Landscape only: on touch devices go fullscreen and lock the orientation
-    // where the browser allows it; elsewhere the CSS rotate prompt covers portrait.
+    // where the browser allows it; otherwise viewport.js turns the page sideways.
     if (matchMedia('(pointer: coarse)').matches) {
       addEventListener('pointerup', () => {
         const el = document.documentElement;
@@ -437,7 +439,7 @@ class Game {
       if (!this.started) return;
       // game clock: a full 24-hour day, run at the chosen speed (default 4 game
       // days per real day) while free-roaming; actions add their own time
-      if (!overlays.open && !this.enc.active && !PORTRAIT.matches) { acc += dt * clockRate(S); if (acc >= 1) { store.advance(Math.floor(acc)); acc %= 1; } }
+      if (!overlays.open && !this.enc.active) { acc += dt * clockRate(S); if (acc >= 1) { store.advance(Math.floor(acc)); acc %= 1; } }
       slow += dt;
       if (slow > 0.25) {
         slow = 0;

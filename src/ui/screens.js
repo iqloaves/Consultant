@@ -1,5 +1,6 @@
 // Loading screen, main menu, character creation (live 3D preview) and the
 // career pathway selection (Nurse Plus open; Doctors and others locked).
+import { pointXY } from '../core/viewport.js';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { h, toast } from './dom.js';
@@ -76,7 +77,7 @@ export function createCharacter() {
     };
     const loop = (t) => { const w = prev.clientWidth, hh = prev.clientHeight; if (r.domElement.width !== Math.floor(w * r.getPixelRatio())) { r.setSize(w, hh, false); cam.aspect = w / hh; cam.updateProjectionMatrix(); } if (ch) { ch.root.rotation.y = rot; ch.update(1 / 60, 0); } if (!drag) rot += 0.003; r.render(scene, cam); raf = requestAnimationFrame(loop); };
     r.domElement.style.cssText = 'width:100%;height:100%;display:block;cursor:grab';
-    r.domElement.addEventListener('pointerdown', (e) => (drag = e.clientX)); addEventListener('pointerup', () => (drag = null)); addEventListener('pointermove', (e) => { if (drag != null) { rot += (e.clientX - drag) * 0.01; drag = e.clientX; } });
+    r.domElement.addEventListener('pointerdown', (e) => (drag = pointXY(e).x)); addEventListener('pointerup', () => (drag = null)); addEventListener('pointermove', (e) => { if (drag != null) { const x = pointXY(e).x; rot += (x - drag) * 0.01; drag = x; } });
     prev.append(r.domElement, h('div', { style: { position: 'absolute', left: '20px', bottom: '16px', color: 'var(--mute)', fontSize: '12px' } }, 'Drag to rotate'));
     // form
     const chips = (opts, key, cb) => { const box = h('div.chips'); opts.forEach(([v, label]) => { const c = h(`span.chip${st[key] === v ? '.on' : ''}`, { onclick: () => { st[key] = v; [...box.children].forEach((x) => x.classList.remove('on')); c.classList.add('on'); cb?.(); rebuild(); } }, label); box.append(c); }); return box; };

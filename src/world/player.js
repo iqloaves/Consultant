@@ -2,6 +2,7 @@
 // sprint, collision against the world registry, smart camera that avoids
 // walls and ceilings, cinematic camera focus for encounters, touch joystick.
 import * as THREE from 'three';
+import { pointXY, viewW, viewH } from '../core/viewport.js';
 import { heightAt } from './city.js';
 
 export class Player {
@@ -41,18 +42,18 @@ export class Player {
   setupTouch(dom) {
     let stickId = null, lookId = null, sx = 0, sy = 0, lx = 0, ly = 0;
     dom.addEventListener('touchstart', (e) => {
-      for (const t of e.changedTouches) {
-        if (t.clientX < innerWidth * 0.4 && stickId === null) { stickId = t.identifier; sx = t.clientX; sy = t.clientY; }
+      for (const t0 of e.changedTouches) { const p = pointXY(t0); const t = { identifier: t0.identifier, clientX: p.x, clientY: p.y };
+        if (t.clientX < viewW() * 0.4 && stickId === null) { stickId = t.identifier; sx = t.clientX; sy = t.clientY; }
         else if (lookId === null) { lookId = t.identifier; lx = t.clientX; ly = t.clientY; }
       }
     }, { passive: true });
     dom.addEventListener('touchmove', (e) => {
-      for (const t of e.changedTouches) {
+      for (const t0 of e.changedTouches) { const p = pointXY(t0); const t = { identifier: t0.identifier, clientX: p.x, clientY: p.y };
         if (t.identifier === stickId) { this.joy.x = THREE.MathUtils.clamp((t.clientX - sx) / 60, -1, 1); this.joy.y = THREE.MathUtils.clamp((t.clientY - sy) / 60, -1, 1); }
         if (t.identifier === lookId) { this.camYaw -= (t.clientX - lx) * 0.006; this.pitch = THREE.MathUtils.clamp(this.pitch + (t.clientY - ly) * 0.004, -0.35, 1.1); lx = t.clientX; ly = t.clientY; }
       }
     }, { passive: true });
-    const end = (e) => { for (const t of e.changedTouches) { if (t.identifier === stickId) { stickId = null; this.joy.x = this.joy.y = 0; } if (t.identifier === lookId) lookId = null; } };
+    const end = (e) => { for (const t0 of e.changedTouches) { const p = pointXY(t0); const t = { identifier: t0.identifier, clientX: p.x, clientY: p.y }; if (t.identifier === stickId) { stickId = null; this.joy.x = this.joy.y = 0; } if (t.identifier === lookId) lookId = null; } };
     dom.addEventListener('touchend', end); dom.addEventListener('touchcancel', end);
   }
 
@@ -148,7 +149,7 @@ export class Player {
     cam.position.copy(this.camPos); cam.lookAt(this.camLook);
     // during encounters a side panel covers the right of the screen: shift the
     // projection so the framed bedside sits in the visible area
-    const W = innerWidth, Hh = innerHeight;
+    const W = viewW(), Hh = viewH();
     const target = this.focus && W > 820 ? Math.min(560, W) / 2 : 0;
     this.viewShift = (this.viewShift || 0) + (target - (this.viewShift || 0)) * Math.min(1, dt * 4);
     if (Math.abs(this.viewShift) > 0.5) cam.setViewOffset(W, Hh, this.viewShift, 0, W, Hh);

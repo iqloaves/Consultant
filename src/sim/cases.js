@@ -38,7 +38,11 @@ export class CaseManager {
     const cond = pick(r, fresh.length ? fresh : cands); if (!cond) return null;
     const free = this.slots.filter((s) => s.unit === UNIT_OF[cond.unit] && !used.has(s.id));
     const slot = pick(r, free); if (!slot) return null;
-    const female = cond.sex === 'F' ? true : cond.sex === 'M' ? false : r() < 0.5;
+    // match the patient's sex to the case wording ("she has…", "his legs…")
+    const said = [cond.cc, ...(cond.hx || []).map((x) => x[1]), cond.pmh].join(' ');
+    const textSex = /\b(she|her|hers|herself)\b/i.test(said) ? 'F' : /\b(he|his|him|himself)\b/i.test(said) ? 'M' : null;
+    const sex = cond.sex || textSex;
+    const female = sex === 'F' ? true : sex === 'M' ? false : r() < 0.5;
     const age = cond.age[1] <= 0 ? 0 : cond.age[1] <= 1 ? 0.5 : randInt(r, cond.age[0], cond.age[1]);
     const name = `${pick(r, female ? FIRST_F : FIRST_M)} ${pick(r, LAST)}`;
     const los = randInt(r, cond.los[0], cond.los[1]);
