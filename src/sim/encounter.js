@@ -140,7 +140,7 @@ export class Encounters {
       list.forEach((it) => {
         const b = h('button.btn', { onclick: async () => {
           if (asked >= 5) return; asked++; b.disabled = true; good += it.rel ? 1 : 0; this.tick(2);
-          found.append(h('div.speech.nurse', `Can you tell me about: ${it.t.toLowerCase()}?`), h(`div.speech`, it.a));
+          found.append(h('div.speech.nurse', `Can you tell me about: ${it.t.replace(/\b[A-Z][a-z]+\b/g, (w) => w.toLowerCase())}?`), h(`div.speech`, it.a));
           found.lastChild.scrollIntoView({ behavior: 'smooth' }); audio.click();
           if (asked >= 5 || asked >= list.length) res();
         } }, it.t);
