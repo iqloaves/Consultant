@@ -3,7 +3,7 @@
 import { h, modal, toast, confirmBox } from './dom.js';
 import { NURSE_RANKS, DOCTOR_RANKS, rankProgress } from '../core/ranks.js';
 import { CAREERS } from '../core/careers.js';
-import { MODULES, CATEGORIES, DIFF, getBank } from '../data/questions/bank.js';
+import { MODULES, CATEGORIES, DIFF, getBank, DIFF_MIXES, setDiffMix } from '../data/questions/bank.js';
 import { DRUGS, SYSTEM_NAMES } from '../data/drugs.js';
 import { LABS, RHYTHMS } from '../data/labs.js';
 import { PROCEDURES } from '../data/procedures.js';
@@ -78,7 +78,8 @@ function notes(p, c) {
 // ---------------------------------------------------------------- practice
 function practice(g, body, m) {
   const { stats } = getBank();
-  body.append(h('h2', 'Practice modules'), h('p.small.mute', `${stats.total.toLocaleString()} questions · Beginner ${stats.byDiff[1]} · Intermediate ${stats.byDiff[2]} · Advanced ${stats.byDiff[3]} · Expert ${stats.byDiff[4]}. Every session interleaves all four tiers.`));
+  body.append(h('h2', 'Practice modules'), h('p.small.mute', `${stats.total.toLocaleString()} questions · Beginner ${stats.byDiff[1]} · Intermediate ${stats.byDiff[2]} · Advanced ${stats.byDiff[3]} · Expert ${stats.byDiff[4]}.`));
+  body.append(mixPicker(g));
   const grid = h('div.mods');
   for (const mod of MODULES) grid.append(h('div.mod', { onclick: () => { m.close(); g.runModule(mod.id); } }, h('div.where', mod.where), h('h4', mod.name), h('p', mod.desc), h('div.small.mute', `${mod.n} ${mod.id === 'cases' ? 'cases' : 'items'}${mod.timed ? ' · timed' : ''}${mod.adaptive ? ' · adaptive' : ''}`)));
   grid.append(h('div.mod', { onclick: () => { m.close(); g.caseRoulette(); } }, h('div.where', 'Triage desk · anywhere'), h('h4', '🎲 Case Roulette'), h('p', 'Random patients from across the hospital — decide what is most likely, then what to do.')));
@@ -91,6 +92,14 @@ function practice(g, body, m) {
   const n = h('input.input', { type: 'number', value: 15, min: 5, max: 100, style: { width: '90px' } });
   body.append(h('h3', { style: { marginTop: '22px' } }, 'Custom session'), h('p.small.mute', 'Pick domains (none = all) and tiers.'), catChips, h('div', { style: { height: '10px' } }), dChips,
     h('div.row', { style: { marginTop: '12px' } }, h('span', 'Questions'), n, h('button.btn.primary', { onclick: () => { m.close(); g.customSession([...sel], [...dsel], +n.value || 15); } }, 'Start')));
+}
+
+// Difficulty mix for practice (not promotion exams)
+function mixPicker(g) {
+  const S = g.store.state.settings; const cur = S.diffMix || 'random';
+  const note = h('div.small.mute', { style: { marginTop: '6px' } }, `${DIFF_MIXES[cur].desc}. Question order is random. Promotion exams and adaptive mocks always use the full standard, and promotion still needs Advanced and Expert answers.`);
+  const chips = h('div.chips', Object.entries(DIFF_MIXES).map(([k, v]) => { const c = h(`span.chip${k === cur ? '.on' : ''}`, { title: v.desc, onclick: () => { [...chips.children].forEach((x) => x.classList.remove('on')); c.classList.add('on'); S.diffMix = k; setDiffMix(k); note.textContent = `${v.desc}. Question order is random. Promotion exams and adaptive mocks always use the full standard, and promotion still needs Advanced and Expert answers.`; toast(`Practice difficulty: ${v.name}`); } }, v.name); return c; }));
+  return h('div', { style: { margin: '12px 0 4px' } }, h('b', 'Practice difficulty'), h('div', { style: { height: '6px' } }), chips, note);
 }
 
 // ----------------------------------------------------------------- library
@@ -162,6 +171,7 @@ function settings(g, body, m) {
   const num = h('span.chip' + (S.quickNumeric ? '.on' : ''), { onclick: () => { S.quickNumeric = !S.quickNumeric; num.classList.toggle('on'); } }, 'Calculations as multiple choice (instead of typed entry)');
   body.append(h('h2', 'Settings'), h('div.col', { style: { maxWidth: '520px', marginTop: '14px', gap: '16px' } },
     h('div', h('b', 'Graphics quality'), h('div', { style: { height: '6px' } }), q, h('div.small.mute', 'Ultra adds ambient occlusion and higher-resolution shadows.')),
+    mixPicker(g),
     h('div', h('b', 'Volume'), vol), h('div', h('b', 'Mouse sensitivity'), sens), num,
     h('div.row', h('button.btn', { onclick: () => { g.store.save(); toast('Game saved', 'good'); } }, '💾 Save now'), h('button.btn', { onclick: () => { m.close(); g.quitToMenu(); } }, 'Quit to menu')),
     h('button.btn.danger', { onclick: async () => { if (await confirmBox('Delete save?', 'This permanently erases your career progress.', 'Delete')) { g.store.wipe(); location.reload(); } } }, 'Delete save data')));

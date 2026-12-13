@@ -46,8 +46,21 @@ export function runQuiz(opts) {
         ad.asked.add(current.id);
       } else current = opts.items[idx++];
       if (!current) return finish(false);
+      current = fresh(current);
       render(current);
       setProg();
+    }
+
+    // New option order every time a question is shown (answers can't be learnt by position)
+    function fresh(q) {
+      if (q.type === 'case') return { ...q, parts: q.parts.map(fresh) };
+      if (q.type === 'order' || !Array.isArray(q.opts) || q.opts.length < 2) return q;
+      const perm = shuffle(Math.random, q.opts.map((_, i) => i)); // perm[newPos] = oldIdx
+      const inv = []; perm.forEach((old, pos) => { inv[old] = pos; });
+      const out = { ...q, opts: perm.map((i) => q.opts[i]), why: q.why ? perm.map((i) => q.why[i]) : q.why };
+      if (q.type === 'sata') out.ans = q.ans.map((i) => inv[i]).sort((a, b) => a - b);
+      else if (Number.isInteger(q.ans)) out.ans = inv[q.ans];
+      return out;
     }
 
     function render(q) {

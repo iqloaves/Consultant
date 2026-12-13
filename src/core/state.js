@@ -12,7 +12,7 @@ export function newState(profile) {
     patients: [], nextPatientId: 1,
     log: [],
     flags: { tutorial: true, firstShift: true },
-    settings: { quality: null, volume: 0.7, sensitivity: 1, quickNumeric: false },
+    settings: { quality: null, volume: 0.7, sensitivity: 1, quickNumeric: false, diffMix: 'random' },
   };
 }
 

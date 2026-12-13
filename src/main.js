@@ -9,7 +9,7 @@ import { loadingScreen, mainMenu, pathwayScreen, createCharacter } from './ui/sc
 import { HUD } from './ui/hud.js';
 import { openTablet } from './ui/tablet.js';
 import { runQuiz } from './ui/quiz.js';
-import { getBank, selectItems, MODULES, DIFF, setScope, inScope, PATHWAY_SCOPE } from './data/questions/bank.js';
+import { getBank, selectItems, MODULES, DIFF, setScope, setDiffMix, inScope, PATHWAY_SCOPE } from './data/questions/bank.js';
 import { CaseManager, condById } from './sim/cases.js';
 import { Encounters } from './sim/encounter.js';
 import { PROCEDURES } from './data/procedures.js';
@@ -69,7 +69,7 @@ class Game {
 
   startGame(fresh) {
     const S = store.state;
-    setScope(S.career);
+    setScope(S.career); setDiffMix(S.settings.diffMix || 'random');
     audio.init(); audio.setVolume(S.settings.volume);
     this.player.sensitivity = S.settings.sensitivity;
     if (S.settings.quality && S.settings.quality !== this.world.engine.qualityName) this.world.engine.setQuality(S.settings.quality);
@@ -339,8 +339,9 @@ class Game {
     this.checkRank(); store.save();
   }
   customSession(cats, diffs, n) {
-    const items = selectItems({ cats: cats.length ? cats : null, n, seed: `${Date.now()}`, seen: store.seenSet }).filter((q) => diffs.includes(q.d));
-    const more = items.length < n ? selectItems({ cats: cats.length ? cats : null, n: n * 3, seed: `${Date.now()}b`, seen: store.seenSet }).filter((q) => diffs.includes(q.d) && !items.includes(q)) : [];
+    const weights = [0, ...[1, 2, 3, 4].map((d) => (diffs.includes(d) ? 1 : 0))];
+    const items = selectItems({ cats: cats.length ? cats : null, n, seed: `${Date.now()}`, seen: store.seenSet, weights }).filter((q) => diffs.includes(q.d));
+    const more = items.length < n ? selectItems({ cats: cats.length ? cats : null, n: n * 3, seed: `${Date.now()}b`, seen: store.seenSet, weights }).filter((q) => diffs.includes(q.d) && !items.includes(q)) : [];
     this.runModule(null, { items: [...items, ...more].slice(0, n), title: 'Custom session' });
   }
   caseRoulette() {

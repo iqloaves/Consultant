@@ -139,11 +139,27 @@ function validate(q) {
   return Number.isInteger(q.ans) && q.ans >= 0 && q.ans < q.opts.length;
 }
 
-/** Interleaved selection: cycles difficulty tiers so every session mixes
- * Beginner → Expert ("nobody is spared"). Prefers unseen items. */
-export function selectItems({ cats = null, subs = null, sys = null, cond = null, n = 10, seed = 'x', seen = null, types = null, minD = 1, maxD = 4, pattern = [1, 3, 2, 4, 2, 1, 3, 4] } = {}) {
+// Practice difficulty mix chosen by the player (Settings). Weights for
+// Beginner, Intermediate, Advanced, Expert. Each question's tier is drawn at
+// random from these weights, so the order is never a fixed cycle. Promotion
+// exams and adaptive mocks ignore this and hold everyone to the same standard.
+export const DIFF_MIXES = {
+  easy: { name: 'Easy only', desc: 'Beginner and Intermediate only', w: [0, 0.6, 0.4, 0, 0] },
+  leaneasy: { name: 'Lean easy', desc: 'Mostly easier questions, with some hard ones', w: [0, 0.45, 0.3, 0.17, 0.08] },
+  random: { name: 'Random', desc: 'Every tier, in random order', w: [0, 0.25, 0.25, 0.25, 0.25] },
+  leanhard: { name: 'Lean hard', desc: 'Mostly Advanced and Expert', w: [0, 0.08, 0.17, 0.35, 0.4] },
+  hard: { name: 'Hard only', desc: 'Advanced and Expert only', w: [0, 0, 0, 0.5, 0.5] },
+};
+let DIFF_MIX = 'random';
+export function setDiffMix(k) { DIFF_MIX = DIFF_MIXES[k] ? k : 'random'; }
+export function getDiffMix() { return DIFF_MIX; }
+
+/** Practice selection: each item's difficulty tier is drawn at random from the
+ * player's mix (every tier by default — nobody is spared). Spreads categories
+ * and prefers unseen items. Pass `weights` to override the mix. */
+export function selectItems({ cats = null, subs = null, sys = null, cond = null, n = 10, seed = 'x', seen = null, types = null, minD = 1, maxD = 4, weights = null } = {}) {
   const { items } = getBank();
-  const r = rngFor('sel' + seed);
+  const r = rngFor('sel' + seed + ':' + Math.random());
   let pool = items.filter((q) => inScope(q) && (!cats || cats.includes(q.cat)) && (!subs || subs.includes(q.sub)) && (!sys || q.sys === sys) && (!cond || q.cond === cond) && (!types || types.includes(q.type)) && q.d >= minD && q.d <= maxD);
   const tiers = [[], [], [], [], []];
   for (const q of shuffle(r, pool)) tiers[q.d].push(q);
@@ -151,12 +167,15 @@ export function selectItems({ cats = null, subs = null, sys = null, cond = null,
   if (seen) for (let t = 1; t <= 4; t++) tiers[t].sort((a, b) => (seen.has(a.id) ? 1 : 0) - (seen.has(b.id) ? 1 : 0));
   // also spread categories: round-robin by category within a tier
   for (let t = 1; t <= 4; t++) tiers[t] = spread(tiers[t]);
-  const out = []; let k = Math.floor(r() * pattern.length); let guard = 0;
+  const w = weights || DIFF_MIXES[DIFF_MIX].w;
+  const out = []; let guard = 0;
   while (out.length < n && guard++ < n * 10) {
-    const t = pattern[k++ % pattern.length];
-    let tt = t; let tries = 0;
-    while (!tiers[tt].length && tries++ < 4) tt = (tt % 4) + 1;
-    if (!tiers[tt].length) break;
+    const avail = [1, 2, 3, 4].filter((t) => tiers[t].length && w[t] > 0);
+    const any = avail.length ? avail : [1, 2, 3, 4].filter((t) => tiers[t].length);
+    if (!any.length) break;
+    const tot = any.reduce((a, t) => a + (avail.length ? w[t] : 1), 0);
+    let x = r() * tot; let tt = any[any.length - 1];
+    for (const t of any) { if ((x -= avail.length ? w[t] : 1) < 0) { tt = t; break; } }
     out.push(tiers[tt].shift());
   }
   return out;
@@ -207,7 +226,7 @@ export function nextAdaptive(state, opts) {
   if (!opts.cats) { const c = blueprintCat(opts.seed, k); tries.push({ cats: [c], minD: target, maxD: target }, { cats: [c], minD: Math.max(1, target - 1), maxD: Math.min(4, target + 1) }); }
   tries.push({ minD: target, maxD: target }, {});
   for (const t of tries) {
-    const pool = selectItems({ ...opts, ...t, n: 3, seed: `${opts.seed}:${k}:${tries.indexOf(t)}`, seen: state.asked });
+    const pool = selectItems({ ...opts, ...t, n: 3, seed: `${opts.seed}:${k}:${tries.indexOf(t)}`, seen: state.asked, weights: [0, 1, 1, 1, 1] });
     const q = pool.find((x) => !state.asked.has(x.id));
     if (q) return q;
   }
