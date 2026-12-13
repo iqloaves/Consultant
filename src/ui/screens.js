@@ -32,7 +32,7 @@ export function mainMenu({ hasSave, bankTotal, onContinue, onNew, onSettings }) 
     const el = h('div.screen.dim', h('div.menu',
       h('div.hero', h('div.logo', h('div.cross'), h('h1', 'Become A ', h('span', 'Consultant'))),
         h('p', 'A 3D clinical career simulator. Start as a BNSc graduate on the Nurse Plus or Nurse Lite pathway and climb a unified international ladder to Nurse Consultant — by clerking real cases, catching medication errors, performing procedures and mastering an exam-grade question bank.'),
-        h('div.pill-stats', h('div', h('b', bankTotal.toLocaleString()), 'practice questions'), h('div', h('b', NURSE_RANKS.length), 'unified ranks'), h('div', h('b', '54'), 'clinical cases'), h('div', h('b', '4'), 'difficulty tiers, interleaved')),
+        h('div.pill-stats', h('div', h('b', `${(Math.floor(bankTotal / 100) * 100).toLocaleString()}+`), 'practice questions'), h('div', h('b', NURSE_RANKS.length), 'unified ranks'), h('div', h('b', '54'), 'clinical cases'), h('div', h('b', '4'), 'difficulty tiers, interleaved')),
         h('p.small', { style: { marginTop: '16px', color: 'var(--dim)' } }, 'For education and exam preparation. Not a substitute for clinical training, local protocols or current product information.')),
       h('div.panel', { style: { padding: '22px' } }, h('div.stack',
         hasSave ? h('button.btn.primary', { onclick: () => { audio.click(); el.remove(); onContinue(); } }, 'Continue career', h('span', '▶')) : null,

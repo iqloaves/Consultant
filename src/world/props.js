@@ -11,7 +11,14 @@ export function part(parent, geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz =
   m.castShadow = true; m.receiveShadow = true;
   parent.add(m); return m;
 }
-const rbox = (w, h, d, r = 0.02, s = 2) => new RoundedBoxGeometry(w, h, d, s, Math.min(r, w / 2.01, h / 2.01, d / 2.01));
+// rounded boxes are slow to generate and reused a lot (beds, desks, cars…):
+// share one geometry per size; the batcher copies before transforming
+const RB = new Map();
+const rbox = (w, h, d, r = 0.02, s = 2) => {
+  const k = `${w},${h},${d},${r},${s}`; let g = RB.get(k);
+  if (!g) { g = new RoundedBoxGeometry(w, h, d, s, Math.min(r, w / 2.01, h / 2.01, d / 2.01)); RB.set(k, g); }
+  return g;
+};
 const cyl = (rt, rb, h, s = 16) => new THREE.CylinderGeometry(rt, rb, h, s);
 const sph = (r, ws = 16, hs = 12) => new THREE.SphereGeometry(r, ws, hs);
 
@@ -123,7 +130,7 @@ export class PatientMonitor {
   update(dt) {
     this.t += dt;
     const v = this.vitals;
-    if (this.t - this.last < 0.05) return;
+    if (this.t - this.last < 0.08) return;
     const step = this.t - this.last; this.last = this.t;
     const ctx = this.ctx, W = 512, H = 320;
     const speed = 140; // px per second

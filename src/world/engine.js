@@ -22,11 +22,13 @@ export class Engine {
   constructor(container, quality = 'high') {
     this.container = container;
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false });
+    // skip the synchronous shader-log readback in production (a big stall at load)
+    if (import.meta.env?.PROD) this.renderer.debug.checkShaderErrors = false;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.0;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     container.appendChild(this.renderer.domElement);
     setAnisotropy(Math.min(8, this.renderer.capabilities.getMaxAnisotropy()));
 
@@ -75,7 +77,9 @@ export class Engine {
   setQuality(q) {
     this.qualityName = q;
     const Q = this.Q = QUALITY[q] || QUALITY.high;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2) * Q.pixelRatio / (window.devicePixelRatio > 1 ? 1.4 : 1));
+    this.basePR = Math.min(window.devicePixelRatio || 1, 2) * Q.pixelRatio / (window.devicePixelRatio > 1 ? 1.4 : 1);
+    this.resScale = 1;
+    this.renderer.setPixelRatio(this.basePR);
     this.renderer.shadowMap.enabled = Q.shadows;
     this.sun.castShadow = Q.shadows;
     this.sun.shadow.mapSize.set(Q.shadowSize, Q.shadowSize);
@@ -152,11 +156,33 @@ export class Engine {
 
   onUpdate(fn) { this.updaters.add(fn); return () => this.updaters.delete(fn); }
 
+  /** Dynamic resolution: if frames run slow, render fewer pixels (down to 55%);
+   *  when there is headroom again, step back up. Keeps the game smooth on
+   *  phones and older laptops without the player touching a setting. */
+  adaptResolution(raw) {
+    if (document.hidden || raw > 0.5) return; // tab switch / hitch, not a trend
+    this._ft = this._ft == null ? raw : this._ft * 0.95 + raw * 0.05;
+    this._fa = (this._fa || 0) + raw;
+    if (this._fa < 2) return; this._fa = 0;
+    let s = this.resScale;
+    if (this._ft > 1 / 38 && s > 0.55) s = Math.max(0.55, s * 0.85);
+    else if (this._ft < 1 / 56 && s < 1) s = Math.min(1, s * 1.1);
+    if (s !== this.resScale) {
+      this.resScale = s; const pr = this.basePR * s;
+      this.renderer.setPixelRatio(pr); this.composer?.setPixelRatio?.(pr); this.resize();
+    }
+  }
+
   start() {
+    // overall game speed: movement, animation and the world run at 0.85x
+    // (the in-game clock keeps its own rate, see main.js)
+    this.speed = this.speed ?? 0.85;
     const loop = () => {
       requestAnimationFrame(loop);
       this.timer.update();
-      const dt = Math.min(this.timer.getDelta(), 0.05);
+      const raw = this.timer.getDelta();
+      this.adaptResolution(raw);
+      const dt = Math.min(raw, 0.05) * this.speed;
       const time = this.timer.getElapsed();
       if (this.sky.material.uniforms.time) this.sky.material.uniforms.time.value = time;
       for (const fn of this.updaters) fn(dt, time);

@@ -9,6 +9,8 @@ import { buildApartment, F3 } from './apartment.js';
 import { Character, SCRUB_COLORS, SKIN_TONES, HAIR_COLORS, randomPerson } from './character.js';
 import { Player } from './player.js';
 
+const _cv = new THREE.Vector3();
+
 export class World {
   constructor(container, opts = {}) {
     this.engine = new Engine(container, opts.quality || 'high');
@@ -21,27 +23,29 @@ export class World {
   }
 
   async build(progress = () => {}) {
+    const T = {}; let t0 = performance.now(); const lap = (k) => { const t = performance.now(); T[k] = Math.round(t - t0); t0 = t; };
     const B = new Batcher();
     const ctx = { B, reg: this.reg, lights: this.lights, scene: this.scene, engine: this.engine };
     progress(0.1, 'Paving the streets of Lakeview…');
     await tick();
-    this.city = buildCity(ctx);
+    this.city = buildCity(ctx); lap('city');
     progress(0.35, 'Raising Unity Teaching Hospital…');
     await tick();
-    this.hospital = buildHospital(ctx);
+    this.hospital = buildHospital(ctx); lap('hospital');
     progress(0.6, 'Furnishing your apartment at Harmony Court…');
     await tick();
-    this.apartment = buildApartment(ctx);
+    this.apartment = buildApartment(ctx); lap('apartment');
     progress(0.75, 'Baking geometry & lighting…');
     await tick();
-    B.build(this.scene);
+    B.build(this.scene); lap('batch');
     progress(0.85, 'Staffing the wards…');
     await tick();
     this.spawnStaff();
-    this.spawnMDT();
+    this.spawnMDT(); lap('staff');
     progress(0.95, 'Compiling shaders…');
     await tick();
-    this.engine.renderer.compile(this.scene, this.engine.camera);
+    await (this.engine.renderer.compileAsync?.(this.scene, this.engine.camera) ?? this.engine.renderer.compile(this.scene, this.engine.camera)); lap('compile');
+    this.buildTimes = T;
   }
 
   createPlayer(look) {
@@ -166,11 +170,27 @@ export class World {
     }
   }
 
+  /** Cull characters the player cannot see: other floors while indoors, and
+   *  anything far away; far characters also drop their small detail parts. */
+  cullCharacters(cam, player, far = 40) {
+    const pp = player.position; const own = player.char;
+    for (const ch of Character.all) {
+      if (ch === own) continue;
+      let top = ch.root; while (top.parent) top = top.parent;
+      if (top !== this.scene) continue; // e.g. the character-creator preview
+      const wp = ch.root.getWorldPosition(_cv);
+      const d = wp.distanceTo(cam);
+      const otherFloor = player.indoor && Math.abs(wp.y - pp.y) > 2.6;
+      ch.setCulled(otherFloor || d > far);
+      ch.setDetail(d < 11);
+    }
+  }
+
   updateNPCs(dt) {
     const pp = this.player?.position;
     for (const n of this.npcs) {
       const d = pp ? n.ch.root.position.distanceTo(pp) : 0;
-      if (d > 45) { n.ch.root.visible = false; continue; }
+      if (d > 45 || n.ch.culled) { n.ch.root.visible = false; continue; }
       n.ch.root.visible = true;
       if (n.static) {
         if (pp && d < 3.5) { // turn head toward player

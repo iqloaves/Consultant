@@ -299,8 +299,10 @@ export function buildCity(ctx) {
       else p.root.position.z += (u.z - p.root.position.z) * dt * 0.5;
       p.root.rotation.y = u.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
       p.root.position.y = heightAt(p.root.position.x, p.root.position.z);
-      if (d < 90) p.update(dt, u.speed);
-      p.root.visible = d < 120;
+      // pedestrians are outdoors: hidden while the player is inside a building
+      const vis = !player.indoor && d < 70;
+      if (vis && d < 55) p.update(dt, u.speed);
+      p.root.visible = vis;
     }
     if (C.jet) C.jet.scale.y = 1 + Math.sin(time * 3) * 0.05;
     if (C.ambulance) C.ambulance.userData.bar.material.emissiveIntensity = Math.sin(time * 10) > 0 ? 2 : 0.2;

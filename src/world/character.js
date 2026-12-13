@@ -103,7 +103,10 @@ function consolidate(root) {
 }
 
 export class Character {
+  /** every character in the world, for distance/floor culling and detail levels */
+  static all = new Set();
   constructor(opts = {}) {
+    Character.all.add(this);
     const o = this.opts = {
       skin: SKIN_TONES[3], hair: HAIR_COLORS[0], hairStyle: 'short', female: false,
       outfit: 'scrubs', outfitColor: SCRUB_COLORS.navy, height: 1.0, bulk: 1, stethoscope: false, cap: false, badge: true, glasses: false, ...opts,
@@ -260,6 +263,20 @@ export class Character {
     if (o.cap) { const cp = mesh(new THREE.SphereGeometry(0.118, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.45), mat(o.outfitColor, 0.85), head, 0, 0.14, -0.01); cp.scale.set(1, 1.05, 1.08); }
     if (o.mask) { const mk = mesh(new THREE.SphereGeometry(0.08, 16, 8, -Math.PI * 0.4, Math.PI * 0.8, Math.PI * 0.4, Math.PI * 0.35), mat(0x8fc8e8, 0.8, { side: THREE.DoubleSide }), head, 0, 0.12, 0.03); }
   }
+
+  /** Hide small parts (eyes, buttons, piping, badge…) when far away: a
+   *  character is ~35 draw calls up close and about half that at a distance. */
+  setDetail(on) {
+    if (this._detailOn === on) return; this._detailOn = on;
+    if (!this._detail) {
+      this._detail = [];
+      this.root.traverse((o) => { if (!o.isMesh) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const sc = Math.max(o.scale.x, o.scale.y, o.scale.z); if (g.boundingSphere.radius * sc < 0.045) this._detail.push(o); });
+    }
+    for (const o of this._detail) o.visible = on;
+  }
+  /** Culled characters skip drawing (hips hold the whole body). */
+  setCulled(c) { this.culled = c; this.hips.visible = !c; }
+  dispose() { Character.all.delete(this); }
 
   setPose(p) { if (p !== this.pose) { this.pose = p; this.blend = 0; } }
 
