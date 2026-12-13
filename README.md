@@ -26,7 +26,7 @@ URL options:
 - Both climb ten unified ranks merged from Nigerian, US, Canadian and UK/Australian structures. A BNSc graduate who completes internship goes **straight to Senior Nursing Officer**, then on through Principal Nursing Officer and Charge Nurse to Advanced Practice Nurse, Director of Nursing and **Nurse Consultant**. Each rank shows its real-world equivalent for your chosen country, its scope and the typical real timeline.
 - **Doctors**: prepared (House Officer → Consultant) but locked. Midwifery, Pharmacy, Physiotherapy, Medical Laboratory Science, Radiography and Public Health are marked "unlocks soon".
 - **Game clock:** every game day is a full 24 hours, and by default **4 game days pass in one real day** (1 game hour = 15 real minutes of walking around). Questions, procedures, meals and sleep add their own time on top. Settings offers 12 or 60 game days per real day. The clock pauses while the tablet or a question is open.
-- **Landscape only:** phones and tablets play in landscape. Held upright, the game shows a rotate prompt and the clock waits; where the browser allows, the first tap goes fullscreen and locks landscape.
+- **Landscape only:** on a phone or tablet held upright the game is shown turned sideways, so it is always in landscape — just turn the device. Where the browser allows, the first tap also goes fullscreen and locks landscape, and installing it to the home screen opens it in landscape fullscreen.
 - **Promotion is earned, never given.** Until every requirement is met and the exam is passed, you stay at your current rank. Each rank requires:
   - days worked and completed shifts
   - safe discharges and procedures performed
@@ -129,3 +129,14 @@ src/sim/     case manager, bedside encounters, procedure mini-games
 src/core/    state/save, ranks, careers, audio
 src/ui/      DOM kit, HUD/minimap, quiz runner, ECG renderer, tablet, screens
 ```
+
+## Hosting and protection (Netlify)
+
+`netlify.toml` builds with `npm run build` and publishes `dist/`. It also sends security headers: a strict Content-Security-Policy, no framing by other sites, HSTS, `nosniff` and a locked-down Permissions-Policy.
+
+Copy deterrents:
+- The production build only runs on the hosts it was deployed to. Netlify's `URL` / `DEPLOY_PRIME_URL` are baked in at build time, along with that site's deploy previews; add custom domains with the `ALLOWED_HOSTS` environment variable (comma-separated). A copied build re-hosted elsewhere shows "not authorised" instead of the game.
+- No source maps; code is minified with comments stripped.
+- Right-click, text selection and the usual save, view-source and developer-tool shortcuts are switched off.
+
+Anything a browser runs can still be captured by a determined person, so these raise the effort rather than make copying impossible. The code is not licensed for reuse: see `LICENSE`.

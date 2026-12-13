@@ -1,0 +1,10 @@
+{
+  "name": "Become A Consultant",
+  "short_name": "Consultant",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#071722",
+  "theme_color": "#0b4f7a",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
