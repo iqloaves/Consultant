@@ -77,6 +77,29 @@ export const MODULES = [
   { id: 'careplan', name: 'Nursing Diagnosis & Coding', where: 'Nurses’ station · Records office', desc: 'Nursing diagnoses (NANDA-I taxonomy style), care planning, outcomes, ICD-11 classification and SNOMED CT terminology.', cats: ['Nursing Diagnosis & Care Planning', 'Clinical Coding & Terminology'], n: 12 },
 ];
 
+// ---- Pathway scope ---------------------------------------------------------
+// Nurse Plus: the full bank — everything a medical doctor studies (basic
+// sciences, pathology, microbiology, diagnosis, first-line therapeutics,
+// surgery and specialties, coding) on top of all nursing domains.
+// Nurse Lite: every domain any licensure, board or promotion exam tests, without
+// the deepest medical-school material (Expert-tier basic science, pathology,
+// specialty medicine and therapeutics; memorising code/concept numbers).
+export const PATHWAY_SCOPE = {
+  nurse: { name: 'Nurse Plus', desc: 'Full nursing and medical-doctor depth' },
+  nurselite: { name: 'Nurse Lite', desc: 'Everything exams test, without the deepest medical-school content' },
+};
+const LITE_DEEP_CATS = new Set(['Basic Medical Sciences', 'Pathology & Microbiology', 'Surgery & Medical Specialties', 'Therapeutics & First-Line Treatment', 'Clinical Coding & Terminology']);
+const LITE_SKIP_SUBS = new Set(['SNOMED CT concepts', 'ICD-11 codes']);
+let SCOPE = 'nurse';
+export function setScope(career) { SCOPE = PATHWAY_SCOPE[career] ? career : 'nurse'; }
+export function getScope() { return SCOPE; }
+export function inScope(q, scope = SCOPE) {
+  if (scope !== 'nurselite') return true;
+  if (LITE_SKIP_SUBS.has(q.sub)) return false;
+  if (LITE_DEEP_CATS.has(q.cat) && q.d >= 4) return false;
+  return true;
+}
+
 let BANK = null;
 export function getBank() {
   if (BANK) return BANK;
@@ -118,7 +141,7 @@ function validate(q) {
 export function selectItems({ cats = null, subs = null, sys = null, cond = null, n = 10, seed = 'x', seen = null, types = null, minD = 1, maxD = 4, pattern = [1, 3, 2, 4, 2, 1, 3, 4] } = {}) {
   const { items } = getBank();
   const r = rngFor('sel' + seed);
-  let pool = items.filter((q) => (!cats || cats.includes(q.cat)) && (!subs || subs.includes(q.sub)) && (!sys || q.sys === sys) && (!cond || q.cond === cond) && (!types || types.includes(q.type)) && q.d >= minD && q.d <= maxD);
+  let pool = items.filter((q) => inScope(q) && (!cats || cats.includes(q.cat)) && (!subs || subs.includes(q.sub)) && (!sys || q.sys === sys) && (!cond || q.cond === cond) && (!types || types.includes(q.type)) && q.d >= minD && q.d <= maxD);
   const tiers = [[], [], [], [], []];
   for (const q of shuffle(r, pool)) tiers[q.d].push(q);
   // unseen first inside each tier
@@ -157,11 +180,20 @@ export const EXAM_BLUEPRINT = [
   ['Therapeutics & First-Line Treatment', 5], ['Patient Positioning', 2], ['Basic Medical Sciences', 3], ['Pathology & Microbiology', 3], ['Community & Public Health', 2], ['Surgery & Medical Specialties', 3],
   ['Emergencies & Resuscitation', 5], ['Contraindications', 3], ['Nursing Diagnosis & Care Planning', 4], ['Clinical Coding & Terminology', 1], ['Medication & Clinical Error Correction', 4],
 ];
+// Nurse Plus exams weight the medical-doctor domains more heavily; Nurse Lite
+// weights them less (but never drops a domain any exam may test).
+const PLUS_BOOST = { 'Clinical Reasoning & Diagnosis': 1.5, 'Therapeutics & First-Line Treatment': 1.6, 'Basic Medical Sciences': 1.7, 'Pathology & Microbiology': 1.7, 'Surgery & Medical Specialties': 1.7, 'Laboratory & ABG Interpretation': 1.3, 'Emergencies & Resuscitation': 1.2 };
+const LITE_DAMP = { 'Basic Medical Sciences': 0.5, 'Pathology & Microbiology': 0.5, 'Surgery & Medical Specialties': 0.5, 'Therapeutics & First-Line Treatment': 0.7, 'Clinical Coding & Terminology': 0.5 };
+export function blueprint(scope = SCOPE) {
+  const f = scope === 'nurselite' ? LITE_DAMP : PLUS_BOOST;
+  return EXAM_BLUEPRINT.map(([c, w]) => [c, w * (f[c] || 1)]);
+}
 function blueprintCat(seed, k) {
-  const total = EXAM_BLUEPRINT.reduce((a, [, w]) => a + w, 0);
+  const bp = blueprint();
+  const total = bp.reduce((a, [, w]) => a + w, 0);
   let x = rngFor(`${seed}|bp|${k}`)() * total;
-  for (const [c, w] of EXAM_BLUEPRINT) { if ((x -= w) < 0) return c; }
-  return EXAM_BLUEPRINT[0][0];
+  for (const [c, w] of bp) { if ((x -= w) < 0) return c; }
+  return bp[0][0];
 }
 export function nextAdaptive(state, opts) {
   // state: {theta (1–4 float), asked:Set}

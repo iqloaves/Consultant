@@ -85,7 +85,7 @@ export const NURSE_RANKS = [
   {
     title: 'Nurse Consultant', short: 'Consultant', band: 'Consultant',
     equiv: { Nigeria: 'Consultant Nurse / Clinical Professor of Nursing', USA: 'Doctor of Nursing Practice — clinical consultant', Canada: 'Clinical Nurse Consultant', 'UK/Australia': 'Consultant Nurse (Band 8c+)' },
-    scope: 'Expert practice, leadership, education and research — the summit of the Nurse Plus pathway.',
+    scope: 'Expert practice, leadership, education and research — the summit of both nursing pathways.',
     real: 'Real world: consultant posts combine expert clinical practice, research and strategic leadership.',
     req: { days: 185, shifts: 148, answered: 8800, accuracy: 0.82, adv: 2100, exp: 960, discharged: 165, procedures: 390, exam: { n: 80, pass: 0.82 } },
   },
@@ -93,29 +93,78 @@ export const NURSE_RANKS = [
 
 export const DOCTOR_RANKS = ['House Officer (Intern)', 'Medical Officer / Junior Resident', 'Registrar / Senior Resident', 'Senior Registrar / Fellow', 'Consultant Physician / Surgeon'];
 
+// ---- Promotion is earned, never given ---------------------------------------
+// The base numbers above are hardened here: more questions, more hard and
+// expert items answered correctly, higher accuracy over a full answer window,
+// mastery in every domain of the pathway, a safety record (medication errors
+// caught), and a harder promotion exam with a cooldown after a fail. If any
+// requirement is not met, the nurse simply stays at the current rank.
+const round = (v, k) => Math.round(v / k) * k;
+NURSE_RANKS.forEach((r, i) => {
+  if (!r.req) return;
+  const q = r.req;
+  q.answered = round(q.answered * 1.6, 50); q.adv = round(q.adv * 1.6, 5); q.exp = round(q.exp * 1.8, 5);
+  q.days = Math.round(q.days * 1.3); q.shifts = Math.round(q.shifts * 1.3); q.discharged = Math.round(q.discharged * 1.3); q.procedures = Math.round(q.procedures * 1.3);
+  q.accuracy = Math.min(0.88, +(q.accuracy + 0.04).toFixed(2));
+  q.domains = { minN: 4 + 4 * i, acc: Math.min(0.8, +(0.6 + 0.02 * i).toFixed(2)), share: [0, 0.5, 0.6, 0.7, 0.8, 0.9][i] ?? 1 };
+  q.safety = { caught: 2 * i + 1, rate: Math.min(0.85, +(0.7 + 0.015 * i).toFixed(3)) };
+  q.window = i === 1 ? 100 : 200;
+  // adaptive exams push difficulty up as you succeed, so a pass needs BOTH a raw
+  // score and a final ability estimate that rises with rank (Expert ≈ 4)
+  q.exam = { n: q.exam.n + 10, pass: Math.min(0.75, +(0.6 + 0.015 * i).toFixed(3)), theta: +(2.4 + 0.14 * i).toFixed(2) };
+});
+
+// Domains each pathway must master. Nurse Plus includes every medical-doctor
+// domain; Nurse Lite covers every domain exams test, at less depth.
+export const CORE_DOMAINS = ['Fundamentals & Safety', 'Infection Prevention', 'Leadership, Delegation & Prioritisation', 'Ethics, Law & Professional Practice', 'Maternal & Newborn', 'Paediatrics', 'Mental Health', 'Adult Health', 'Clinical Skills Stations', 'Pharmacology', 'Management & Prioritisation', 'Situational Judgement', 'Patient Education', 'Dosage Calculation', 'Laboratory & ABG Interpretation', 'ECG & Rhythm Recognition', 'Clinical Reasoning & Diagnosis', 'Emergencies & Resuscitation', 'Contraindications', 'Nursing Diagnosis & Care Planning', 'Medication & Clinical Error Correction', 'Patient Positioning', 'Community & Public Health', 'Therapeutics & First-Line Treatment', 'Clinical Scores & Formulas'];
+export const PLUS_DOMAINS = [...CORE_DOMAINS, 'Basic Medical Sciences', 'Pathology & Microbiology', 'Surgery & Medical Specialties', 'Clinical Coding & Terminology', 'Unfolding Case Studies', 'Rationales'];
+export const domainsFor = (career) => (career === 'nurselite' ? CORE_DOMAINS : PLUS_DOMAINS);
+
 export const REQ_LABELS = {
   days: ['In-game days worked', (v) => v], shifts: ['Completed shifts', (v) => v], answered: ['Questions answered', (v) => v],
   accuracy: ['Rolling accuracy (last 200)', (v) => Math.round(v * 100) + '%'], adv: ['Advanced questions correct', (v) => v], exp: ['Expert questions correct', (v) => v],
   discharged: ['Patients safely discharged', (v) => v], procedures: ['Procedures performed', (v) => v], exam: ['Promotion exam passed', () => 'Pass'],
+  domains: ['Domains mastered', (v) => v], safety: ['Medication errors caught', (v) => v],
 };
 
 /** Progress toward the next rank. Returns {next, items:[{key,label,have,need,ok}], ready} */
 export function rankProgress(state) {
   const next = NURSE_RANKS[state.rank + 1];
   if (!next) return { next: null, items: [], ready: false };
-  const s = state.stats;
+  const s = state.stats; const q = next.req;
   const recent = s.recent || [];
   const acc = recent.length ? recent.filter(Boolean).length / recent.length : 0;
   const procs = Object.values(s.procedures || {}).reduce((a, b) => a + b, 0);
   const have = { days: s.daysWorked || 0, shifts: s.shifts, answered: s.answered, accuracy: acc, adv: s.advCorrect, exp: s.expCorrect, discharged: s.discharged, procedures: procs };
   const items = [];
-  for (const [k, need] of Object.entries(next.req)) {
-    if (k === 'exam') continue;
-    const h = have[k] ?? 0;
-    items.push({ key: k, label: REQ_LABELS[k][0], have: k === 'accuracy' ? REQ_LABELS[k][1](h) : Math.floor(h), need: k === 'accuracy' ? REQ_LABELS[k][1](need) : need, ok: h >= need, frac: Math.min(1, need ? h / need : 1) });
+  for (const k of ['days', 'shifts', 'answered', 'accuracy', 'adv', 'exp', 'discharged', 'procedures']) {
+    const need = q[k]; const hv = have[k] ?? 0;
+    items.push({ key: k, label: REQ_LABELS[k][0], have: k === 'accuracy' ? REQ_LABELS[k][1](hv) : Math.floor(hv), need: k === 'accuracy' ? REQ_LABELS[k][1](need) : need, ok: hv >= need, frac: Math.min(1, need ? hv / need : 1) });
   }
-  if (recent.length < 50) { const a = items.find((i) => i.key === 'accuracy'); if (a) { a.ok = false; a.have += ` (${recent.length}/50 answered)`; } }
+  const a = items.find((i) => i.key === 'accuracy');
+  a.label = `Rolling accuracy (last ${q.window} answers)`;
+  if (recent.length < q.window) { a.ok = false; a.have += ` (${recent.length}/${q.window} answered)`; a.frac = Math.min(a.frac, recent.length / q.window); }
+  // domain mastery
+  const doms = domainsFor(state.career);
+  const mastered = doms.filter((c) => { const v = s.byCat?.[c]; return v && v[0] >= q.domains.minN && v[1] / v[0] >= q.domains.acc; });
+  const needD = Math.ceil(doms.length * q.domains.share);
+  const weak = doms.filter((c) => !mastered.includes(c));
+  items.push({ key: 'domains', label: `Domains mastered (≥ ${q.domains.minN} answered at ≥ ${Math.round(q.domains.acc * 100)}% each)`, have: `${mastered.length}/${doms.length}`, need: `${needD}/${doms.length}`, ok: mastered.length >= needD, frac: Math.min(1, mastered.length / needD), weak });
+  // safety record
+  const caught = s.errorsCaught || 0, missed = s.errorsMissed || 0; const rate = caught + missed ? caught / (caught + missed) : 0;
+  items.push({ key: 'safety', label: `Medication errors caught on shift (catch rate ≥ ${Math.round(q.safety.rate * 100)}%)`, have: `${caught} · ${Math.round(rate * 100)}%`, need: `${q.safety.caught} · ${Math.round(q.safety.rate * 100)}%`, ok: caught >= q.safety.caught && rate >= q.safety.rate, frac: Math.min(1, caught / q.safety.caught) * (rate >= q.safety.rate ? 1 : 0.6) });
+  // exam cooldown after a failed attempt at this rank
+  const tries = (s.exams || []).filter((e) => e.rank === state.rank + 1);
+  let fails = 0; for (let i = tries.length - 1; i >= 0 && !tries[i].passed; i--) fails++;
+  const last = tries[tries.length - 1];
+  let cooldown = null;
+  if (last && !last.passed) {
+    const waitDays = fails >= 3 ? 4 : 2; const moreQ = fails >= 3 ? 200 : 120;
+    const dLeft = waitDays - (state.day - last.day); const qLeft = moreQ - (s.answered - (last.answered ?? s.answered));
+    if (dLeft > 0 || qLeft > 0) cooldown = { dLeft: Math.max(0, dLeft), qLeft: Math.max(0, qLeft), fails };
+    items.push({ key: 'retake', label: `Retake after a failed exam (${fails} consecutive fail${fails > 1 ? 's' : ''}): wait ${waitDays} days and answer ${moreQ} more questions`, have: cooldown ? `${cooldown.dLeft} day(s), ${cooldown.qLeft} questions to go` : 'Ready', need: 'Ready', ok: !cooldown, frac: cooldown ? 0.3 : 1 });
+  }
   const ready = items.every((i) => i.ok);
-  items.push({ key: 'exam', label: `Promotion exam — ${next.req.exam.n} questions, pass mark ${Math.round(next.req.exam.pass * 100)}%`, have: ready ? 'Unlocked' : 'Locked', need: 'Pass', ok: false, frac: ready ? 0.5 : 0 });
-  return { next, items, ready };
+  items.push({ key: 'exam', label: `Promotion exam — ${q.exam.n} adaptive questions: score ≥ ${Math.round(q.exam.pass * 100)}% AND final ability ≥ ${q.exam.theta.toFixed(2)} / 4`, have: ready ? 'Unlocked' : 'Locked', need: 'Pass', ok: false, frac: ready ? 0.5 : 0 });
+  return { next, items, ready, weak, cooldown };
 }

@@ -183,7 +183,7 @@ export function runQuiz(opts) {
       if (tick) clearInterval(tick); if (stopStrip) stopStrip();
       const answered = results.length; const correct = results.filter((r) => r.correct).length;
       const score = total ? results.reduce((a, r) => a + (r.correct ? 1 : 0), 0) / total : 0;
-      const passed = opts.passMark != null ? score >= opts.passMark && answered >= total * 0.9 : null;
+      const passed = opts.passMark != null ? score >= opts.passMark && answered >= total * 0.9 && (opts.passTheta == null || (ad && ad.theta >= opts.passTheta)) : null;
       const summary = { answered, correct, score, passed, results, aborted, theta: ad?.theta };
       if (aborted) { resolve(summary); return; }
       summaryObj = summary;
@@ -197,7 +197,7 @@ export function runQuiz(opts) {
         h('div.summary-grid', h('div.card', h('b', `${Math.round(s.score * 100)}%`), h('span.mute.small', 'Score')), h('div.card', h('b', `${s.correct}/${s.answered}`), h('span.mute.small', 'Correct')),
           h('div.card', h('b', s.results.reduce((a, r) => a + (r.xp || 0), 0)), h('span.mute.small', 'XP earned')), h('div.card', h('b', s.theta ? s.theta.toFixed(2) : byD.filter((x) => x[0]).length), h('span.mute.small', s.theta ? 'Final ability (1–4)' : 'Difficulty tiers met'))),
         h('div.row.wrap', { style: { margin: '8px 0 14px' } }, [1, 2, 3, 4].map((d) => h(`span.tag.d${d}`, `${DIFF[d].name}: ${byD[d - 1][1]}/${byD[d - 1][0]}`))),
-        opts.passMark != null ? h('p.mute', `Pass mark ${Math.round(opts.passMark * 100)}%. ${s.passed ? 'Your result has been recorded.' : 'Review the rationales below, keep practising, and retake when ready.'}`) : null,
+        opts.passMark != null ? h('p.mute', `Pass mark ${Math.round(opts.passMark * 100)}%${opts.passTheta != null ? ` and final ability ≥ ${opts.passTheta.toFixed(2)}` : ''}. ${s.passed ? 'Your result has been recorded.' : 'Review the rationales below, keep practising, and retake when ready.'}`) : null,
         h('h4', { style: { margin: '10px 0' } }, 'Review'),
         h('div.col', s.results.map((r, i) => h('details.card', { style: { padding: '10px 14px' } }, h('summary', { style: { cursor: 'pointer', fontSize: '14px' } }, `${r.correct ? '✅' : '❌'} ${i + 1}. ${r.q.stem.slice(0, 140)}${r.q.stem.length > 140 ? '…' : ''}`),
           r.q.type === 'case' ? r.q.parts.map((p) => h('div.small', { style: { marginTop: '6px' } }, h('b', p.stem), h('div.mute', 'Answer: ' + (Array.isArray(p.ans) ? p.ans.map((a) => p.opts[a]).join('; ') : p.opts[p.ans])))) :

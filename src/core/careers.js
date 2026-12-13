@@ -1,7 +1,8 @@
 import { NURSE_RANKS, DOCTOR_RANKS } from './ranks.js';
 
 export const CAREERS = [
-  { id: 'nurse', name: 'Nurse Plus', icon: '🩺', open: true, color: '#2bb3a3', tagline: 'BNSc Graduate → Nurse Consultant', desc: 'Twelve unified ranks merged from international nursing structures. Clinical knowledge equal to a physician’s — clerk, diagnose, manage, administer, teach and lead.', ranks: NURSE_RANKS.map((r) => r.title) },
+  { id: 'nurse', name: 'Nurse Plus', icon: '🩺', open: true, color: '#2bb3a3', tagline: 'BNSc Graduate → Nurse Consultant · full medical depth', desc: 'Everything a medical doctor studies, plus all of nursing: basic medical sciences, pathology and microbiology, diagnosis, first-line therapeutics, surgery and specialties, coding — at every tier up to Expert. Promotion requires mastery of all 31 domains.', ranks: NURSE_RANKS.map((r) => r.title) },
+  { id: 'nurselite', name: 'Nurse Lite', icon: '🧑‍⚕️', open: true, color: '#4aa3df', tagline: 'BNSc Graduate → Nurse Consultant · exam-complete', desc: 'Covers everything any licensure, board or promotion exam tests across 25 domains, without the deepest medical-school material (Expert-tier basic science, pathology, specialties and therapeutics; memorising code numbers). The same demanding ladder to Nurse Consultant.', ranks: NURSE_RANKS.map((r) => r.title) },
   { id: 'doctor', name: 'Doctors', icon: '⚕️', open: false, color: '#3d7bd9', tagline: 'House Officer → Consultant', desc: 'Prepared — opening soon. Clerking, diagnostics, prescribing and on-call decision making.', ranks: DOCTOR_RANKS },
   { id: 'midwife', name: 'Midwifery', icon: '🤱', open: false, color: '#d0679a', tagline: 'Opening soon', desc: 'Antenatal, intrapartum and postnatal pathways.', ranks: [] },
   { id: 'pharm', name: 'Pharmacy', icon: '💊', open: false, color: '#e0883a', tagline: 'Opening soon', desc: 'Dispensing, clinical pharmacy and medicines optimisation.', ranks: [] },
