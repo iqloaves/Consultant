@@ -25,3 +25,14 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
+
+# always ask for the newest page and version file so updates are seen
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/version.json"
+  [headers.values]
+    Cache-Control = "no-cache, no-store"

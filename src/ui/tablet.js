@@ -14,6 +14,7 @@ import { drawStrip } from './ecg.js';
 import { levelOf } from './hud.js';
 import { audio } from '../core/audio.js';
 import { CLOCK_SPEEDS } from '../core/state.js';
+import { autoQuality, describeNetwork } from '../core/netquality.js';
 
 const TABS = [['career', '🎖️', 'Career'], ['patients', '🛏️', 'Patients'], ['practice', '📚', 'Practice'], ['library', '📖', 'Clinical Library'], ['stats', '📊', 'Statistics'], ['settings', '⚙️', 'Settings']];
 
@@ -166,13 +167,19 @@ function stats(g, body) {
 // ---------------------------------------------------------------- settings
 function settings(g, body, m) {
   const S = g.store.state.settings;
-  const q = h('div.chips', ['low', 'medium', 'high', 'ultra'].map((k) => { const c = h(`span.chip${g.world.engine.qualityName === k ? '.on' : ''}`, { onclick: () => { [...q.children].forEach((x) => x.classList.remove('on')); c.classList.add('on'); S.quality = k; g.world.engine.setQuality(k); toast(`Graphics: ${k}`); } }, k[0].toUpperCase() + k.slice(1)); return c; }));
+  const q = h('div.chips', ['auto', 'low', 'medium', 'high', 'ultra'].map((k) => {
+    const on = k === 'auto' ? !S.quality : S.quality === k;
+    const c = h(`span.chip${on ? '.on' : ''}`, { onclick: () => {
+      [...q.children].forEach((x) => x.classList.remove('on')); c.classList.add('on');
+      if (k === 'auto') { S.quality = null; const a = autoQuality(); g.world.engine.setQuality(a); toast(`Graphics: Auto → ${a} (${describeNetwork()})`); }
+      else { S.quality = k; g.world.engine.setQuality(k); toast(`Graphics: ${k}`); }
+    } }, k === 'auto' ? `Auto (${autoQuality()})` : k[0].toUpperCase() + k.slice(1)); return c; }));
   const vol = h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: S.volume }); vol.oninput = () => { S.volume = +vol.value; audio.setVolume(S.volume); };
   const sens = h('input', { type: 'range', min: 0.4, max: 2, step: 0.1, value: S.sensitivity }); sens.oninput = () => { S.sensitivity = +sens.value; g.player.sensitivity = S.sensitivity; };
   const num = h('span.chip' + (S.quickNumeric ? '.on' : ''), { onclick: () => { S.quickNumeric = !S.quickNumeric; num.classList.toggle('on'); } }, 'Calculations as multiple choice (instead of typed entry)');
   const clock = h('div.chips', CLOCK_SPEEDS.map(([v, label]) => { const c = h(`span.chip${(S.clockSpeed || 4) === v ? '.on' : ''}`, { onclick: () => { [...clock.children].forEach((x) => x.classList.remove('on')); c.classList.add('on'); S.clockSpeed = v; toast(`Clock: ${label}`); } }, label); return c; }));
   body.append(h('h2', 'Settings'), h('div.col', { style: { maxWidth: '520px', marginTop: '14px', gap: '16px' } },
-    h('div', h('b', 'Graphics quality'), h('div', { style: { height: '6px' } }), q, h('div.small.mute', 'Ultra adds ambient occlusion and higher-resolution shadows.')),
+    h('div', h('b', 'Graphics quality'), h('div', { style: { height: '6px' } }), q, h('div.small.mute', 'Auto picks the level from your network speed and device, and changes it if your connection changes. Ultra adds ambient occlusion and higher-resolution shadows.')),
     mixPicker(g),
     h('div', h('b', 'Game clock speed'), h('div', { style: { height: '6px' } }), clock, h('div.small.mute', 'Every game day is a full 24 hours. The clock runs while you walk around; questions, procedures, meals and sleep add their own time. It pauses while the tablet or a question is open.')),
     h('div', h('b', 'Volume'), vol), h('div', h('b', 'Mouse sensitivity'), sens), num,

@@ -1,5 +1,8 @@
 // Game state, persistence and the in-game clock.
 export const SAVE_KEY = 'bac_save_v1';
+const BAK_KEY = 'bac_save_v1_backup';
+const SNAP_KEY = 'bac_save_v1_daily';
+const BACKUP_KEYS = [SAVE_KEY, BAK_KEY, SNAP_KEY];
 
 export function newState(profile) {
   return {
@@ -32,26 +35,38 @@ export const clockRate = (s) => ((s?.settings?.clockSpeed || 4) * 1440) / 86400;
 export const CLOCK_SPEEDS = [[4, '4 days per real day (1 game hour = 15 real min)'], [12, '12 days per real day (1 game hour = 5 real min)'], [60, '60 days per real day (1 game hour = 1 real min)']];
 
 export class Store {
-  constructor() { this.state = null; this.listeners = new Set(); this.seenSet = new Set(); }
-  has() { try { return !!localStorage.getItem(SAVE_KEY); } catch { return false; } }
+  constructor() { this.state = null; this.listeners = new Set(); this.seenSet = new Set(); this.restored = null; }
+  // Saves live in this browser. Every save also refreshes a backup copy, and a
+  // daily snapshot is kept, so a missing or damaged save is restored
+  // automatically instead of the player starting over.
+  has() { try { return BACKUP_KEYS.some((k) => !!localStorage.getItem(k)); } catch { return false; } }
   load() {
-    try {
-      const raw = localStorage.getItem(SAVE_KEY); if (!raw) return null;
-      const s = JSON.parse(raw); if (s.v !== 1) return null;
+    for (const key of BACKUP_KEYS) {
+      let s = null;
+      try { const raw = localStorage.getItem(key); if (raw) s = JSON.parse(raw); } catch (e) { console.warn('save unreadable', key, e); }
+      if (!s || !s.profile || (s.v != null && s.v !== 1)) continue;
       const base = newState(s.profile);
-      this.state = { ...base, ...s, stats: { ...base.stats, ...s.stats }, settings: { ...base.settings, ...s.settings }, flags: { ...base.flags, ...s.flags } };
+      this.state = { ...base, ...s, v: 1, stats: { ...base.stats, ...s.stats }, settings: { ...base.settings, ...s.settings }, flags: { ...base.flags, ...s.flags } };
       if (s.ladder !== 2) migrateLadder(this.state);
-      this.seenSet = new Set(this.state.seen);
+      this.seenSet = new Set(this.state.seen || []);
+      if (key !== SAVE_KEY) { this.restored = key; this.save(); }
       return this.state;
-    } catch (e) { console.warn('load failed', e); return null; }
+    }
+    return null;
   }
   create(profile) { this.state = newState(profile); this.seenSet = new Set(); this.save(); return this.state; }
   save() {
     if (!this.state) return;
-    this.state.seen = [...this.seenSet];
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.state)); } catch (e) { console.warn('save failed', e); }
+    this.state.seen = [...this.seenSet]; this.state.savedAt = Date.now();
+    let json; try { json = JSON.stringify(this.state); } catch (e) { console.warn('save failed', e); return; }
+    try { localStorage.setItem(SAVE_KEY, json); } catch (e) { console.warn('save failed', e); }
+    try { localStorage.setItem(BAK_KEY, json); } catch { /* storage full: main save still written */ }
+    try {
+      const snap = JSON.parse(localStorage.getItem(SNAP_KEY) || 'null');
+      if (!snap || Date.now() - (snap.savedAt || 0) > 864e5) localStorage.setItem(SNAP_KEY, json);
+    } catch { /* ignore */ }
   }
-  wipe() { try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ } this.state = null; }
+  wipe() { try { BACKUP_KEYS.forEach((k) => localStorage.removeItem(k)); } catch { /* ignore */ } this.state = null; }
   on(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
   emit(type, data) { for (const fn of this.listeners) fn(type, data); }
   log(text, kind = 'info') {
