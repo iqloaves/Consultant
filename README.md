@@ -1,6 +1,6 @@
 # Become A Consultant
 
-A browser-based 3D clinical career simulator and exam-preparation game. You start as a **BNSc graduate (Intern Nurse)** on the **Nurse Plus** pathway and work up a unified international ladder to **Nurse Consultant**. Progress comes from caring for simulated patients in a full 3D hospital, catching medication errors, performing procedures and working through a bank of more than **22,000 original questions**.
+A browser-based 3D clinical career simulator and exam-preparation game. You start as a **BNSc graduate (Intern Nurse)** on the **Nurse Plus** pathway and work up a unified international ladder to **Nurse Consultant**. Progress comes from caring for simulated patients in a full 3D hospital, catching medication errors, performing procedures and working through a bank of more than **24,500 original questions**.
 
 > For education and exam preparation only. It does not replace clinical training, local protocols or current product information.
 
@@ -60,7 +60,10 @@ URL options:
 - **Complications** set off alarms and must be recognised and acted on. Some lead to CPR.
 - **Discharge teaching** covers right and wrong statements and medicines counselling. If you reach the milestones faster than real life, the game **explains the normal timeline** and the reasons for it.
 
-### The question bank (22,000+ original items)
+### The multidisciplinary team
+The hospital is staffed by a full multidisciplinary team, men and women in every role: physiotherapists, a dietitian, a speech and language therapist, a ward pharmacist, a diabetes specialist nurse, a foundation doctor, a consultant anaesthetist, a radiographer, a paramedic, a mental health liaison nurse, a social worker, an occupational therapist, a clinical coder, an obstetrician, an obstetric anaesthetist, a paediatrician, a phlebotomist, a healthcare assistant, a porter, a housekeeper, a surgeon, a chaplain and a biomedical scientist. Walk up to any of them to hear what they are working on, learn their role in the team, and take a short drill in their field.
+
+### The question bank (24,500+ original items)
 - Styles mirror licensure, board-CBT and clinical-station exams without using any trademarked exam names:
   - single best answer
   - select all that apply
@@ -73,6 +76,10 @@ URL options:
   - pharmacology (340+ drugs): side effects of every drug, contraindications, uses in conditions, when to hold, continue or stop, and rationales
   - therapeutics: first-line and second-line treatments, what to avoid, drugs used in each condition
   - patient positioning for procedures and conditions
+  - emergencies and resuscitation: recognition, first action, emergency drugs and doses, next steps and pitfalls
+  - contraindications to procedures, positions, vaccines and drugs
+  - nursing diagnosis and care planning (NANDA-I taxonomy style) with NIC/NOC-style interventions and outcomes, ICD-11 classification and SNOMED CT terminology
+  - correcting medication and clinical errors, error-prone abbreviations, lab results in context (how each result contributes to the patient's condition) and drug–lab monitoring
   - nursing and medical school syllabus: anatomy, physiology, biochemistry, genetics, microbiology, pathology, pharmacokinetics, nutrition, community and public health, research, clinical signs, fractures, investigations, surgery and specialties
   - clinical reasoning and diagnosis, management and prioritisation, situational judgement, patient education
   - dosage calculation (20 families)

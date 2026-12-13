@@ -159,6 +159,7 @@ class Game {
       case 'station': case 'station2': return this.workstation(it.id === 'station2');
       case 'board': return this.openTablet('patients');
       case 'medroom': return this.pickModule(['pharm', 'calc'], 'Automated Dispensing Cabinet');
+      case 'mdt': return this.mdtTalk(it.mdt);
       case 'exam': return this.examHall();
       case 'skills': return this.skillsLab();
       case 'reception': return this.reception();
@@ -296,6 +297,25 @@ class Game {
     const m = modal({ title: `Documentary: ${c.name}`, icon: '📺' });
     m.body.append(h('p', { style: { lineHeight: 1.7 } }, `Tonight’s programme follows a patient with ${c.name}. “${c.cc}” The team notices ${c.clue}. ${c.timeline}`), h('div.explain', h('b', 'Key management: '), c.mx.slice(0, 3).join('; ')));
     m.foot.append(h('button.btn.primary', { onclick: () => { m.close(); store.advance(45); store.state.energy = Math.min(100, store.state.energy + 10); this.runModule(null, { items: selectItems({ cond: c.id, n: 4, seed: 'doc' + Date.now() }), title: `Quick quiz: ${c.name}` }); } }, 'Quiz me on it'));
+  }
+
+
+  // ------------------------------------------------- multidisciplinary team
+  mdtTalk(r) {
+    const n = this.world.npcs.find((x) => x.name === r.name); if (n && !n.static) n.wait = 8;
+    const { items } = getBank(); const rr = mulberry(Date.now() % 1e7);
+    const pool = items.filter((q) => q.type !== 'case' && (r.re ? r.re.test(`${q.sub || ''} ${q.stem}`) : r.cats.includes(q.cat)));
+    const m = modal({ title: r.name, icon: r.icon, cls: 'narrow' });
+    m.body.append(
+      h('p.small.mute', r.role),
+      h('p', { style: { lineHeight: 1.65 } }, `“${r.line}”`),
+      h('div.explain', h('b', 'Their role in the team: '), r.about),
+      h('p.small.mute', `Working well with the ${r.role.toLowerCase()} is part of safe, multidisciplinary care. ${pool.length.toLocaleString()} related questions in the bank.`),
+    );
+    m.foot.append(
+      h('button.btn', { onclick: () => m.close() }, 'Thanks'),
+      h('button.btn.primary', { onclick: () => { m.close(); store.advance(5); this.runModule(null, { items: shuffle(rr, pool).slice(0, 4), title: `${r.icon} With ${r.name}` }); } }, 'Quick drill (4 questions)'),
+    );
   }
 
   // --------------------------------------------------------------- practice
