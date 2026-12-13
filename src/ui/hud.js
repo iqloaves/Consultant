@@ -20,7 +20,7 @@ export class HUD {
     // big action button for touch screens (lights up when something can be used)
     this.act = h('button.act-btn.hidden', { onclick: () => this.g.interact() }, h('span.ic', '👆'), h('span', 'TAP'));
     // compass: arrow toward the next place to go, with its name and distance
-    this.gArrow = h('i'); this.gText = h('b'); this.gDist = h('span');
+    this.gArrow = h('div.g-arrow'); this.gArrow.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 2 L20 20 L12 15.5 L4 20 Z" fill="#7dffe9" stroke="#0b3b36" stroke-width="1"/></svg>'; this.gText = h('b'); this.gDist = h('span');
     this.compass = h('div.guide.hidden', h('div.g-dial', this.gArrow), h('div.g-txt', this.gText, this.gDist));
     this.map = h('canvas.minimap', { width: 380, height: 380 });
     const qb = (key, icon, label, fn) => h('button.btn.small', { onclick: fn }, h('span.kbd', key), h('span.ic', icon), h('span.lbl', ' ' + label));
@@ -55,7 +55,7 @@ export class HUD {
     if (!label) return this.prompt.classList.add('hidden');
     this.prompt.classList.remove('hidden'); this.prompt.innerHTML = '';
     const touch = document.documentElement.classList.contains('v-touch');
-    this.prompt.append(touch ? h('span.tap', '👆 Tap') : h('span.kbd', 'E'), h('span.pl', touch ? 'TAP to use' : 'Press E to use'), h('span', label));
+    this.prompt.append(touch ? h('span.tap', '👆') : h('span.kbd', 'E'), h('span.pl', touch ? 'TAP to use:' : 'Press E to use:'), h('span', label));
   }
   /** Compass toward the next step: arrow relative to where the camera faces. */
   setGuide(step, P, cam) {

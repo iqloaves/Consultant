@@ -6,12 +6,12 @@ import * as THREE from 'three';
 
 export class Guide {
   constructor(scene) {
-    const mat = new THREE.MeshBasicMaterial({ color: 0x2bd3c0, transparent: true, opacity: 0.9, depthWrite: false, fog: false });
+    const mat = new THREE.MeshBasicMaterial({ color: 0x2bd3c0, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, fog: false });
     // flat chevron arrow lying on the floor, pointing along +z
     const sh = new THREE.Shape();
     sh.moveTo(0, 0.55); sh.lineTo(0.38, 0.05); sh.lineTo(0.15, 0.05); sh.lineTo(0.15, -0.35); sh.lineTo(-0.15, -0.35); sh.lineTo(-0.15, 0.05); sh.lineTo(-0.38, 0.05); sh.closePath();
-    const geo = new THREE.ShapeGeometry(sh); geo.rotateX(-Math.PI / 2); geo.scale(1, 1, -1);
-    this.arrow = new THREE.Mesh(geo, mat); this.arrow.renderOrder = 10; this.arrow.frustumCulled = false;
+    const geo = new THREE.ShapeGeometry(sh); geo.rotateX(-Math.PI / 2); geo.scale(1.3, 1, -1.3);
+    this.arrow = new THREE.Mesh(geo, mat); this.arrow.renderOrder = 999; this.arrow.frustumCulled = false;
     // destination beacon: a soft column of light with a bobbing marker
     const bm = new THREE.MeshBasicMaterial({ color: 0x2bd3c0, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, fog: false });
     this.beacon = new THREE.Group();
@@ -34,8 +34,8 @@ export class Guide {
     // the floor arrow hides once you are there (the action prompt takes over)
     this.arrow.visible = d > 2.2;
     const a = Math.atan2(step.pos.x - p.x, step.pos.z - p.z);
-    const lead = 1.1 + Math.sin(this.t * 4) * 0.12;
-    this.arrow.position.set(p.x + Math.sin(a) * lead, p.y + 0.06, p.z + Math.cos(a) * lead);
+    const lead = 1.7 + Math.sin(this.t * 4) * 0.15;
+    this.arrow.position.set(p.x + Math.sin(a) * lead, p.y + 0.1, p.z + Math.cos(a) * lead);
     this.arrow.rotation.y = a;
   }
 }
