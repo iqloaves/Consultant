@@ -9,7 +9,7 @@ import { loadingScreen, mainMenu, pathwayScreen, createCharacter } from './ui/sc
 import { HUD } from './ui/hud.js';
 import { openTablet } from './ui/tablet.js';
 import { runQuiz } from './ui/quiz.js';
-import { getBank, selectItems, MODULES, DIFF } from './data/questions/bank.js';
+import { getBank, selectItems, MODULES, DIFF, setScope, inScope, PATHWAY_SCOPE } from './data/questions/bank.js';
 import { CaseManager, condById } from './sim/cases.js';
 import { Encounters } from './sim/encounter.js';
 import { PROCEDURES } from './data/procedures.js';
@@ -69,6 +69,7 @@ class Game {
 
   startGame(fresh) {
     const S = store.state;
+    setScope(S.career);
     audio.init(); audio.setVolume(S.settings.volume);
     this.player.sensitivity = S.settings.sensitivity;
     if (S.settings.quality && S.settings.quality !== this.world.engine.qualityName) this.world.engine.setQuality(S.settings.quality);
@@ -304,7 +305,7 @@ class Game {
   mdtTalk(r) {
     const n = this.world.npcs.find((x) => x.name === r.name); if (n && !n.static) n.wait = 8;
     const { items } = getBank(); const rr = mulberry(Date.now() % 1e7);
-    const pool = items.filter((q) => q.type !== 'case' && (r.re ? r.re.test(`${q.sub || ''} ${q.stem}`) : r.cats.includes(q.cat)));
+    const pool = items.filter((q) => inScope(q) && q.type !== 'case' && (r.re ? r.re.test(`${q.sub || ''} ${q.stem}`) : r.cats.includes(q.cat)));
     const m = modal({ title: r.name, icon: r.icon, cls: 'narrow' });
     m.body.append(
       h('p.small.mute', r.role),
@@ -344,8 +345,8 @@ class Game {
   }
   caseRoulette() {
     const { items } = getBank(); const r = mulberry(Date.now() % 1e7);
-    const vign = shuffle(r, items.filter((q) => q.sub === 'Most likely diagnosis')).slice(0, 6);
-    const cs = shuffle(r, items.filter((q) => q.type === 'case')).slice(0, 1);
+    const vign = shuffle(r, items.filter((q) => inScope(q) && q.sub === 'Most likely diagnosis')).slice(0, 6);
+    const cs = shuffle(r, items.filter((q) => inScope(q) && q.type === 'case')).slice(0, 1);
     this.runModule(null, { items: shuffle(r, [...vign, ...cs]), title: '🎲 Case Roulette — what is most likely?' });
   }
   reviewMissed() {
@@ -360,12 +361,13 @@ class Game {
     const S = store.state; const prog = rankProgress(S); if (!prog.ready) return toast('Promotion requirements not yet met.', 'warn');
     const ex = prog.next.req.exam;
     const res = await runQuiz({
-      title: `Promotion exam — ${prog.next.title}`, icon: '🎖️', adaptive: { n: ex.n, seed: `promo${S.rank}:${S.day}:${S.minutes}`, seen: store.seenSet, start: 2 + S.rank * 0.15 }, exam: true, secondsPerItem: 75, passMark: ex.pass, numeric: !S.settings.quickNumeric,
+      title: `Promotion exam — ${prog.next.title}`, icon: '🎖️', adaptive: { n: ex.n, seed: `promo${S.rank}:${S.day}:${S.minutes}`, seen: store.seenSet, start: 2 + S.rank * 0.15 }, exam: true, secondsPerItem: 75, passMark: ex.pass, passTheta: ex.theta, numeric: !S.settings.quickNumeric,
       onAnswer: (q, ok, partial) => { store.advance(1); return store.recordAnswer(q, ok, partial); },
-      intro: h('div', h('h3', `Promotion examination: ${prog.next.title}`), h('p.mute', `${ex.n} adaptive questions across every domain and difficulty tier. Pass mark ${Math.round(ex.pass * 100)}%. Timed. Rationales are shown at the end.`)),
+      intro: h('div', h('h3', `Promotion examination: ${prog.next.title}`), h('p.mute', `${ex.n} adaptive questions across every domain of your pathway. Difficulty rises as you succeed. To pass you need a score of at least ${Math.round(ex.pass * 100)}% AND a final ability of at least ${ex.theta.toFixed(2)} on the 1–4 scale (4 = Expert). Timed. If you fail, you remain at your current rank and must wait before retaking.`)),
     });
     if (res.aborted) return toast('Exam abandoned.', 'warn');
-    S.stats.exams.push({ day: S.day, rank: S.rank + 1, score: res.score, passed: res.passed });
+    S.stats.exams.push({ day: S.day, rank: S.rank + 1, score: res.score, theta: res.theta, passed: res.passed, answered: S.stats.answered });
+    if (!res.passed) { const cur = NURSE_RANKS[S.rank]; toast(`Not passed (score ${Math.round(res.score * 100)}%, ability ${(res.theta ?? 0).toFixed(2)}). You remain ${cur.short}. Retake after the cooldown — check the Career tab.`, 'warn', 8000); }
     if (res.passed) {
       S.rank++; audio.levelUp(); store.addXP(500 + S.rank * 100);
       const R = NURSE_RANKS[S.rank]; const country = S.profile.country === 'Other' ? 'USA' : S.profile.country;

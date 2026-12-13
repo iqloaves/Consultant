@@ -21,13 +21,18 @@ URL options:
 ## What's inside
 
 ### Career pathways
-- **Nurse Plus** (open): twelve unified ranks merged from Nigerian, US, Canadian and UK/Australian structures. They run from BNSc Graduate · Intern Nurse through RN/NO II and Charge Nurse to Advanced Practice Nurse, Director of Nursing and **Nurse Consultant**. Each rank shows its real-world equivalent for your chosen country, its scope and the typical real timeline.
+- **Nurse Plus** (open): everything a medical doctor studies plus all of nursing — basic medical sciences, pathology and microbiology, diagnosis, first-line therapeutics, surgery and specialties and coding, at every tier up to Expert. Promotion requires mastery of all 31 domains, and promotion exams weight the medical-doctor domains more heavily.
+- **Nurse Lite** (open): covers everything any licensure, board or promotion exam tests across 25 domains, without the deepest medical-school material (Expert-tier basic science, pathology, specialties, therapeutics and coding). Same ladder, same standard of proof.
+- Both climb twelve unified ranks merged from Nigerian, US, Canadian and UK/Australian structures, from BNSc Graduate · Intern Nurse through RN/NO II and Charge Nurse to Advanced Practice Nurse, Director of Nursing and **Nurse Consultant**. Each rank shows its real-world equivalent for your chosen country, its scope and the typical real timeline.
 - **Doctors**: prepared (House Officer → Consultant) but locked. Midwifery, Pharmacy, Physiotherapy, Medical Laboratory Science, Radiography and Public Health are marked "unlocks soon".
-- **Promotion takes effort.** Each rank requires:
+- **Promotion is earned, never given.** Until every requirement is met and the exam is passed, you stay at your current rank. Each rank requires:
   - days worked and completed shifts
   - safe discharges and procedures performed
-  - questions answered, a minimum rolling accuracy, and quotas of Advanced and Expert questions answered correctly
-  - a pass on a **timed computer-adaptive promotion exam**
+  - questions answered, a minimum accuracy over a full window of recent answers (100–200), and rising quotas of Advanced and Expert questions answered correctly
+  - **domain mastery**: a minimum number of questions and a minimum accuracy in each domain of your pathway (half the domains for the first promotion, all of them from Chief Nursing Officer upward)
+  - a **safety record**: medication errors caught on shift, with a minimum catch rate
+  - a pass on a **timed computer-adaptive promotion exam**: a minimum score AND a final ability estimate that rises with rank (about 2.5 of 4 for the first promotion, close to Expert for Nurse Consultant)
+  - after a failed exam, a **retake cooldown** (2 in-game days and 120 more questions; 4 days and 200 questions after three fails in a row)
 
 ### The 3D world (three.js, procedural, no external assets)
 - **Lakeview City**: streets with traffic lights, moving traffic, pedestrians, a park, shops, the City Medical Library and a pharmacy. It has a day/night cycle with a physically based sky, bloom, SMAA, ambient occlusion on high/ultra, and a light pool for street lamps.

@@ -37,14 +37,16 @@ export function openTablet(game, tab = 'career') {
 function career(g, body, m) {
   const S = g.store.state; const R = NURSE_RANKS[S.rank]; const prog = rankProgress(S); const lvl = levelOf(S.xp);
   const country = S.profile.country === 'Other' ? 'USA' : S.profile.country;
-  body.append(h('div.row', h('div.grow', h('div.small.mute', 'CURRENT RANK'), h('h2', R.title), h('div.small', { style: { color: 'var(--accent)' } }, `${R.band} · Knowledge level ${lvl.level} · ${S.xp.toLocaleString()} XP`))),
+  body.append(h('div.row', h('div.grow', h('div.small.mute', 'CURRENT RANK'), h('h2', R.title), h('div.small', { style: { color: 'var(--accent)' } }, `${(CAREERS.find((c) => c.id === S.career) || CAREERS[0]).name} · ${R.band} · Knowledge level ${lvl.level} · ${S.xp.toLocaleString()} XP`))),
     h('div.card', { style: { margin: '14px 0' } }, h('div.kv', h('dt', 'Real-world equivalent'), h('dd', `${R.equiv[country] || R.equiv.USA} (${country})`), h('dt', 'Scope'), h('dd', R.scope), h('dt', 'Real timeline'), h('dd', R.real))));
   if (prog.next) {
     body.append(h('h3', `Next: ${prog.next.title}`), h('p.small.mute', prog.next.real));
     for (const it of prog.items) body.append(h('div.req', h('span', it.label), h('div.bar', h('i', { style: { width: `${(it.frac || 0) * 100}%` } })), h(`span.${it.ok ? 'ok' : 'no'}`, `${it.have} / ${it.need}`)));
+    if (prog.weak?.length) body.append(h('div.explain', h('b', 'Domains still to master: '), prog.weak.map((c) => { const v = S.stats.byCat[c]; return `${c} (${v ? `${v[0]} answered, ${Math.round((v[1] / v[0]) * 100)}%` : 'not started'})`; }).join(' · ')));
+    body.append(h('p.small.mute', 'Promotion is earned, never given: until every requirement is met and the exam is passed, you remain at your current rank.'));
     body.append(h('div.row', { style: { marginTop: '14px' } }, h('button.btn.primary', { disabled: !prog.ready, onclick: () => { m.close(); g.promotionExam(); } }, prog.ready ? 'Take promotion exam' : 'Promotion exam locked'), h('span.small.mute', 'Exams are sat at the Exam Terminals (Skills Lab) or from here once unlocked. Timed, adaptive, all domains.')));
   } else body.append(h('div.explain', h('b', 'You have reached the summit: Nurse Consultant. '), 'Keep practising to maintain expert accuracy — the Doctors pathway opens soon.'));
-  body.append(h('h3', { style: { marginTop: '24px' } }, 'Unified Nurse Plus ladder'),
+  body.append(h('h3', { style: { marginTop: '24px' } }, 'Unified nursing ladder'),
     h('div.col', NURSE_RANKS.map((r, i) => h('div.card', { style: { padding: '10px 14px', opacity: i > S.rank + 1 ? 0.6 : 1, borderColor: i === S.rank ? 'var(--accent)' : '' } }, h('div.row', h('b', `${i}. ${r.title}`), h('span.grow'), h('span.tag', i < S.rank ? '✓ achieved' : i === S.rank ? 'current' : r.band)), h('div.small.mute', Object.entries(r.equiv).map(([k, v]) => `${k}: ${v}`).join(' · '))))),
     h('h3', { style: { marginTop: '24px' } }, 'Other pathways'), h('div.mods', CAREERS.filter((c) => !c.open).map((c) => h('div.mod', { style: { opacity: 0.6, cursor: 'default' } }, h('h4', `${c.icon} ${c.name} 🔒`), h('p', c.desc), c.id === 'doctor' ? h('p', DOCTOR_RANKS.join(' → ')) : null))));
 }
