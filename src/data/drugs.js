@@ -7,6 +7,9 @@
 // Content is educational and reflects widely published nursing/medical
 // references; always follow local protocols and current product information.
 
+import { DRUGS2 } from './drugs2.js';
+import { DRUG_EXTRA } from './drugExtra.js';
+
 export const DRUGS = [
   // ---------------- CARDIOVASCULAR ----------------
   { n: 'Digoxin', c: 'Cardiac glycoside', s: 'cardio', ind: 'Heart failure with reduced ejection fraction; ventricular rate control in atrial fibrillation', ae: 'Toxicity: anorexia, nausea, vomiting, visual disturbances (yellow-green halos) and bradydysrhythmias', pre: 'Count the apical pulse for one full minute; withhold and report if below 60/min in an adult', mon: 'Serum digoxin level and serum potassium', ant: 'Digoxin immune fab', teach: 'Report loss of appetite, nausea or visual halos; never double a missed dose', ci: 'Hypokalaemia increases the risk of toxicity', int: [['Furosemide', 'hypokalaemia that precipitates digoxin toxicity'], ['Amiodarone', 'raised digoxin levels and toxicity']], dose: '0.125–0.25 mg once daily', route: 'PO/IV', ha: true },
@@ -179,6 +182,10 @@ export const DRUGS = [
   { n: 'Propofol', c: 'IV general anaesthetic / sedative', s: 'neuro', ind: 'Induction of anaesthesia and ICU sedation', ae: 'Hypotension, respiratory depression and propofol infusion syndrome', pre: 'Strict asepsis — lipid emulsion supports bacterial growth; change tubing per protocol', mon: 'BP, RR/ventilation, triglycerides, sedation score', teach: 'Daily sedation holds as per protocol', ci: 'Hypersensitivity', int: [['Midazolam', 'additive hypotension']], dose: '1–2.5 mg/kg induction; 0.3–4 mg/kg/h infusion', route: 'IV', ha: true },
   { n: 'Activated charcoal', c: 'Adsorbent', s: 'gi', ind: 'Selected oral poisonings presenting early (ideally within 1 hour)', ae: 'Aspiration and vomiting', pre: 'Ensure a protected airway and alert patient', mon: 'Airway, vomiting', teach: 'Stools will be black', ci: 'Unprotected airway, corrosives, hydrocarbons, iron, lithium, alcohols', int: [], dose: '50 g PO (1 g/kg children)', route: 'PO/NG' },
 ];
+
+// merge part 2 and the side-effect / stop / continue extras
+DRUGS.push(...DRUGS2.filter((d) => !DRUGS.some((o) => o.n === d.n)));
+for (const d of DRUGS) { const x = DRUG_EXTRA[d.n]; if (x) { d.se = x[0]; d.stop = x[1]; d.cont = x[2]; } }
 
 export const ANTIDOTES = [
   ['Opioids (morphine, fentanyl)', 'Naloxone'], ['Benzodiazepines', 'Flumazenil'], ['Heparin', 'Protamine sulfate'], ['Warfarin', 'Vitamin K (phytomenadione) ± prothrombin complex concentrate'],

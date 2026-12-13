@@ -23,9 +23,19 @@ export function shuffle(r, a) {
   for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
   return arr;
 }
-export const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9.]+/g, ' ').trim();
+const NORM_C = new Map();
+export const norm = (s) => {
+  let v = NORM_C.get(s);
+  if (v === undefined) { v = String(s).toLowerCase().replace(/[^a-z0-9.]+/g, ' ').trim(); if (NORM_C.size < 200000) NORM_C.set(s, v); }
+  return v;
+};
 const STOP = new Set(['which', 'their', 'there', 'about', 'after', 'before', 'with', 'within', 'patient', 'should', 'would', 'every', 'hours', 'minutes', 'other', 'until', 'from', 'into', 'than', 'that', 'this', 'when', 'where', 'while', 'these', 'those', 'being', 'using', 'under', 'above', 'below']);
-export function words(s) { return new Set(norm(s).split(' ').filter((w) => w.length >= 5 && !STOP.has(w))); }
+const WORDS_C = new Map();
+export function words(s) {
+  let v = WORDS_C.get(s);
+  if (!v) { v = new Set(norm(s).split(' ').filter((w) => w.length >= 5 && !STOP.has(w))); if (WORDS_C.size < 200000) WORDS_C.set(s, v); }
+  return v;
+}
 export function similar(a, b, th = 0.34) {
   const A = words(a), B = words(b);
   if (!A.size || !B.size) return norm(a) === norm(b);
