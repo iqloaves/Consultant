@@ -38,6 +38,7 @@ export class World {
     progress(0.85, 'Staffing the wards…');
     await tick();
     this.spawnStaff();
+    this.spawnMDT();
     progress(0.95, 'Compiling shaders…');
     await tick();
     this.engine.renderer.compile(this.scene, this.engine.camera);
@@ -108,6 +109,60 @@ export class World {
       c.root.position.copy(pts[0]); c.setPose('walk');
       this.scene.add(c.root);
       this.npcs.push({ ch: c, pts, i: 1, wait: 0, name: r.name });
+    }
+  }
+
+  // Multidisciplinary team on scene: therapists, pharmacists, doctors,
+  // scientists, support staff and visitors. Each can be spoken to (id 'mdt')
+  // for a short discipline-specific drill. Men and women in every role.
+  spawnMDT() {
+    const H = this.hospital;
+    const bed = (id) => H.beds.find((b) => b.id === id);
+    const foot = (id, dx = 0) => { const b = bed(id); const p = b.pos.clone().addScaledVector(b.fwd, 1.5); p.x += dx; return { at: p, ry: b.ry + Math.PI, y: b.y }; };
+    const CASUAL = (c, o = {}) => ({ outfit: 'casual', outfitColor: c, ...o });
+    const roster = [
+      { ...foot('W2'), role: 'Physiotherapist', name: 'Physiotherapist Kemi', icon: '🦵', opts: CASUAL(0x00897b, { female: true, hairStyle: 'braids', skin: SKIN_TONES[5], pants: 0x263238 }), pose: 'talk', re: /position|mobil|falls?\b|ambulat|transfer|range of motion|chest physio|exercise/i, about: 'Restores movement and breathing function — mobilisation, chest physiotherapy, falls prevention and walking aids.', line: 'I’m getting Mrs. Adeyemi up with a frame after her hip replacement. Positioning and early mobilisation prevent pneumonia, clots and pressure injury.' },
+      { ...foot('W4'), role: 'Dietitian', name: 'Dietitian Arjun', icon: '🥗', opts: CASUAL(0x5c6bc0, { hairStyle: 'short', skin: SKIN_TONES[2], glasses: true }), pose: 'talk', re: /nutrition|feed|diet|refeeding|vitamin|malnutrition|parenteral|enteral|weight loss|BMI/i, about: 'Assesses nutritional status and plans oral, enteral and parenteral nutrition.', line: 'This patient has lost 8% of his weight. We’ll start supplements — and watch phosphate closely for refeeding syndrome.' },
+      { ...foot('W5'), role: 'Diabetes Specialist Nurse', name: 'Diabetes Specialist Nurse Hope', icon: '🩸', opts: { outfit: 'scrubs', outfitColor: 0x1565c0, female: true, hairStyle: 'afro', skin: SKIN_TONES[6] }, pose: 'talk', re: /diabet|insulin|glucose|HbA1c|hypoglyc|ketoacid|ketone/i, about: 'Supports insulin management, hypoglycaemia prevention, sick-day rules and education.', line: 'Never stop basal insulin in type 1 diabetes — not even when nil by mouth.' },
+      { ...foot('W7'), role: 'Speech & Language Therapist', name: 'Speech & Language Therapist Leah', icon: '🗣️', opts: CASUAL(0xad1457, { female: true, hairStyle: 'long', skin: SKIN_TONES[0] }), pose: 'talk', re: /swallow|aphasia|dysphagia|aspiration|communication|dysarthria/i, about: 'Assesses swallowing and communication after stroke, head injury and neurological disease.', line: 'He failed his swallow screen — keep him nil by mouth until I’ve assessed him, and sit him upright for mouth care.' },
+      { ...foot('W9'), role: 'Junior Doctor', name: 'Dr. Sipho (Foundation Doctor)', icon: '🩺', opts: { outfit: 'coat', female: false, hairStyle: 'buzz', skin: SKIN_TONES[6], stethoscope: true }, pose: 'talk', cats: ['Clinical Reasoning & Diagnosis', 'Laboratory & ABG Interpretation'], about: 'Clerks admissions, reviews unwell patients and prescribes — and relies on good nursing escalation.', line: 'Thanks for the SBAR. Talk me through those bloods — what do you think is going on?' },
+      { at: new THREE.Vector3(4.55, G, -52.6), ry: Math.PI / 2, y: G, role: 'Ward Pharmacist', name: 'Pharmacist Kofi', icon: '💊', opts: { outfit: 'coat', female: false, hairStyle: 'short', skin: SKIN_TONES[4], glasses: true }, pose: 'reach', cats: ['Medication & Clinical Error Correction', 'Pharmacology'], about: 'Reviews prescriptions for errors, interactions, renal dosing and monitoring; advises on formulations.', line: 'I’ve flagged two prescriptions today — a trailing zero and a daily methotrexate. Can you spot errors like these?' },
+      { at: new THREE.Vector3(2.2, G, -36.7), ry: Math.PI, y: G, role: 'Social Worker', name: 'Social Worker Esther', icon: '🤝', opts: CASUAL(0x6d4c41, { female: true, hairStyle: 'wrap', skin: SKIN_TONES[3], longSleeve: true }), pose: 'talk', cats: ['Ethics, Law & Professional Practice', 'Community & Public Health'], about: 'Plans safe discharge, safeguarding, carers’ support and access to community services.', line: 'I need your nursing assessment for the safeguarding referral and the discharge plan.' },
+      { ...foot('ICU1'), role: 'ICU Consultant Anaesthetist', name: 'Dr. Mei (Consultant Anaesthetist)', icon: '😷', opts: { outfit: 'scrubs', outfitColor: 0x2e7d32, female: true, hairStyle: 'bun', skin: SKIN_TONES[1], cap: true }, pose: 'procedure', re: /ABG|arrest|ventilat|airway|sepsis|shock|resus|lactate|PaCO2|intubat/i, about: 'Leads airway, ventilation and critical-care resuscitation.', line: 'Look at this gas with me — is it respiratory or metabolic, and is it compensated?' },
+      { ...foot('ICU3'), role: 'Critical Care Physiotherapist', name: 'Physiotherapist Felix', icon: '🫁', opts: CASUAL(0x00897b, { hairStyle: 'short', skin: SKIN_TONES[0], pants: 0x263238 }), pose: 'procedure', re: /secretion|airway clearance|prone|position|chest|suction|cough/i, about: 'Clears secretions, optimises ventilation and starts early rehabilitation in ICU.', line: 'I’ll check his position and suction before starting chest physio. Positioning is half the battle.' },
+      { ...foot('ER1', 0.5), role: 'Radiographer', name: 'Radiographer Rosa', icon: '🩻', opts: { outfit: 'scrubs', outfitColor: 0x283593, female: true, hairStyle: 'long', skin: SKIN_TONES[2] }, pose: 'talk', re: /MRI|X-ray|CT\b|imaging|contrast|scan|radiograph|ultrasound/i, about: 'Performs X-ray, CT and MRI safely — screening for pregnancy, implants and contrast reactions.', line: 'Before the MRI: does she have a pacemaker or any metal fragments? I need the safety checklist.' },
+      { ...foot('ER3', 0.5), role: 'Paramedic', name: 'Paramedic Jide', icon: '🚑', opts: CASUAL(0x1b5e20, { hairStyle: 'buzz', skin: SKIN_TONES[5], pants: 0x1b5e20, longSleeve: true }), pose: 'talk', cats: ['Emergencies & Resuscitation'], about: 'Delivers pre-hospital emergency care and hands over to the emergency department.', line: 'Handover: 54-year-old, collapsed, ROSC after two shocks. Ready for the details?' },
+      { at: new THREE.Vector3(29.8, G, -27.3), ry: Math.PI - 0.6, y: G, role: 'Mental Health Liaison Nurse', name: 'Mental Health Liaison Nurse Omar', icon: '🧠', opts: { outfit: 'casual', outfitColor: 0x455a64, female: false, hairStyle: 'short', skin: SKIN_TONES[4], longSleeve: true }, pose: 'idle', cats: ['Mental Health'], about: 'Assesses self-harm, suicide risk, capacity and acute mental illness in the emergency department.', line: 'Ask directly about suicidal thoughts — it does not put the idea in someone’s head.' },
+      { at: new THREE.Vector3(-26.9, G, -22), ry: Math.PI / 2, y: G, role: 'Occupational Therapist', name: 'Occupational Therapist Siobhan', icon: '🧩', opts: CASUAL(0x8e24aa, { female: true, hairStyle: 'bun', skin: SKIN_TONES[0] }), pose: 'sit', re: /self-care|bathing|dressing|discharge|independen|daily living|cognit|memory/i, about: 'Restores independence in daily activities and adapts homes for safe discharge.', line: 'Coffee break — then a kitchen assessment before Mr. Brown goes home.' },
+      { at: new THREE.Vector3(-25.1, G, -22), ry: -Math.PI / 2, y: G, role: 'Clinical Coder', name: 'Clinical Coder Ben', icon: '🏷️', opts: CASUAL(0x37474f, { hairStyle: 'short', skin: SKIN_TONES[2], glasses: true, longSleeve: true }), pose: 'sit', cats: ['Clinical Coding & Terminology', 'Nursing Diagnosis & Care Planning'], about: 'Translates documentation into ICD-11 codes; clinical terminologies like SNOMED CT feed the record.', line: 'If it’s not documented, I can’t code it — pressure ulcers and falls included.' },
+      { ...foot('LD1'), role: 'Obstetrician', name: 'Dr. Hassan (Obstetrician)', icon: '🤰', opts: { outfit: 'coat', female: false, hairStyle: 'short', skin: SKIN_TONES[5], stethoscope: true }, pose: 'talk', cats: ['Maternal & Newborn'], about: 'Manages high-risk pregnancy, labour complications and operative birth.', line: 'Her BP is 162/110 with proteinuria — magnesium sulfate is ready. What are you monitoring?' },
+      { ...foot('LD2'), role: 'Obstetric Anaesthetist', name: 'Dr. Chen (Obstetric Anaesthetist)', icon: '💉', opts: { outfit: 'scrubs', outfitColor: 0x2e7d32, female: false, hairStyle: 'short', skin: SKIN_TONES[1], cap: true }, pose: 'procedure', re: /epidural|labour|anaesth|caesarean|spinal|Entonox/i, about: 'Provides labour analgesia and anaesthesia for operative birth.', line: 'When was her last dose of LMWH? I need that before siting an epidural.' },
+      { at: new THREE.Vector3(21.3, F2, -58.7), ry: Math.PI, y: F2, role: 'Paediatrician', name: 'Dr. Zainab (Paediatrician)', icon: '🧸', opts: { outfit: 'coat', female: true, hairStyle: 'wrap', skin: SKIN_TONES[4], stethoscope: true }, pose: 'talk', cats: ['Paediatrics'], about: 'Cares for sick children, from neonates to adolescents.', line: 'Weight-based dosing, every time. What’s this toddler’s maintenance fluid rate?' },
+    ];
+    const walkers = [
+      { pts: [[-28, -42], [-12, -42], [-12, -56], [-28, -56]], role: 'Phlebotomist', name: 'Phlebotomist Wei', icon: '🧪', opts: { outfit: 'scrubs', outfitColor: 0x78909c, female: false, hairStyle: 'short', skin: SKIN_TONES[1] }, cats: ['Laboratory & ABG Interpretation'], about: 'Takes blood samples safely and labels them at the bedside.', line: 'Label at the bedside, never in batches. What do these results mean for the patient?' },
+      { pts: [[-26, -40.5], [-11, -40.5]], role: 'Healthcare Assistant', name: 'Healthcare Assistant Bisi', icon: '🧺', opts: { outfit: 'scrubs', outfitColor: 0x8e24aa, female: true, hairStyle: 'braids', skin: SKIN_TONES[6] }, cats: ['Fundamentals & Safety', 'Leadership, Delegation & Prioritisation'], about: 'Provides personal care and routine observations under the delegation of registered nurses.', line: 'Bed 3’s NEWS just went up to 5 — I told you straight away. What should we do?' },
+      { pts: [[-30, -32.5], [30, -32.5]], role: 'Porter', name: 'Porter Segun', icon: '🛏️', opts: CASUAL(0x1e3a5f, { hairStyle: 'bald', skin: SKIN_TONES[5], longSleeve: true }), re: /handling|transfer|hoist|slide sheet|falls?\b|spinal/i, about: 'Moves patients, equipment and samples safely around the hospital.', line: 'Slide sheet and four people for this transfer — no dragging under the arms.' },
+      { pts: [[-27, -58], [-27, -40], [-20, -40], [-20, -58]], role: 'Housekeeper', name: 'Housekeeper Tara', icon: '🧽', opts: CASUAL(0x00695c, { female: true, hairStyle: 'bun', skin: SKIN_TONES[3] }), cats: ['Infection Prevention'], about: 'Keeps clinical areas clean — the frontline of infection prevention.', line: 'Chlorine clean for side room 2 — it’s C. difficile. Soap and water for hands, not gel.' },
+      { pts: [[28, -34], [-6, -34]], role: 'Surgeon', name: 'Mr. Liam (Consultant Surgeon)', icon: '🔪', opts: { outfit: 'scrubs', outfitColor: 0x1b5e20, female: false, hairStyle: 'short', skin: SKIN_TONES[0], cap: true }, cats: ['Surgery & Medical Specialties', 'Contraindications'], about: 'Operates and leads peri-operative care with the surgical team.', line: 'Fasting status, consent, site marking and anticoagulants — have they all been checked?' },
+      { pts: [[-8, -19.5], [8, -19.5]], role: 'Chaplain', name: 'Chaplain Ruth', icon: '🕊️', opts: CASUAL(0x4a148c, { female: true, hairStyle: 'long', skin: SKIN_TONES[4], longSleeve: true }), re: /spiritual|grie|dying|end of life|end-of-life|palliative|bereave|death/i, about: 'Offers spiritual and pastoral care to patients, families and staff of all faiths and none.', line: 'Sometimes the most important intervention is to sit and listen.' },
+      { pts: [[8, -46], [19, -46]], role: 'Biomedical Scientist', name: 'Biomedical Scientist Daniel', icon: '🔬', opts: { outfit: 'coat', female: false, hairStyle: 'buzz', skin: SKIN_TONES[3], glasses: true }, re: /culture|organism|bacteria|virus|gram|CSF|sputum|swab|urine|microbio/i, about: 'Analyses blood, tissue and microbiology samples in the laboratory.', line: 'Blood cultures before antibiotics — but never delay antibiotics in sepsis to get them.' },
+    ];
+    this.mdt = [];
+    const add = (r, c, it) => { this.mdt.push(r); this.npcs.push(it); this.reg.interact({ pos: c.root.position, r: 1.3, floorY: r.y ?? G, label: `Talk to ${r.name} — ${r.role}`, id: 'mdt', mdt: r }); };
+    for (const r of roster) {
+      const c = new Character({ ...r.opts, badge: true });
+      c.root.position.copy(r.at); c.root.rotation.y = r.ry; c.setPose(r.pose);
+      this.scene.add(c.root);
+      add(r, c, { ch: c, static: true, name: r.name });
+    }
+    for (const r of walkers) {
+      const c = new Character({ ...r.opts, badge: true });
+      const y = r.y ?? G; r.y = y;
+      const pts = r.pts.map(([x, z]) => new THREE.Vector3(x, y, z));
+      c.root.position.copy(pts[0]); c.setPose('walk');
+      this.scene.add(c.root);
+      add(r, c, { ch: c, pts, i: 1, wait: 0, name: r.name });
     }
   }
 

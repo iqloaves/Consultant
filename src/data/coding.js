@@ -172,3 +172,63 @@ export const SNOMED_IDS = [
   ['84757009', 'Epilepsy'], ['49049000', 'Parkinson disease'], ['26929004', 'Alzheimer disease'], ['58214004', 'Schizophrenia'], ['13746004', 'Bipolar disorder'],
   ['709044004', 'Chronic kidney disease'], ['69896004', 'Rheumatoid arthritis'], ['396275006', 'Osteoarthritis'], ['414916001', 'Obesity'], ['271737000', 'Anaemia'], ['40930008', 'Hypothyroidism'],
 ];
+
+// Further nursing diagnoses (same row format as NDX)
+NDX.push(
+  ['Risk for electrolyte imbalance', 'R', 1, 'Patient on high-dose loop diuretics with vomiting', 'diuretic therapy and fluid loss', null, 'Heart failure', 'Monitor electrolytes and fluid balance; report abnormal results', 'Electrolytes remain within normal range', 2],
+  ['Risk for shock', 'R', 10, 'Patient with a GI bleed, HR 108 and borderline BP', 'hypovolaemia from bleeding', null, 'Upper GI bleed', 'Frequent observations, two large-bore cannulas and escalate early', 'Patient maintains adequate perfusion', 3],
+  ['Risk for venous thromboembolism', 'R', 3, 'Immobile post-operative patient after hip surgery', 'immobility and surgery', null, 'Hip fracture', 'VTE assessment, prophylaxis as prescribed, early mobilisation', 'Patient remains free from DVT/PE', 2],
+  ['Ineffective thermoregulation', 'P', 10, 'Preterm baby whose temperature fluctuates between 35.8 and 37.9 °C', 'immaturity', 'temperature fluctuations', 'Prematurity', 'Use incubator/skin-to-skin, monitor temperature frequently', 'Temperature remains stable', 3],
+  ['Impaired urinary elimination', 'P', 2, 'Older woman with urinary frequency, urgency and nocturia', 'urinary tract infection', 'frequency, urgency and nocturia', 'UTI', 'Monitor intake/output, encourage fluids, send a urine sample', 'Normal voiding pattern returns', 1],
+  ['Functional urinary incontinence', 'P', 2, 'Patient with arthritis cannot reach the toilet in time', 'impaired mobility', 'incontinence before reaching the toilet', 'Osteoarthritis', 'Prompted toileting, commode near bed, clothing easy to remove', 'Patient stays continent during the day', 2],
+  ['Risk for injury', 'R', 10, 'Patient with seizures admitted for video EEG', 'seizure activity', null, 'Epilepsy', 'Seizure precautions: padded rails, suction, low bed', 'Patient remains free from injury', 2],
+  ['Impaired memory', 'P', 4, 'Patient with early dementia repeatedly forgets recent conversations', 'neurological impairment', 'inability to recall recent events', 'Dementia', 'Use memory aids, routine and orientation cues', 'Patient uses memory aids to maintain function', 3],
+  ['Chronic confusion', 'P', 4, 'Patient with long-standing dementia is disorientated daily', 'progressive neurodegeneration', 'long-standing cognitive impairment', 'Alzheimer disease', 'Person-centred care, consistent staff and a calm environment', 'Patient remains safe and settled', 3],
+  ['Disturbed personal identity', 'P', 5, 'Patient with acute psychosis is unsure who she is', 'psychiatric disorder', 'confusion about sense of self', 'Schizophrenia', 'Reality orientation and a consistent therapeutic relationship', 'Patient expresses a clear sense of identity', 4],
+  ['Risk for other-directed violence', 'R', 10, 'Agitated patient with a history of assault clenching fists and shouting', 'history of violence and agitation', null, 'Psychosis', 'De-escalation, safe environment and appropriate observation level', 'Patient remains free from violent acts', 3],
+  ['Risk for self-mutilation', 'R', 10, 'Adolescent with fresh superficial cuts and emotional distress', 'emotional dysregulation', null, 'Self-harm', 'Compassionate risk assessment and safety planning', 'Patient uses alternative coping strategies', 3],
+  ['Ineffective denial', 'P', 8, 'Patient with a new MI insists on going back to work tomorrow and refuses to discuss risks', 'fear of consequences', 'minimising symptoms and refusing information', 'Myocardial infarction', 'Gently explore understanding and provide information at their pace', 'Patient acknowledges the illness and engages in rehabilitation', 4],
+  ['Moral distress', 'P', 9, 'A son is unable to act on the treatment decision he believes is right for his dying father', 'conflict among decision-makers', 'expressed anguish about the decision', 'End-of-life decision', 'Facilitate ethical discussion and family meetings', 'Distress is reduced and the decision is understood', 4],
+  ['Readiness for enhanced self-care', 'H', 3, 'Stroke patient asks to practise dressing independently before discharge', 'expressed desire to improve independence', null, 'Stroke', 'Support with occupational therapy and adaptive equipment', 'Patient dresses independently', 2],
+  ['Readiness for enhanced nutrition', 'H', 1, 'Patient with prediabetes asks for advice on a balanced diet', 'expressed desire to improve nutrition', null, 'Prediabetes', 'Dietary education and goal setting with dietitian input', 'Patient follows a balanced eating plan', 2],
+  ['Risk for dry eye', 'R', 10, 'Sedated ventilated patient with incomplete eyelid closure', 'mechanical ventilation and sedation', null, 'Critical illness', 'Regular eye care with lubricants and lid closure', 'Corneas remain intact', 3],
+  ['Impaired oral mucous membrane integrity', 'P', 10, 'Patient on chemotherapy with painful mouth ulcers', 'chemotherapy', 'oral ulcers and pain', 'Cancer', 'Mouth care with soft brush and prescribed mouthwash', 'Mucosa heals and patient eats comfortably', 2],
+  ['Risk for surgical site infection', 'R', 10, 'Obese diabetic patient after abdominal surgery', 'obesity, diabetes and surgical wound', null, 'Post-operative', 'Aseptic wound care, glucose control and monitor the wound', 'Wound heals without infection', 2],
+  ['Delayed surgical recovery', 'P', 0, 'Patient 7 days after surgery still needs help to walk and has poor appetite', 'post-operative complications', 'prolonged need for help and fatigue', 'Post-operative', 'Multidisciplinary rehabilitation and nutritional support', 'Patient achieves discharge goals', 3],
+);
+
+ICD11.push(
+  ['3A51', 'Sickle cell disorders or other haemoglobinopathies'], ['5C80', 'Hyperlipoproteinaemia'],
+  ['6A00', 'Disorders of intellectual development'], ['6A02', 'Autism spectrum disorder'], ['6A05', 'Attention deficit hyperactivity disorder'], ['6B20', 'Obsessive-compulsive disorder'], ['6B80', 'Anorexia nervosa'], ['6B81', 'Bulimia nervosa'],
+  ['7A00', 'Chronic insomnia'], ['8A40', 'Multiple sclerosis'], ['8B10', 'Transient ischaemic attack'],
+  ['BB00', 'Pulmonary thromboembolism'], ['BD71', 'Deep vein thrombosis'], ['DC31', 'Acute pancreatitis'],
+  ['EA80', 'Atopic eczema'], ['EA90', 'Psoriasis'], ['GC08', 'Urinary tract infection, site not specified'],
+  ['MD30', 'Chest pain'], ['MG26', 'Fever of other or unknown origin'],
+);
+
+SNOMED_IDS.push(
+  ['49727002', 'Cough'], ['21522001', 'Abdominal pain'], ['404640003', 'Dizziness'], ['84229001', 'Fatigue'], ['271807003', 'Eruption of skin'],
+  ['68566005', 'Urinary tract infectious disease'], ['128053003', 'Deep venous thrombosis'], ['59282003', 'Pulmonary embolism'], ['75694006', 'Pancreatitis'],
+  ['24700007', 'Multiple sclerosis'], ['266257000', 'Transient ischaemic attack'], ['193570009', 'Cataract'], ['23986001', 'Glaucoma'],
+  ['43116000', 'Eczema'], ['9014002', 'Psoriasis'], ['64859006', 'Osteoporosis'], ['235595009', 'Gastro-oesophageal reflux disease'],
+  ['398254007', 'Pre-eclampsia'], ['11687002', 'Gestational diabetes mellitus'], ['47821001', 'Postpartum haemorrhage'],
+  ['55822004', 'Hyperlipidaemia'], ['406506008', 'Attention deficit hyperactivity disorder'], ['191736004', 'Obsessive-compulsive disorder'], ['56882008', 'Anorexia nervosa'], ['78004001', 'Bulimia nervosa'], ['193462001', 'Insomnia'],
+);
+
+SNOMED_TAGS.push(
+  ['Cough', 'finding'], ['Oedema of ankle', 'finding'], ['Pulmonary embolism', 'disorder'], ['Psoriasis', 'disorder'], ['Insertion of urinary catheter', 'procedure'],
+  ['Wound dressing', 'procedure'], ['Escherichia coli', 'organism'], ['Candida albicans', 'organism'], ['Insulin', 'substance'], ['Latex', 'substance'],
+  ['Oxygen saturation', 'observable entity'], ['Respiratory rate', 'observable entity'], ['History of myocardial infarction', 'situation'], ['Swab specimen', 'specimen'],
+  ['Braden scale', 'assessment scale'], ['Right', 'qualifier value'], ['Accidental fall', 'event'], ['Urinary catheter', 'physical object'],
+);
+
+CODING_FACTS.push(
+  ['Who maintains and licenses SNOMED CT?', 'SNOMED International', ['World Health Organization', 'International Council of Nurses', 'The national ministry of each country only'], 'Member countries distribute national editions.', 2],
+  ['What is a SNOMED CT "refset" (reference set)?', 'A selected subset of concepts used for a specific purpose, e.g., a nursing problem list or emergency department list', ['A billing code group', 'A list of ICD chapters', 'A drug formulary'], 'Refsets make large terminologies usable in specific settings.', 4],
+  ['In SNOMED CT, what is an "attribute relationship"?', 'A defining relationship such as "finding site" or "causative agent" that describes a concept’s meaning', ['A parent–child link only', 'A synonym', 'A translation'], 'e.g., Pneumonia — finding site — lung structure.', 4],
+  ['What is the purpose of ICD-11 "Foundation" versus "linearization"?', 'The Foundation is the full collection of entities; a linearization (e.g., MMS) is a subset arranged for statistics with mutually exclusive codes', ['They are two different languages', 'The Foundation is for billing only', 'A linearization is the full set of all diseases'], 'Mortality and Morbidity Statistics (MMS) is the main linearization used for coding.', 4],
+  ['What does ICD-11 MMS stand for?', 'Mortality and Morbidity Statistics', ['Medical Management System', 'Multiple Morbidity Score', 'Minimum Medical Set'], 'The main ICD-11 linearization used for coding.', 3],
+  ['Which ICD-11 tool helps coders find codes by typing terms?', 'The ICD-11 Coding Tool (browser search)', ['SNOMED CT refset', 'The Glasgow coma scale', 'The NEWS2 chart'], 'WHO provides an online browser and coding tool.', 3],
+  ['Why is nursing documentation important for coding?', 'Coders can only code what is documented; complications such as pressure ulcers or falls must be clearly recorded', ['Nursing notes are never used for coding', 'Coding is done only from prescriptions', 'Coders examine patients themselves'], 'Accurate documentation affects funding, quality indicators and research.', 2],
+  ['What is "dual coding" during the transition between classification versions?', 'Coding the same records in both versions to compare and validate data', ['Two nurses coding the same patient', 'Coding the patient twice for billing', 'Coding drugs and diseases separately'], 'Used to test the impact of moving to ICD-11.', 4],
+);

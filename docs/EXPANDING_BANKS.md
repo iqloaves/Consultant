@@ -30,6 +30,8 @@ tier, and it fails the trademark scan if a banned name slips in.
 | Nursing and medical school syllabus: anatomy, physiology, biochemistry, genetics, microbiology, pathology, pharmacokinetics, nutrition, community health, research, clinical signs, fractures, investigations, specialties | `src/data/syllabus.js` → `genSyllabus.js` | Add rows to the tables (`CRANIAL`, `NERVES`, `HORMONES`, `MICROBES`, `PATH`, `SIGNS`, `FRACTURES`, …) |
 | Emergencies (recognition, first action, drug/dose, next step, pitfalls) and contraindications to procedures, positions and drugs | `src/data/emergencies.js` → `genEmergency.js` | Add rows to `EMERG` or `CONTRA` |
 | Nursing diagnosis and care planning (NANDA-I taxonomy style), ICD-11 codes and chapters, SNOMED CT hierarchies and concept IDs | `src/data/coding.js` → `genCoding.js` | Add rows to `NDX`, `NDX_FACTS`, `ICD11`, `CODING_FACTS`, `SNOMED_TAGS`, `SNOMED_IDS` |
+| Correcting medication and clinical errors, error-prone abbreviations, lab results in context (contribution to the condition, cause, action), drug–lab monitoring, NIC/NOC-style interventions and outcomes | `src/data/clinical2.js` → `genErrorsLabs.js` | Add rows to `ERRORS`, `ABBREV`, `LAB_CASES`, `DRUG_LAB`, `NIC_NOC`, `NOC_FACTS` |
+| Multidisciplinary team drills (talk to staff in the hospital) | `src/world/world.js` → `spawnMDT()` | Add a staff member with `role`, `line`, `about` and either `cats` or a regex `re` to pick related questions |
 | Adaptive exam blueprint | `bank.js` → `EXAM_BLUEPRINT` | Category weights used by promotion and mock exams |
 
 ## Rules for every new item
