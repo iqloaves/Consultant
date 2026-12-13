@@ -28,6 +28,8 @@ tier, and it fails the trademark scan if a banned name slips in.
 | More drugs, side effects of every drug, when to hold/stop/continue | `src/data/drugs2.js` (new drugs) and `src/data/drugExtra.js` (side effects, `stop`, `cont` for the original drugs) → `genPharm2.js` | Add a drug with `se: 'a\|b\|c'`, `stop` and `cont`. Each drug gives side-effect, discontinuation, continuation, uses-in-conditions and reverse-contraindication items. |
 | First-line treatment, what to avoid, second line, positions, hold/continue/stop decisions, drugs used in conditions | `src/data/therapeutics.js` → `genTherapeutics.js` | Add rows to `FIRST_LINE`, `POSITIONS`, `DECISIONS` or `COND_DRUGS` |
 | Nursing and medical school syllabus: anatomy, physiology, biochemistry, genetics, microbiology, pathology, pharmacokinetics, nutrition, community health, research, clinical signs, fractures, investigations, specialties | `src/data/syllabus.js` → `genSyllabus.js` | Add rows to the tables (`CRANIAL`, `NERVES`, `HORMONES`, `MICROBES`, `PATH`, `SIGNS`, `FRACTURES`, …) |
+| Emergencies (recognition, first action, drug/dose, next step, pitfalls) and contraindications to procedures, positions and drugs | `src/data/emergencies.js` → `genEmergency.js` | Add rows to `EMERG` or `CONTRA` |
+| Nursing diagnosis and care planning (NANDA-I taxonomy style), ICD-11 codes and chapters, SNOMED CT hierarchies and concept IDs | `src/data/coding.js` → `genCoding.js` | Add rows to `NDX`, `NDX_FACTS`, `ICD11`, `CODING_FACTS`, `SNOMED_TAGS`, `SNOMED_IDS` |
 | Adaptive exam blueprint | `bank.js` → `EXAM_BLUEPRINT` | Category weights used by promotion and mock exams |
 
 ## Rules for every new item

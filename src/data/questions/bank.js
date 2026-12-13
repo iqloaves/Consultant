@@ -12,6 +12,8 @@ import { genSpecialty } from './genSpecialty.js';
 import { genProfessional } from './genProfessional.js';
 import { genPharm2 } from './genPharm2.js';
 import { genTherapeutics } from './genTherapeutics.js';
+import { genEmergency } from './genEmergency.js';
+import { genCoding } from './genCoding.js';
 import { genSyllabus } from './genSyllabus.js';
 import { rngFor, shuffle } from './common.js';
 
@@ -45,6 +47,10 @@ export const CATEGORIES = {
   'Pathology & Microbiology': { icon: '🦠', color: '#a1887f' },
   'Community & Public Health': { icon: '🌍', color: '#66bb6a' },
   'Surgery & Medical Specialties': { icon: '🔪', color: '#ba68c8' },
+  'Emergencies & Resuscitation': { icon: '🚑', color: '#ef5350' },
+  'Contraindications': { icon: '⛔', color: '#ff7043' },
+  'Nursing Diagnosis & Care Planning': { icon: '📝', color: '#26a69a' },
+  'Clinical Coding & Terminology': { icon: '🏷️', color: '#8d6e63' },
 };
 
 // Practice modules (shown on the tablet and at study locations). Each draws
@@ -64,6 +70,8 @@ export const MODULES = [
   { id: 'cases', name: 'Unfolding Case Studies', where: 'Ward round', desc: 'Multi-step cases: recognise cues → analyse → prioritise → act → evaluate.', cats: ['Unfolding Case Studies'], n: 3 },
   { id: 'syllabus', name: 'Med & Nursing School Syllabus', where: 'City Medical Library · Apartment study desk', desc: 'Anatomy, physiology, biochemistry, genetics, microbiology, pathology, pharmacokinetics, nutrition, community health, research, surgery and specialties.', cats: ['Basic Medical Sciences', 'Pathology & Microbiology', 'Community & Public Health', 'Surgery & Medical Specialties'], n: 15 },
   { id: 'therapeutics', name: 'Therapeutics & Positioning', where: 'Medication room · Ward', desc: 'First-line treatments, what to avoid, second-line options, when to hold/continue/stop drugs, side effects of every drug and correct patient positions.', cats: ['Therapeutics & First-Line Treatment', 'Patient Positioning', 'Pharmacology'], n: 15 },
+  { id: 'emergency', name: 'Emergencies & Contraindications', where: 'Resus bay · Skills lab', desc: 'Recognise emergencies, first actions, emergency drugs and doses, next steps, pitfalls, and contraindications to procedures, positions and drugs.', cats: ['Emergencies & Resuscitation', 'Contraindications'], n: 12, timed: true },
+  { id: 'careplan', name: 'Nursing Diagnosis & Coding', where: 'Nurses’ station · Records office', desc: 'Nursing diagnoses (NANDA-I taxonomy style), care planning, outcomes, ICD-11 classification and SNOMED CT terminology.', cats: ['Nursing Diagnosis & Care Planning', 'Clinical Coding & Terminology'], n: 12 },
 ];
 
 let BANK = null;
@@ -72,7 +80,7 @@ export function getBank() {
   const items = [];
   const add = (arr, prefix) => arr.forEach((q, i) => { if (q) items.push(q.id ? q : { ...q, id: `${prefix}-${i}`, style: q.style || (q.cat === 'Clinical Skills Stations' ? 'station' : i % 3 === 0 ? 'board' : 'licensure'), sub: q.sub || 'Core', why: q.why || null }); });
   add(CORE1, 'core1'); add(CORE2, 'core2');
-  add(genPharm()); add(genClinical()); add(genCalc()); add(genInterp()); add(genCases()); add(genCore()); add(genSpecialty()); add(genProfessional()); add(genPharm2()); add(genTherapeutics()); add(genSyllabus());
+  add(genPharm()); add(genClinical()); add(genCalc()); add(genInterp()); add(genCases()); add(genCore()); add(genSpecialty()); add(genProfessional()); add(genPharm2()); add(genTherapeutics()); add(genSyllabus()); add(genEmergency()); add(genCoding());
   // de-duplicate by id, and by stem + keyed answer (the same question format may
   // recur with a different correct scenario, but never as an exact repeat)
   const byId = new Map(); const keys = new Set();
@@ -144,6 +152,7 @@ export const EXAM_BLUEPRINT = [
   ['Dosage Calculation', 5], ['Laboratory & ABG Interpretation', 5], ['ECG & Rhythm Recognition', 3], ['Clinical Scores & Formulas', 2],
   ['Rationales', 4], ['Clinical Skills Stations', 3], ['Unfolding Case Studies', 3],
   ['Therapeutics & First-Line Treatment', 5], ['Patient Positioning', 2], ['Basic Medical Sciences', 3], ['Pathology & Microbiology', 3], ['Community & Public Health', 2], ['Surgery & Medical Specialties', 3],
+  ['Emergencies & Resuscitation', 5], ['Contraindications', 3], ['Nursing Diagnosis & Care Planning', 4], ['Clinical Coding & Terminology', 1],
 ];
 function blueprintCat(seed, k) {
   const total = EXAM_BLUEPRINT.reduce((a, [, w]) => a + w, 0);
