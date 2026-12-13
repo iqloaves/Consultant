@@ -76,7 +76,8 @@ The hospital is staffed by a full multidisciplinary team, men and women in every
   - numeric entry
   - ECG strips
   - six-step unfolding case studies
-- **Four tiers are interleaved in every session for every rank:** Beginner, Intermediate, Advanced and Expert.
+- **Four tiers for every rank:** Beginner, Intermediate, Advanced and Expert. Each question's tier is drawn at random, and its answer options are reshuffled every time it is shown.
+- **Practice difficulty** (Practice tab or Settings): Easy only, Lean easy, Random (default), Lean hard or Hard only. Promotion exams and adaptive mocks ignore it, and promotion still needs Advanced and Expert answers.
 - Domains:
   - pharmacology (340+ drugs): side effects of every drug, contraindications, uses in conditions, when to hold, continue or stop, and rationales
   - therapeutics: first-line and second-line treatments, what to avoid, drugs used in each condition
