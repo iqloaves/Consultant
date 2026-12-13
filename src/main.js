@@ -3,6 +3,7 @@ import { guard } from './core/guard.js';
 import './core/viewport.js';
 import * as THREE from 'three';
 import { World } from './world/world.js';
+import { autoQuality, describeNetwork, onNetworkChange } from './core/netquality.js';
 import { Guide } from './world/guide.js';
 import { setTexScale, preloadTextureCache, saveTextureCache } from './world/textures.js';
 import { audio } from './core/audio.js';
@@ -37,7 +38,7 @@ class Game {
   async boot() {
     const L = loadingScreen();
     const saved = store.load();
-    const quality = params.get('q') || saved?.settings.quality || (isMobile ? 'low' : 'high');
+    const quality = params.get('q') || saved?.settings.quality || autoQuality();
     setTexScale(quality === 'low' || isMobile ? 0.5 : 1);
     L.set(0.03, 'Loading saved scenery…');
     await preloadTextureCache();
@@ -96,6 +97,17 @@ class Game {
     audio.init(); audio.setVolume(S.settings.volume);
     this.player.sensitivity = S.settings.sensitivity;
     if (S.settings.quality && S.settings.quality !== this.world.engine.qualityName) this.world.engine.setQuality(S.settings.quality);
+    // Auto quality follows the network: when the connection changes and the
+    // player has not chosen a quality, switch to the matching level
+    if (!this._netWatch) {
+      this._netWatch = true;
+      onNetworkChange(() => {
+        if (store.state?.settings.quality || params.get('q')) return;
+        const q = autoQuality(); const E = this.world.engine;
+        if (q !== E.qualityName) { E.setQuality(q); toast(`Graphics set to ${q[0].toUpperCase() + q.slice(1)} for your connection (${describeNetwork()}).`, 'info', 4000); }
+      });
+    }
+    if (!S.settings.quality && !params.get('q')) { const q = autoQuality(); if (q !== this.world.engine.qualityName) this.world.engine.setQuality(q); }
     this.cases = new CaseManager(store, this.world);
     this.enc = new Encounters(this);
     this.hud = new HUD(this);

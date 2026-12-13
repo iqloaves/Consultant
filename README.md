@@ -139,8 +139,9 @@ src/ui/      DOM kit, HUD/minimap, quiz runner, ECG renderer, tablet, screens
 ## Performance
 
 - **Fast loading:** the menu appears as soon as the 3D world is built; the 28,000+ question bank finishes building in the background. Painted scenery textures are saved in the browser after the first visit, so later visits skip the slowest part of loading. Phones and Low quality paint textures at half resolution.
+- **Auto graphics:** unless you pick a level, graphics quality is chosen from your network (connection type, speed, data saver) and device (memory, CPU cores), and changes automatically if the connection changes. Settings → Graphics quality → Auto.
 - **Smooth play:** characters on other floors, or far away, are not drawn, and distant characters drop their small details. Only bedside monitors within reading distance animate. If frames run slow, the game lowers its render resolution automatically (down to 55%) and raises it again when there is headroom.
-- **Game speed:** movement, animation and the world run at 1.25x. The in-game clock keeps its own rate (Settings → Game clock speed).
+- **Game speed:** movement, animation and the world run at 1.75x. The in-game clock keeps its own rate (Settings → Game clock speed).
 
 ## Hosting and protection (Netlify)
 
