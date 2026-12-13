@@ -230,6 +230,44 @@ h1, h2, h3, h4 { margin: 0; letter-spacing: -0.01em; }
   .hud-tl { width: 220px; padding: 8px 10px; } .hud-obj { display: none; } .minimap { width: 120px; height: 120px; }
   .menu { grid-template-columns: 1fr; } .create { grid-template-columns: 1fr; } .create .preview { display: none; }
   .tablet { grid-template-columns: 1fr; } .tabs { flex-direction: row; overflow: auto; }
-  .lib-list { grid-template-columns: 1fr; } .summary-grid { grid-template-columns: repeat(2, 1fr); }
+  .lib-list { grid-template-columns: 1fr; } .lib-list .lib-items { max-height: 26vh; overflow: auto; } .summary-grid { grid-template-columns: repeat(2, 1fr); }
+}
+/* ---------- phones & touch: compact HUD, icon buttons, joystick ring ---------- */
+.hud-bl .ic { display: none; }
+.joy { display: none; }
+@media (pointer: coarse), (max-height: 520px) {
+  .kbd { display: none; } .prompt .kbd { display: none; }
+  .hud-bl .ic { display: inline; font-size: 18px; } .hud-bl .lbl { display: none; }
+  .hud-bl { left: 50%; transform: translateX(-50%); bottom: 10px; gap: 6px; }
+  .hud-bl .btn { padding: 8px 10px; border-radius: 12px; }
+  .joy { display: block; position: fixed; left: 28px; bottom: 26px; width: 112px; height: 112px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.28); background: rgba(8, 14, 20, 0.25); pointer-events: none; }
+  .joy i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(43, 211, 192, 0.45); border: 2px solid rgba(255, 255, 255, 0.5); }
+  .prompt { bottom: 64px; font-size: 13px; padding: 8px 14px; }
+}
+@media (max-height: 520px) {
+  .hud-tl { top: 8px; left: 8px; width: 190px; padding: 7px 10px; border-radius: 12px; }
+  .hud-tl .name { font-size: 12px; } .hud-tl .rank { font-size: 10px; margin: 1px 0 5px; } .hud-tl .xp { font-size: 9px; }
+  .hud-tr { top: 8px; right: 8px; gap: 6px; } .hud-tr .box { padding: 6px 10px; border-radius: 12px; }
+  .hud-tr .time { font-size: 16px; } .hud-tr .sub { font-size: 9px; } .hud-tr .energy { width: 80px; }
+  .hud-zone { top: 58px; right: 8px; font-size: 10px; padding: 4px 9px; }
+  .hud-obj { top: 74px; left: 8px; width: 230px; font-size: 10.5px; padding: 6px 10px; line-height: 1.35; }
+  .hud-obj b { font-size: 9px; }
+  .minimap { width: 96px; height: 96px; right: 10px; bottom: 10px; }
+  .alert-banner { font-size: 12px; }
+  .enc { width: min(480px, 58vw); font-size: 13px; } .enc-head, .enc-body { padding: 10px 14px; } .enc-foot { padding: 8px 14px; }
+  .modal { max-height: 96vh; } .modal-head { padding: 8px 14px; } .modal-head h2 { font-size: 15px; } .modal-body { padding: 10px 14px; }
+}
+.in-enc .joy { opacity: 0; }
+/* portrait phones: keep the top panels apart and move quick buttons off the joystick */
+@media (max-width: 520px) {
+  .hud-tl { top: 8px; left: 8px; width: 44vw; padding: 7px 10px; }
+  .hud-tl .name { font-size: 12px; } .hud-tl .rank { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .hud-tl .xp { font-size: 9px; }
+  .hud-tr { top: 8px; right: 8px; gap: 5px; } .hud-tr .box { padding: 6px 8px; } .hud-tr .time { font-size: 16px; } .hud-tr .sub { font-size: 9px; } .hud-tr .energy { width: 56px; }
+  .hud-zone { top: 70px; right: 8px; font-size: 10px; }
+  .minimap { width: 96px; height: 96px; right: 10px; bottom: 12px; }
+}
+@media (max-width: 520px) and (pointer: coarse) {
+  .hud-bl { left: auto; right: 12px; transform: none; bottom: 120px; flex-direction: column; }
+  .joy { bottom: 30px; }
 }
 .in-enc .hud-obj, .in-enc .hud-bl, .in-enc .hud-tr { opacity: 0; pointer-events: none; transition: opacity 0.3s; }

@@ -15,9 +15,11 @@ export class HUD {
     this.zone = h('div.hud-zone'); this.obj = h('div.hud-obj');
     this.prompt = h('div.prompt.hidden'); this.prompt.onclick = () => this.g.interact();
     this.map = h('canvas.minimap', { width: 380, height: 380 });
-    this.bl = h('div.hud-bl', h('button.btn.small', { onclick: () => this.g.openTablet() }, h('span.kbd', 'Tab'), ' Tablet'), h('button.btn.small', { onclick: () => this.g.openTablet('patients') }, h('span.kbd', 'P'), ' Patients'), h('button.btn.small', { onclick: () => this.g.openTablet('practice') }, h('span.kbd', 'Q'), ' Practice'), h('button.btn.small', { onclick: () => this.g.openMapHelp() }, h('span.kbd', 'M'), ' Map'));
+    const qb = (key, icon, label, fn) => h('button.btn.small', { onclick: fn }, h('span.kbd', key), h('span.ic', icon), h('span.lbl', ' ' + label));
+    this.bl = h('div.hud-bl', qb('Tab', '📱', 'Tablet', () => this.g.openTablet()), qb('P', '🛏️', 'Patients', () => this.g.openTablet('patients')), qb('Q', '📚', 'Practice', () => this.g.openTablet('practice')), qb('M', '🗺️', 'Map', () => this.g.openMapHelp()));
+    this.joy = h('div.joy', h('i'));
     this.alert = h('div.alert-banner.hidden'); this.alert.onclick = () => this.g.goToAlert();
-    this.root = h('div.passthru', this.tl, this.tr, this.zone, this.obj, this.prompt, this.map, this.bl, this.alert);
+    this.root = h('div.passthru', this.tl, this.tr, this.zone, this.obj, this.prompt, this.map, this.bl, this.alert, this.joy);
     this.root.style.cssText = 'position:fixed;inset:0;pointer-events:none';
     [this.prompt, this.bl, this.alert].forEach((e) => (e.style.pointerEvents = 'auto'));
     document.getElementById('ui').append(this.root);
@@ -33,6 +35,7 @@ export class HUD {
     this.xpBar.style.width = `${lvl.frac * 100}%`; this.xpL.textContent = `Knowledge level ${lvl.level}`; this.xpR.textContent = `${S.xp.toLocaleString()} XP`;
     this.time.textContent = fmtClock(S.minutes); this.day.textContent = `Day ${S.day} · ${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][(S.day + 0) % 7]}`;
     this.energyBar.style.width = `${S.energy}%`;
+    const j = this.g.player?.joy; if (j) this.joy.firstChild.style.transform = `translate(${j.x * 32}px, ${j.y * 32}px)`;
     this.shift.textContent = S.onShift ? `ON SHIFT · ${fmtClock(S.minutes - S.shiftStart + 0 < 0 ? 0 : S.minutes - S.shiftStart).replace(':', 'h ')}m` : 'Off duty';
     this.shift.style.color = S.onShift ? '#7dffb0' : '';
   }
