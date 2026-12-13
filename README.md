@@ -68,7 +68,7 @@ URL options:
 ### The multidisciplinary team
 The hospital is staffed by a full multidisciplinary team, men and women in every role: physiotherapists, a dietitian, a speech and language therapist, a ward pharmacist, a diabetes specialist nurse, a foundation doctor, a consultant anaesthetist, a radiographer, a paramedic, a mental health liaison nurse, a social worker, an occupational therapist, a clinical coder, an obstetrician, an obstetric anaesthetist, a paediatrician, a phlebotomist, a healthcare assistant, a porter, a housekeeper, a surgeon, a chaplain and a biomedical scientist. Walk up to any of them to hear what they are working on, learn their role in the team, and take a short drill in their field.
 
-### The question bank (24,500+ original items)
+### The question bank (28,800+ original items)
 - Styles mirror licensure, board-CBT and clinical-station exams without using any trademarked exam names:
   - single best answer
   - select all that apply
@@ -84,6 +84,7 @@ The hospital is staffed by a full multidisciplinary team, men and women in every
   - emergencies and resuscitation: recognition, first action, emergency drugs and doses, next steps and pitfalls
   - contraindications to procedures, positions, vaccines and drugs
   - nursing diagnosis and care planning (NANDA-I taxonomy style) with NIC/NOC-style interventions and outcomes, ICD-11 classification and SNOMED CT terminology
+  - conditions and care plans for 238 conditions across every body system (184 catalogue plans plus the 54 simulated ward conditions): key features, typical vital signs, the confirming test, each test's expected abnormal result next to its normal range, ruling out differentials, nursing diagnoses, interventions, first-line management, condition-specific "if this happens, do this" events (the patient starts gasping, bleeds, seizes, becomes hypotensive…), complications and discharge teaching, plus an unfolding case for each condition
   - correcting medication and clinical errors, error-prone abbreviations, lab results in context (how each result contributes to the patient's condition) and drug–lab monitoring
   - nursing and medical school syllabus: anatomy, physiology, biochemistry, genetics, microbiology, pathology, pharmacokinetics, nutrition, community and public health, research, clinical signs, fractures, investigations, surgery and specialties
   - clinical reasoning and diagnosis, management and prioritisation, situational judgement, patient education
@@ -105,9 +106,12 @@ The hospital is staffed by a full multidisciplinary team, men and women in every
   - Clinical Skills Stations
   - Speciality Rotations
   - Unfolding Case Studies
+  - Conditions & Care Plans
   - Case Roulette
   - Review Missed (spaced repetition)
   - custom sessions
+
+The tablet's Clinical Library has a **Care Plans** tab: every condition's full plan, with a table of tests showing the expected result beside the normal value.
 
 To grow the banks, see **[docs/EXPANDING_BANKS.md](docs/EXPANDING_BANKS.md)** ("expand banks" grows every bank together).
 

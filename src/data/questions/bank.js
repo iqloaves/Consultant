@@ -13,6 +13,7 @@ import { genProfessional } from './genProfessional.js';
 import { genPharm2 } from './genPharm2.js';
 import { genTherapeutics } from './genTherapeutics.js';
 import { genEmergency } from './genEmergency.js';
+import { genCarePlans } from './genCarePlans.js';
 import { genCoding } from './genCoding.js';
 import { genErrorsLabs } from './genErrorsLabs.js';
 import { genSyllabus } from './genSyllabus.js';
@@ -53,6 +54,7 @@ export const CATEGORIES = {
   'Nursing Diagnosis & Care Planning': { icon: '📝', color: '#26a69a' },
   'Clinical Coding & Terminology': { icon: '🏷️', color: '#8d6e63' },
   'Medication & Clinical Error Correction': { icon: '🛑', color: '#e53935' },
+  'Conditions & Care Plans': { icon: '🩻', color: '#29b6f6' },
 };
 
 // Practice modules (shown on the tablet and at study locations). Each draws
@@ -74,6 +76,7 @@ export const MODULES = [
   { id: 'therapeutics', name: 'Therapeutics & Positioning', where: 'Medication room · Ward', desc: 'First-line treatments, what to avoid, second-line options, when to hold/continue/stop drugs, side effects of every drug and correct patient positions.', cats: ['Therapeutics & First-Line Treatment', 'Patient Positioning', 'Pharmacology'], n: 15 },
   { id: 'emergency', name: 'Emergencies & Contraindications', where: 'Resus bay · Skills lab', desc: 'Recognise emergencies, first actions, emergency drugs and doses, next steps, pitfalls, and contraindications to procedures, positions and drugs.', cats: ['Emergencies & Resuscitation', 'Contraindications'], n: 12, timed: true },
   { id: 'errors', name: 'Error Correction & Lab Rationales', where: 'Medication room · Nurses’ station', desc: 'Spot and correct prescribing, administration and documentation errors; interpret results in context and explain how they contribute to the patient’s condition.', cats: ['Medication & Clinical Error Correction', 'Laboratory & ABG Interpretation'], n: 12 },
+  { id: 'conditions', name: 'Conditions & Care Plans', where: 'Ward round · City Medical Library', desc: 'Every condition from features to discharge: confirm the diagnosis, expected test results against normal values, ruling out differentials, vital-sign patterns, nursing diagnoses, interventions, first-line management and what to do when the patient suddenly deteriorates.', cats: ['Conditions & Care Plans'], n: 14 },
   { id: 'careplan', name: 'Nursing Diagnosis & Coding', where: 'Nurses’ station · Records office', desc: 'Nursing diagnoses (NANDA-I taxonomy style), care planning, outcomes, ICD-11 classification and SNOMED CT terminology.', cats: ['Nursing Diagnosis & Care Planning', 'Clinical Coding & Terminology'], n: 12 },
 ];
 
@@ -106,7 +109,7 @@ export function getBank() {
   const items = [];
   const add = (arr, prefix) => arr.forEach((q, i) => { if (q) items.push(q.id ? q : { ...q, id: `${prefix}-${i}`, style: q.style || (q.cat === 'Clinical Skills Stations' ? 'station' : i % 3 === 0 ? 'board' : 'licensure'), sub: q.sub || 'Core', why: q.why || null }); });
   add(CORE1, 'core1'); add(CORE2, 'core2');
-  add(genPharm()); add(genClinical()); add(genCalc()); add(genInterp()); add(genCases()); add(genCore()); add(genSpecialty()); add(genProfessional()); add(genPharm2()); add(genTherapeutics()); add(genSyllabus()); add(genEmergency()); add(genCoding()); add(genErrorsLabs());
+  add(genPharm()); add(genClinical()); add(genCalc()); add(genInterp()); add(genCases()); add(genCore()); add(genSpecialty()); add(genProfessional()); add(genPharm2()); add(genTherapeutics()); add(genSyllabus()); add(genEmergency()); add(genCoding()); add(genErrorsLabs()); add(genCarePlans());
   // de-duplicate by id, and by stem + keyed answer (the same question format may
   // recur with a different correct scenario, but never as an exact repeat)
   const byId = new Map(); const keys = new Set();
@@ -179,10 +182,11 @@ export const EXAM_BLUEPRINT = [
   ['Rationales', 4], ['Clinical Skills Stations', 3], ['Unfolding Case Studies', 3],
   ['Therapeutics & First-Line Treatment', 5], ['Patient Positioning', 2], ['Basic Medical Sciences', 3], ['Pathology & Microbiology', 3], ['Community & Public Health', 2], ['Surgery & Medical Specialties', 3],
   ['Emergencies & Resuscitation', 5], ['Contraindications', 3], ['Nursing Diagnosis & Care Planning', 4], ['Clinical Coding & Terminology', 1], ['Medication & Clinical Error Correction', 4],
+  ['Conditions & Care Plans', 7],
 ];
 // Nurse Plus exams weight the medical-doctor domains more heavily; Nurse Lite
 // weights them less (but never drops a domain any exam may test).
-const PLUS_BOOST = { 'Clinical Reasoning & Diagnosis': 1.5, 'Therapeutics & First-Line Treatment': 1.6, 'Basic Medical Sciences': 1.7, 'Pathology & Microbiology': 1.7, 'Surgery & Medical Specialties': 1.7, 'Laboratory & ABG Interpretation': 1.3, 'Emergencies & Resuscitation': 1.2 };
+const PLUS_BOOST = { 'Clinical Reasoning & Diagnosis': 1.5, 'Therapeutics & First-Line Treatment': 1.6, 'Basic Medical Sciences': 1.7, 'Pathology & Microbiology': 1.7, 'Surgery & Medical Specialties': 1.7, 'Laboratory & ABG Interpretation': 1.3, 'Emergencies & Resuscitation': 1.2, 'Conditions & Care Plans': 1.2 };
 const LITE_DAMP = { 'Basic Medical Sciences': 0.5, 'Pathology & Microbiology': 0.5, 'Surgery & Medical Specialties': 0.5, 'Therapeutics & First-Line Treatment': 0.7, 'Clinical Coding & Terminology': 0.5 };
 export function blueprint(scope = SCOPE) {
   const f = scope === 'nurselite' ? LITE_DAMP : PLUS_BOOST;
