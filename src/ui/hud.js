@@ -1,9 +1,12 @@
 // Heads-up display: identity & rank/XP, clock/day/energy, zone name,
-// objective tracker, interaction prompt, minimap and quick buttons.
+// objective tracker, guidance compass, interaction prompt, minimap and quick buttons.
+import * as THREE from 'three';
 import { h } from './dom.js';
 import { NURSE_RANKS } from '../core/ranks.js';
 import { fmtClock } from '../core/state.js';
 import { ROADS } from '../world/city.js';
+
+const _fwd = new THREE.Vector3();
 
 export class HUD {
   constructor(game) {
@@ -14,14 +17,19 @@ export class HUD {
     this.tr = h('div.hud-tr', h('div.box', h('div.sub', 'ENERGY'), h('div.energy', h('div.bar', this.energyBar)), this.shift), h('div.box', this.time, this.day));
     this.zone = h('div.hud-zone'); this.obj = h('div.hud-obj');
     this.prompt = h('div.prompt.hidden'); this.prompt.onclick = () => this.g.interact();
+    // big action button for touch screens (lights up when something can be used)
+    this.act = h('button.act-btn.hidden', { onclick: () => this.g.interact() }, h('span.ic', '👆'), h('span', 'TAP'));
+    // compass: arrow toward the next place to go, with its name and distance
+    this.gArrow = h('i'); this.gText = h('b'); this.gDist = h('span');
+    this.compass = h('div.guide.hidden', h('div.g-dial', this.gArrow), h('div.g-txt', this.gText, this.gDist));
     this.map = h('canvas.minimap', { width: 380, height: 380 });
     const qb = (key, icon, label, fn) => h('button.btn.small', { onclick: fn }, h('span.kbd', key), h('span.ic', icon), h('span.lbl', ' ' + label));
     this.bl = h('div.hud-bl', qb('Tab', '📱', 'Tablet', () => this.g.openTablet()), qb('P', '🛏️', 'Patients', () => this.g.openTablet('patients')), qb('Q', '📚', 'Practice', () => this.g.openTablet('practice')), qb('M', '🗺️', 'Map', () => this.g.openMapHelp()));
     this.joy = h('div.joy', h('i'));
     this.alert = h('div.alert-banner.hidden'); this.alert.onclick = () => this.g.goToAlert();
-    this.root = h('div.passthru', this.tl, this.tr, this.zone, this.obj, this.prompt, this.map, this.bl, this.alert, this.joy);
+    this.root = h('div.passthru', this.tl, this.tr, this.zone, this.obj, this.compass, this.prompt, this.act, this.map, this.bl, this.alert, this.joy);
     this.root.style.cssText = 'position:fixed;inset:0;pointer-events:none';
-    [this.prompt, this.bl, this.alert].forEach((e) => (e.style.pointerEvents = 'auto'));
+    [this.prompt, this.act, this.bl, this.alert].forEach((e) => (e.style.pointerEvents = 'auto'));
     document.getElementById('ui').append(this.root);
     this.buildMapBase();
   }
@@ -41,7 +49,27 @@ export class HUD {
   }
   setZone(t) { if (this._z !== t) { this._z = t; this.zone.textContent = t || ''; this.zone.classList.toggle('hidden', !t); } }
   setObjective(title, text) { this.obj.innerHTML = ''; if (!text) { this.obj.classList.add('hidden'); return; } this.obj.classList.remove('hidden'); this.obj.append(h('b', title), text); }
-  setPrompt(label) { if (this._p === label) return; this._p = label; if (!label) return this.prompt.classList.add('hidden'); this.prompt.classList.remove('hidden'); this.prompt.innerHTML = ''; this.prompt.append(h('span.kbd', 'E'), label); }
+  setPrompt(label) {
+    if (this._p === label) return; this._p = label;
+    this.act.classList.toggle('hidden', !label);
+    if (!label) return this.prompt.classList.add('hidden');
+    this.prompt.classList.remove('hidden'); this.prompt.innerHTML = '';
+    const touch = document.documentElement.classList.contains('v-touch');
+    this.prompt.append(touch ? h('span.tap', '👆 Tap') : h('span.kbd', 'E'), h('span.pl', touch ? 'TAP to use' : 'Press E to use'), h('span', label));
+  }
+  /** Compass toward the next step: arrow relative to where the camera faces. */
+  setGuide(step, P, cam) {
+    if (!step) { this.compass.classList.add('hidden'); return; }
+    this.compass.classList.remove('hidden');
+    cam.getWorldDirection(_fwd); _fwd.y = 0; _fwd.normalize();
+    const dx = step.pos.x - P.position.x, dz = step.pos.z - P.position.z;
+    const a = Math.atan2(dx * -_fwd.z + dz * _fwd.x, dx * _fwd.x + dz * _fwd.z);
+    const d = Math.hypot(dx, dz);
+    this.gArrow.style.transform = `rotate(${a}rad)`;
+    const txt = step.final ? step.label : `${step.step} → ${step.label}`;
+    if (this._gt !== txt) { this._gt = txt; this.gText.textContent = txt; }
+    this.gDist.textContent = d < 2.5 ? (this._p ? 'You are here — ' + (document.documentElement.classList.contains('v-touch') ? 'tap TAP' : 'press E') : 'You are here') : `${Math.round(d)} m`;
+  }
   setAlert(text) { if (!text) return this.alert.classList.add('hidden'); this.alert.classList.remove('hidden'); this.alert.textContent = text; }
 
   buildMapBase() {

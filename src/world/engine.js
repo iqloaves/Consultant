@@ -174,9 +174,9 @@ export class Engine {
   }
 
   start() {
-    // overall game speed: movement, animation and the world run at 0.85x
+    // overall game speed: movement, animation and the world run at 1.25x
     // (the in-game clock keeps its own rate, see main.js)
-    this.speed = this.speed ?? 0.85;
+    this.speed = this.speed ?? 1.25;
     const loop = () => {
       requestAnimationFrame(loop);
       this.timer.update();

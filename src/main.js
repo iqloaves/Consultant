@@ -3,6 +3,7 @@ import { guard } from './core/guard.js';
 import './core/viewport.js';
 import * as THREE from 'three';
 import { World } from './world/world.js';
+import { Guide } from './world/guide.js';
 import { setTexScale, preloadTextureCache, saveTextureCache } from './world/textures.js';
 import { audio } from './core/audio.js';
 import { store, fmtClock, clockRate } from './core/state.js';
@@ -418,6 +419,44 @@ class Game {
   quitToMenu() { this.autosave(); location.reload(); }
   autosave() { if (!this.started) return; const p = this.player.position; store.state.pos = { x: p.x, y: p.y, z: p.z, yaw: this.player.yaw }; store.save(); }
 
+  /** Where the player should head now: { pos, label } (final destination). */
+  goal() {
+    const S = store.state; const H = this.world.hospital; const A = this.world.apartment; const hr = S.minutes / 60;
+    const it = (k) => H.interact[k]?.pos;
+    const urgent = this.cases.active.find((p) => p.comp);
+    if (urgent) { const s = this.cases.slot(urgent.slotId); return { pos: s.nursePos ?? s.pos, label: `${urgent.name} — ${s.label}` }; }
+    if (this.waypoint) return { pos: new THREE.Vector3(this.waypoint.x, this.waypoint.y, this.waypoint.z), label: this.waypoint.label };
+    if (S.onShift) {
+      const all = this.cases.allTasks();
+      if (all.length) { const s = all[0].slot; return { pos: s.nursePos ?? s.pos, label: `${all[0].p.name} — ${s.label}` }; }
+      return { pos: it('station'), label: 'Clinical Workstation' };
+    }
+    if (hr >= 21 || hr < 5) return { pos: A.spots.bedside, label: 'Home — your bed' };
+    if (rankProgress(S).ready) return { pos: it('exam'), label: 'Exam Terminals' };
+    return { pos: it('locker'), label: 'Staff Locker — clock in' };
+  }
+  /** The next step toward the goal, via a door or elevator when needed. */
+  guideStep() {
+    const g = this.goal(); if (!g?.pos) return null;
+    const P = this.player.position; const H = this.world.hospital; const A = this.world.apartment;
+    const z = this.world.zoneAt(P); const here = z?.building || 'outside';
+    const there = g.pos.x > 15 && g.pos.z > 5 ? 'apartment' : g.pos.z < -15 ? 'hospital' : 'outside';
+    const sameFloor = Math.abs(g.pos.y - P.y) < 2;
+    if (here === there && sameFloor) return { ...g, step: g.label, final: true };
+    if (here !== there && here !== 'outside') {
+      // leave this building: get to its ground floor first
+      if (P.y > 2) return { pos: here === 'apartment' ? A.spots.floorElevator : H.spots.elevator2, label: g.label, step: 'Elevator — go down', final: false };
+      return { pos: here === 'apartment' ? A.spots.outside : new THREE.Vector3(0, 0.12, -16), label: g.label, step: 'Exit to Unity Avenue', final: false };
+    }
+    if (here === 'outside' && there !== 'outside') {
+      const door = there === 'apartment' ? A.spots.outside : new THREE.Vector3(0, 0.12, -16);
+      if (Math.hypot(P.x - door.x, P.z - door.z) > 2.5) return { pos: door, label: g.label, step: there === 'apartment' ? 'Harmony Court entrance' : 'Hospital entrance', final: false };
+      return { pos: there === 'apartment' ? A.spots.lobbyElevator : H.spots.reception, label: g.label, step: there === 'apartment' ? 'Lobby elevator' : 'Hospital lobby', final: false };
+    }
+    // same building, other floor
+    return { pos: there === 'apartment' ? (P.y > 2 ? A.spots.floorElevator : A.spots.lobbyElevator) : (P.y > 2 ? H.spots.elevator2 : H.spots.elevatorG), label: g.label, step: `Elevator — ${g.pos.y > P.y ? 'go up' : 'go down'}`, final: false };
+  }
+
   objective() {
     const S = store.state; const hr = S.minutes / 60;
     const urgent = this.cases.active.find((p) => p.comp);
@@ -468,6 +507,13 @@ class Game {
       const markers = [];
       if (S.onShift) for (const p of this.cases.active) { const s = this.cases.slot(p.slotId); const tasks = this.cases.tasks(p); if (tasks.length && Math.abs(s.y - P.position.y) < 2) markers.push({ x: s.pos.x, z: s.pos.z, color: p.comp ? '#ff3b55' : p.status === 'new' ? '#ffb020' : '#3d8bfd', r: 6, ring: !!p.comp }); }
       if (this.waypoint) markers.push({ x: this.waypoint.x, z: this.waypoint.z, color: '#2bd3c0', r: 7, ring: true });
+      // guidance arrow + beacon + HUD compass
+      if (!this.guide) this.guide = new Guide(W.scene);
+      const busy = overlays.open || this.enc.active || this.menuCam;
+      if ((this._gs = (this._gs || 0) + dt) > 0.3 || !this._step) { this._gs = 0; this._step = busy ? null : this.guideStep(); }
+      this.guide.update(dt, P, busy ? null : this._step);
+      this.hud.setGuide(busy ? null : this._step, P, E.camera);
+      if (this._step) markers.push({ x: this._step.pos.x, z: this._step.pos.z, color: '#7dffe9', r: 5, ring: true });
       this.hud.drawMap(P, markers);
     });
   }
