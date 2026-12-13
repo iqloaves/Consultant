@@ -3,6 +3,7 @@ import { guard } from './core/guard.js';
 import './core/viewport.js';
 import * as THREE from 'three';
 import { World } from './world/world.js';
+import { setTexScale, preloadTextureCache, saveTextureCache } from './world/textures.js';
 import { audio } from './core/audio.js';
 import { store, fmtClock, clockRate } from './core/state.js';
 
@@ -12,7 +13,7 @@ import { loadingScreen, mainMenu, pathwayScreen, createCharacter } from './ui/sc
 import { HUD } from './ui/hud.js';
 import { openTablet } from './ui/tablet.js';
 import { runQuiz } from './ui/quiz.js';
-import { getBank, selectItems, MODULES, DIFF, setScope, setDiffMix, inScope, PATHWAY_SCOPE } from './data/questions/bank.js';
+import { getBank, selectItems, MODULES, DIFF, setScope, setDiffMix, inScope, PATHWAY_SCOPE, buildBankInBackground, bankTotalHint } from './data/questions/bank.js';
 import { CaseManager, condById } from './sim/cases.js';
 import { Encounters } from './sim/encounter.js';
 import { PROCEDURES } from './data/procedures.js';
@@ -25,6 +26,8 @@ guard();
 
 
 const params = new URLSearchParams(location.search);
+const _mv = new THREE.Vector3();
+const CULL_FAR = { low: 30, medium: 40, high: 50, ultra: 60 };
 const isMobile = matchMedia('(pointer: coarse)').matches;
 
 class Game {
@@ -34,14 +37,14 @@ class Game {
     const L = loadingScreen();
     const saved = store.load();
     const quality = params.get('q') || saved?.settings.quality || (isMobile ? 'low' : 'high');
+    setTexScale(quality === 'low' || isMobile ? 0.5 : 1);
+    L.set(0.03, 'Loading saved scenery…');
+    await preloadTextureCache();
     this.world = new World(document.getElementById('game'), { quality, audio });
     window.__game = this;
     if (/[?&]debug=1/.test(location.search)) window.__THREE = THREE;
     await this.world.build((p, t) => L.set(p * 0.9, t));
-    L.set(0.93, 'Compiling the question bank…');
-    await new Promise((r) => setTimeout(r, 30));
-    const bank = getBank();
-    L.set(1, `${bank.stats.total.toLocaleString()} questions ready`);
+    L.set(1, 'Ready');
     this.player = this.world.createPlayer(saved?.profile || { female: true, skin: 2, hairStyle: 'bun', scrubs: 'teal' });
     this.player.enabled = false;
     // menu backdrop: slow orbit of the hospital at golden hour
@@ -51,8 +54,11 @@ class Game {
     this.world.engine.start();
     window.__ready = true;
     L.done();
+    // the question bank finishes building in the background while the menu shows,
+    // then newly painted scenery is saved so the next load is quicker
+    buildBankInBackground().then(() => setTimeout(saveTextureCache, 1500));
     if (params.get('autostart') === '1') return this.quickStart();
-    mainMenu({ hasSave: !!saved, bankTotal: bank.stats.total, onContinue: () => this.startGame(false), onNew: () => this.newCareer(), onSettings: () => this.settingsQuick() });
+    mainMenu({ hasSave: !!saved, bankTotal: bankTotalHint(), onContinue: () => this.startGame(false), onNew: () => this.newCareer(), onSettings: () => this.settingsQuick() });
     addEventListener('pointerdown', () => audio.init(), { once: true });
     // Landscape only: on touch devices go fullscreen and lock the orientation
     // where the browser allows it; otherwise viewport.js turns the page sideways.
@@ -435,15 +441,18 @@ class Game {
       P.update(dt);
       W.city.update(dt, t, P); W.hospital.update(dt, P); W.apartment.update(dt); W.updateNPCs(dt);
       W.lights.update(dt, P.position, E.nightFactor); E.followShadow(P.position);
-      for (const m of W.hospital.monitors) { const d = m.group.position.distanceToSquared(this.menuCam ? E.camera.position : P.position); if (d < 900) m.update(dt); else m.t += dt; }
+      // bedside monitors redraw and re-upload a canvas: only the ones you can
+      // actually read (same floor, within ~9 m) animate; the rest just keep time
+      for (const m of W.hospital.monitors) { const mp = m.group.getWorldPosition(_mv); const d = mp.distanceToSquared(P.position); if (!this.menuCam && d < 81 && Math.abs(mp.y - P.position.y) < 3) m.update(dt); else m.t += dt; }
       if (!this.started) return;
       // game clock: a full 24-hour day, run at the chosen speed (default 4 game
       // days per real day) while free-roaming; actions add their own time
-      if (!overlays.open && !this.enc.active) { acc += dt * clockRate(S); if (acc >= 1) { store.advance(Math.floor(acc)); acc %= 1; } }
+      if (!overlays.open && !this.enc.active) { acc += (dt / (E.speed || 1)) * clockRate(S); if (acc >= 1) { store.advance(Math.floor(acc)); acc %= 1; } }
       slow += dt;
       if (slow > 0.25) {
         slow = 0;
         const z = W.zoneAt(P.position); P.indoor = !!(z && z.indoor !== false);
+        W.cullCharacters(E.camera.position, P, CULL_FAR[E.qualityName] ?? 40);
         this.hud.setZone(z?.name || 'Lakeview City');
         E.setTimeOfDay(S.minutes / 60, P.indoor);
         audio.setAmbience?.(z?.home ? 'home' : z?.building === 'hospital' ? 'hospital' : 'city');

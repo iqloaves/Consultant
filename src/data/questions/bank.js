@@ -104,12 +104,30 @@ export function inScope(q, scope = SCOPE) {
 }
 
 let BANK = null;
-export function getBank() {
-  if (BANK) return BANK;
-  const items = [];
-  const add = (arr, prefix) => arr.forEach((q, i) => { if (q) items.push(q.id ? q : { ...q, id: `${prefix}-${i}`, style: q.style || (q.cat === 'Clinical Skills Stations' ? 'station' : i % 3 === 0 ? 'board' : 'licensure'), sub: q.sub || 'Core', why: q.why || null }); });
-  add(CORE1, 'core1'); add(CORE2, 'core2');
-  add(genPharm()); add(genClinical()); add(genCalc()); add(genInterp()); add(genCases()); add(genCore()); add(genSpecialty()); add(genProfessional()); add(genPharm2()); add(genTherapeutics()); add(genSyllabus()); add(genEmergency()); add(genCoding()); add(genErrorsLabs()); add(genCarePlans());
+// The bank is built in steps (one generator each) so the game can show its
+// menu at once and finish the bank in the background; getBank() completes any
+// remaining steps synchronously if a question is needed sooner.
+const STEPS = [
+  () => { add(CORE1, 'core1'); add(CORE2, 'core2'); },
+  () => add(genPharm()),
+  () => add(genClinical()),
+  () => add(genCalc()),
+  () => add(genInterp()),
+  () => add(genCases()),
+  () => add(genCore()),
+  () => add(genSpecialty()),
+  () => add(genProfessional()),
+  () => add(genPharm2()),
+  () => add(genTherapeutics()),
+  () => add(genSyllabus()),
+  () => add(genEmergency()),
+  () => add(genCoding()),
+  () => add(genErrorsLabs()),
+  () => add(genCarePlans()),
+];
+let stepI = 0; const items = [];
+const add = (arr, prefix) => arr.forEach((q, i) => { if (q) items.push(q.id ? q : { ...q, id: `${prefix}-${i}`, style: q.style || (q.cat === 'Clinical Skills Stations' ? 'station' : i % 3 === 0 ? 'board' : 'licensure'), sub: q.sub || 'Core', why: q.why || null }); });
+function finish() {
   // de-duplicate by id, and by stem + keyed answer (the same question format may
   // recur with a different correct scenario, but never as an exact repeat)
   const byId = new Map(); const keys = new Set();
@@ -121,12 +139,39 @@ export function getBank() {
     if (!validate(q)) continue;
     byId.set(q.id, q); keys.add(k); list.push(q);
   }
+  items.length = 0;
   const stats = { total: list.length, byCat: {}, byDiff: [0, 0, 0, 0, 0], byType: {} };
   for (const q of list) {
     stats.byCat[q.cat] = (stats.byCat[q.cat] || 0) + 1; stats.byDiff[q.d]++; stats.byType[q.type] = (stats.byType[q.type] || 0) + 1;
   }
   BANK = { items: list, byId, stats };
+  try { localStorage.setItem('bac_bank_total', String(list.length)); } catch { /* ignore */ }
+  for (const fn of bankWaiters) fn(BANK);
+  bankWaiters.length = 0;
+}
+const bankWaiters = [];
+export const bankReady = () => !!BANK;
+/** Last known size of the bank (for the menu before it has finished building). */
+export const bankTotalHint = () => { try { return +localStorage.getItem('bac_bank_total') || 28800; } catch { return 28800; } };
+export function getBank() {
+  if (BANK) return BANK;
+  while (stepI < STEPS.length) STEPS[stepI++]();
+  finish();
   return BANK;
+}
+/** Build the bank a step at a time without blocking frames; resolves with it. */
+export function buildBankInBackground() {
+  if (BANK) return Promise.resolve(BANK);
+  return new Promise((resolve) => {
+    bankWaiters.push(resolve);
+    const idle = window.requestIdleCallback || ((f) => setTimeout(() => f({ timeRemaining: () => 8 }), 16));
+    const run = (dl) => {
+      if (BANK) return;
+      do { if (stepI < STEPS.length) STEPS[stepI++](); else { finish(); return; } } while (dl.timeRemaining() > 6);
+      idle(run, { timeout: 200 });
+    };
+    idle(run, { timeout: 200 });
+  });
 }
 
 function validate(q) {

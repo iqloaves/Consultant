@@ -123,7 +123,7 @@ export class PatientMonitor {
   update(dt) {
     this.t += dt;
     const v = this.vitals;
-    if (this.t - this.last < 0.05) return;
+    if (this.t - this.last < 0.08) return;
     const step = this.t - this.last; this.last = this.t;
     const ctx = this.ctx, W = 512, H = 320;
     const speed = 140; // px per second

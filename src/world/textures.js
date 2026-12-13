@@ -5,6 +5,10 @@ import * as THREE from 'three';
 const cache = new Map();
 let maxAniso = 8;
 export function setAnisotropy(a) { maxAniso = a; }
+// Texture resolution scale: phones and Low quality paint at half size, which is
+// 4x less work at load and 4x less GPU memory, with the same patterns.
+let texScale = 1;
+export function setTexScale(k) { texScale = k; }
 
 // ---------- noise helpers ----------
 function hash(x, y, s = 0) {
@@ -13,14 +17,16 @@ function hash(x, y, s = 0) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
 }
 function smooth(t) { return t * t * (3 - 2 * t); }
+// wrap into [0, p) — same values as before, without allocating a closure per call
+const wrap = (a, p) => (a >= 0 && a < p ? a : ((a % p) + p) % p);
 function vnoise(x, y, s, period) {
   const xi = Math.floor(x), yi = Math.floor(y);
   const xf = x - xi, yf = y - yi;
   const p = period || 1e9;
-  const w = (a) => ((a % p) + p) % p;
-  const a = hash(w(xi), w(yi), s), b = hash(w(xi + 1), w(yi), s);
-  const c = hash(w(xi), w(yi + 1), s), d = hash(w(xi + 1), w(yi + 1), s);
-  const u = smooth(xf), v = smooth(yf);
+  const x0 = wrap(xi, p), x1 = wrap(xi + 1, p), y0 = wrap(yi, p), y1 = wrap(yi + 1, p);
+  const a = hash(x0, y0, s), b = hash(x1, y0, s);
+  const c = hash(x0, y1, s), d = hash(x1, y1, s);
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 export function fbm(x, y, oct = 4, s = 1, period = 0) {
@@ -39,12 +45,13 @@ function canvas(size) {
 }
 
 // Generic per-pixel painter: fn(u,v,px,py) -> [r,g,b,h] (0..255, h = height 0..1)
-function paint(size, fn) {
+function paint(full, fn) {
+  const k = full >= 256 ? texScale : 1; const size = Math.round(full * k);
   const c = canvas(size), ctx = c.getContext('2d');
   const img = ctx.createImageData(size, size);
   const height = new Float32Array(size * size);
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const r = fn(x / size, y / size, x, y);
+    const r = fn(x / size, y / size, k === 1 ? x : Math.floor(x / k), k === 1 ? y : Math.floor(y / k));
     const i = (y * size + x) * 4;
     img.data[i] = r[0]; img.data[i + 1] = r[1]; img.data[i + 2] = r[2]; img.data[i + 3] = 255;
     height[y * size + x] = r[3] ?? 0.5;
@@ -53,7 +60,8 @@ function paint(size, fn) {
   return { c, height, size };
 }
 
-function normalFromHeight(height, size, strength = 2) {
+function normalFromHeight(height, _size, strength = 2) {
+  const size = Math.round(Math.sqrt(height.length));
   const c = canvas(size), ctx = c.getContext('2d');
   const img = ctx.createImageData(size, size);
   const at = (x, y) => height[((y + size) % size) * size + ((x + size) % size)];
@@ -71,7 +79,8 @@ function normalFromHeight(height, size, strength = 2) {
   return c;
 }
 
-function roughFromHeight(height, size, base = 0.8, varr = 0.2, invert = false) {
+function roughFromHeight(height, _size, base = 0.8, varr = 0.2, invert = false) {
+  const size = Math.round(Math.sqrt(height.length));
   const c = canvas(size), ctx = c.getContext('2d');
   const img = ctx.createImageData(size, size);
   for (let i = 0; i < size * size; i++) {
@@ -92,8 +101,73 @@ function tex(c, repeat = 1, srgb = true) {
   return t;
 }
 
+// ---------- persistent cache ----------
+// Painting every surface takes a few seconds on a phone. The first visit saves
+// the finished images in the browser's Cache Storage; later visits draw them
+// straight back, so the world loads far faster. Bump TEX_VER when a recipe changes.
+const TEX_VER = 'v1';
+const stored = new Map(); // key -> { ch: { img, srgb, rx, ry } }
+const toSave = [];
+const cacheName = () => `bac-tex-${TEX_VER}-${texScale}`;
+const texUrl = (key) => `/__tex/${encodeURIComponent(key)}`;
+
+/** Load previously painted textures (call before building the world). */
+export async function preloadTextureCache() {
+  if (typeof caches === 'undefined') return 0;
+  try {
+    const c = await caches.open(cacheName());
+    const reqs = await c.keys();
+    await Promise.all(reqs.map(async (r) => {
+      const res = await c.match(r); if (!res) return;
+      const { key, chans } = JSON.parse(decodeURIComponent(res.headers.get('x-meta') || '%7B%7D'));
+      if (!key || !chans) return;
+      const blob = await res.blob();
+      const bmp = await createImageBitmap(blob);
+      // one sprite sheet per key: channels laid side by side
+      const set = {}; let x = 0;
+      for (const ch of chans) {
+        const cv = canvas(ch.w); if (ch.h !== ch.w) cv.height = ch.h;
+        cv.getContext('2d').drawImage(bmp, x, 0, ch.w, ch.h, 0, 0, ch.w, ch.h); x += ch.w;
+        set[ch.name] = { img: cv, srgb: ch.srgb, rx: ch.rx, ry: ch.ry };
+      }
+      bmp.close?.();
+      stored.set(key, set);
+    }));
+    return stored.size;
+  } catch (e) { console.warn('texture cache unavailable', e); return 0; }
+}
+
+/** Save textures painted this session (call when the game is idle). */
+export async function saveTextureCache() {
+  if (typeof caches === 'undefined' || !toSave.length) return;
+  try {
+    const c = await caches.open(cacheName());
+    while (toSave.length) {
+      const [key, set] = toSave.shift();
+      const chans = Object.entries(set).filter(([, t]) => t?.image?.getContext).map(([name, t]) => ({ name, w: t.image.width, h: t.image.height, srgb: t.colorSpace === THREE.SRGBColorSpace, rx: t.repeat.x, ry: t.repeat.y, img: t.image }));
+      if (!chans.length || chans.length !== Object.keys(set).length) continue;
+      const sheet = document.createElement('canvas'); sheet.width = chans.reduce((a, ch) => a + ch.w, 0); sheet.height = Math.max(...chans.map((ch) => ch.h));
+      const sx = sheet.getContext('2d'); let x = 0; for (const ch of chans) { sx.drawImage(ch.img, x, 0); x += ch.w; }
+      const blob = await new Promise((r) => sheet.toBlob(r, 'image/png'));
+      if (!blob) continue;
+      const meta = encodeURIComponent(JSON.stringify({ key, chans: chans.map(({ img, ...m }) => m) }));
+      await c.put(texUrl(key), new Response(blob, { headers: { 'content-type': 'image/png', 'x-meta': meta } }));
+      await new Promise((r) => setTimeout(r, 30)); // stay out of the way of frames
+    }
+  } catch (e) { console.warn('texture cache save failed', e); }
+}
+
 function mk(key, builder) {
-  if (!cache.has(key)) cache.set(key, builder());
+  if (!cache.has(key)) {
+    const st = stored.get(key);
+    if (st) {
+      const set = {};
+      for (const [name, ch] of Object.entries(st)) { const t = tex(ch.img, 1, ch.srgb); t.repeat.set(ch.rx, ch.ry); set[name] = t; }
+      cache.set(key, set);
+    } else {
+      const set = builder(); cache.set(key, set); toSave.push([key, set]);
+    }
+  }
   return cache.get(key);
 }
 
