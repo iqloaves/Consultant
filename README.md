@@ -143,6 +143,11 @@ src/ui/      DOM kit, HUD/minimap, quiz runner, ECG renderer, tablet, screens
 - **Smooth play:** characters on other floors, or far away, are not drawn, and distant characters drop their small details. Only bedside monitors within reading distance animate. If frames run slow, the game lowers its render resolution automatically (down to 55%) and raises it again when there is headroom.
 - **Game speed:** movement, animation and the world run at 1.75x. The in-game clock keeps its own rate (Settings → Game clock speed).
 
+## Updates and saves
+
+- **Background updates:** the game checks for a fresher version every few minutes and whenever you come back to the tab. A new version downloads quietly in the background, then installs itself at a safe moment (while the tab is hidden, or after 45 seconds of no input with nothing open), saving your progress first. You see a short "Updated to the latest version" note.
+- **Saves are protected:** progress is stored in your browser with a backup copy (refreshed on every save) and a daily snapshot. If the main save is ever missing or damaged, the game restores it from the backup automatically and tells you.
+
 ## Hosting and protection (Netlify)
 
 `netlify.toml` builds with `npm run build` and publishes `dist/`. It also sends security headers: a strict Content-Security-Policy, no framing by other sites, HSTS, `nosniff` and a locked-down Permissions-Policy.

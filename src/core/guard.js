@@ -12,7 +12,9 @@ const SITE = typeof __NETLIFY_SITE__ !== 'undefined' ? __NETLIFY_SITE__ : '';
 export function hostAllowed(h = location.hostname) {
   if (!HOSTS.length) return true; // local / unlocked build
   if (h === 'localhost' || h === '127.0.0.1') return true;
-  if (HOSTS.includes(h)) return true;
+  // the same site with or without "www." is always the official site
+  const bare = (x) => x.replace(/^www\./, '');
+  if (HOSTS.some((a) => bare(a) === bare(h) || h.endsWith('.' + bare(a)))) return true;
   return !!SITE && (h === `${SITE}.netlify.app` || h.endsWith(`--${SITE}.netlify.app`));
 }
 
