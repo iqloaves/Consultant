@@ -13,20 +13,23 @@ import { PROCEDURES } from '../data/procedures.js';
 import { getBank } from '../data/questions/bank.js';
 import { mulberry, shuffle, pick, distract, notGeneric, fmtNum } from '../data/questions/common.js';
 import * as MG from './minigames.js';
+import { termsBox } from '../ui/terms.js';
+import { WARD_EVENTS } from '../data/wardEvents.js';
 
 const NORMAL = { hr: [60, 100], sbp: [95, 150], rr: [12, 20], t: [36, 37.9], spo2: [94, 100] };
 const ageText = (p) => (p.age === 0 ? 'Newborn' : p.age < 1 ? 'Infant' : `${p.age} y`);
 const emoji = (p) => (p.age < 1 ? '👶' : p.age < 13 ? (p.female ? '👧' : '👦') : p.age > 64 ? (p.female ? '👵' : '👴') : p.female ? '👩' : '👨');
 
 export class Encounters {
-  constructor(game) { this.g = game; this.active = null; }
+  constructor(game) { this.g = game; this.active = null; this.mg = MG; }
 
-  async open(p, taskId) {
+  async open(p, taskId, opts = {}) {
     if (this.active) return;
     const g = this.g; const c = condById(p.condId); const slot = g.cases.slot(p.slotId);
     if (!c || !slot) return;
     this.active = { p, c, slot, taskId };
-    this.r = mulberry(p.seed + p.hday * 101 + taskId.length * 7 + g.store.state.minutes);
+    // every visit is different: the time of the visit feeds the randomness
+    this.r = mulberry(p.seed + p.hday * 101 + taskId.length * 7 + g.store.state.minutes + (Date.now() % 100000));
     // --- stage the 3D scene ---
     const pl = g.player; const ch = pl.char;
     const nurse = slot.nursePos.clone(); nurse.y = slot.y;
@@ -46,7 +49,7 @@ export class Encounters {
     const allergy = p.allergy ? h('span.allergy', `ALLERGY: ${p.allergy.toUpperCase()}`) : h('span.tag', 'NKDA');
     const el = h('div.enc', h('div.enc-head', h('div.pt', h('div.avatar', emoji(p)), h('div.grow', h('div', { style: { fontWeight: 800, fontSize: '16px' } }, p.name), h('div.small.mute', `${ageText(p)} · ${slot.label} · Hospital day ${p.hday}`)), allergy), steps), body, foot);
     this.ui = { el, body, foot, steps };
-    this.close = overlays.push(el, { closable: false });
+    this.close = overlays.push(el, { closable: false }); this.keys(true);
     let quality = 0;
     try {
       const flow = { admit: () => this.admission(), review: () => this.review(), meds: () => this.meds(), proc: () => this.procedure(), comp: () => this.complication(), discharge: () => this.discharge() }[taskId];
@@ -55,10 +58,10 @@ export class Encounters {
     // --- wrap up ---
     if (pch) pch.talking = false;
     ch.setPose('idle'); pl.focus = null; pl.enabled = true; document.body.classList.remove('in-enc');
-    this.close(); this.active = null;
+    this.close(); this.active = null; this.keys(false);
     if (taskId !== 'discharge') {
-      const delta = g.cases.complete(p, taskId, quality);
-      toast(`${p.name}: ${taskId === 'comp' ? (quality >= 0.6 ? 'stabilised' : 'still unstable — reassess') : 'care delivered'} · recovery ${Math.round(p.progress)}%${delta > 0 ? ` (+${Math.round(delta)})` : ''}`, quality >= 0.7 ? 'good' : 'warn');
+      const delta = g.cases.complete(p, taskId, quality, !!opts.extra);
+      toast(`${p.name}: ${taskId === 'comp' ? (quality >= 0.6 ? 'stabilised' : 'still unstable — reassess') : opts.extra ? 'extra care round done' : 'care delivered'} · recovery ${Math.round(p.progress)}%${delta > 0 ? ` (+${Math.round(delta)})` : ''}`, quality >= 0.7 ? 'good' : 'warn');
       if (p.status === 'ready') toast(`${p.name} meets discharge criteria — complete discharge teaching.`, 'good', 4500);
     }
     g.afterEncounter?.(p, taskId, quality);
@@ -68,7 +71,12 @@ export class Encounters {
   setSteps(n, i) { const s = this.ui.steps; s.innerHTML = ''; for (let k = 0; k < n; k++) s.append(h(`i${k < i ? '.done' : k === i ? '.cur' : ''}`)); }
   clear() { this.ui.body.innerHTML = ''; this.ui.foot.innerHTML = ''; this.ui.body.scrollTop = 0; }
   say(text, who = 'patient') { this.ui.body.append(h(`div.speech${who === 'nurse' ? '.nurse' : ''}`, text)); }
-  next(label = 'Continue') { return new Promise((res) => { this.ui.foot.innerHTML = ''; const b = h('button.btn.primary', { onclick: () => { this.ui.foot.innerHTML = ''; res(); } }, label); this.ui.foot.append(b); }); }
+  next(label = 'Continue') { return new Promise((res) => { this.ui.foot.innerHTML = ''; const b = h('button.btn.primary', { onclick: () => { this.ui.foot.innerHTML = ''; res(); } }, label, h('span.kbd.k-enter', '↵')); this.ui.foot.append(b); setTimeout(() => b.focus({ preventScroll: true }), 30); }); }
+  /** Keyboard: 1–8 or A–H pick an option, Enter presses the main button. */
+  keys(on) {
+    if (this._keys) { removeEventListener('keydown', this._keys); this._keys = null; }
+    if (on) { this._keys = (e) => { if (e.repeat || e.target.closest?.('input,textarea')) return; const k = e.key.toUpperCase(); const i = /^[1-8]$/.test(k) ? +k - 1 : 'ABCDEFGH'.indexOf(k.length === 1 ? k : '#'); const all = this.ui?.body.querySelectorAll('.opts'); const btns = all?.[all.length - 1]?.querySelectorAll('.opt:not(.locked)'); if (i >= 0 && btns?.[i]) { btns[i].click(); e.preventDefault(); } else if (k === 'ENTER') { const b = this.ui?.foot.querySelector('.btn.primary:not([disabled])'); if (b && document.activeElement !== b) { b.click(); e.preventDefault(); } } }; addEventListener('keydown', this._keys); }
+  }
   tick(mins) { this.g.store.advance(mins); }
   vitalsBox(v) {
     const ab = (k, val) => NORMAL[k] && (val < NORMAL[k][0] || val > NORMAL[k][1]);
@@ -102,7 +110,7 @@ export class Encounters {
         const partial = Math.max(0, (plus - minus) / corr.length); const ok = plus === corr.length && minus === 0;
         ok ? audio.correct() : audio.wrong();
         const xp = this.record(ok, d, cat, partial);
-        box.append(h(`div.rationale${ok ? '' : '.bad'}`, h('b', ok ? `✓ Correct  +${xp} XP` : partial > 0 ? `Partially correct (${Math.round(partial * 100)}%)` : '✗ Not quite'), rat));
+        box.append(h(`div.rationale${ok ? '' : '.bad'}`, h('b', ok ? `✓ Correct  +${xp} XP` : partial > 0 ? `Partially correct (${Math.round(partial * 100)}%)` : '✗ Not quite'), ok ? '' : h('div.ans-line', h('b', 'Answer: '), corr.join('; ')), h('div', rat)), ...[termsBox(stem, rat, corr.join(' '))].filter(Boolean));
         setTimeout(() => box.lastChild.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 30);
         this.ui.foot.innerHTML = ''; this.ui.foot.append(h('button.btn.primary', { onclick: () => resolve(partial) }, 'Continue'));
       };
@@ -191,29 +199,64 @@ export class Encounters {
 
   // ------------------------------------------------------------------ review
   async review() {
-    const { p, c } = this.active; const r = this.r; const q = []; const N = 4;
-    this.setSteps(N, 0); this.clear(); this.tick(5);
-    const feel = p.progress > 70 ? 'I feel much better today — almost back to normal.' : p.progress > 35 ? 'A bit better than yesterday, but still not right.' : 'I still feel quite unwell.';
+    const { p, c } = this.active; const r = this.r; const q = [];
+    // something may have happened since the last check: a complication of the
+    // condition itself, or an everyday ward problem — you have to care for it
+    const roll = r();
+    const compAvail = c.comps.map((x, i) => i).filter((i) => !p.compsSeen.includes(i));
+    const happen = p.comp ? null : roll < 0.22 && compAvail.length && p.status !== 'ready' ? 'comp' : roll < 0.62 ? 'event' : null;
+    const N = happen ? 5 : 4; let si = 0;
+    this.setSteps(N, si++); this.clear(); this.tick(5);
+    const feel = pick(r, p.progress > 70 ? ['I feel much better today — almost back to normal.', 'Much better, thank you. I even walked to the window.', 'I slept well and I am hungry for the first time!'] : p.progress > 35 ? ['A bit better than yesterday, but still not right.', 'Some improvement, but I tire quickly.', 'Better in the morning, worse in the evening.'] : ['I still feel quite unwell.', 'Not much better, nurse. I am worried.', 'I feel weak and I could not sleep.']);
     this.ui.body.append(h('h3', `Daily review — hospital day ${p.hday}`), h('div.small.mute', 'Overnight report: observations stable on the ward chart. Fluid balance and drug chart reviewed.'));
     this.say(feel); this.ui.body.append(this.vitalsBox(p.vit));
     await this.act('reach', 1000);
+    if (happen === 'comp') {
+      await this.next('Check the patient');
+      this.setSteps(N, si++);
+      const i = compAvail[Math.floor(r() * compAvail.length)];
+      p.comp = { i, rhythm: /fibrillation|cardiac arrest/i.test(c.comps[i][0]) ? 'vf' : /tachycardia/i.test(c.comps[i][0]) ? 'vt' : null };
+      this.g.cases.trend(p);
+      this.clear(); this.ui.body.append(h('div.explain', h('b', 'During your review the picture changes. '), 'Complications can appear at any time — recognise them early and act.'));
+      const cq = await this.complication(true);
+      if (cq >= 0.6) { p.compsSeen.push(p.comp.i); p.comp = null; } else toast(`${p.name} is still unstable — the call bell stays on. Return and reassess.`, 'bad', 5000);
+      this.g.cases.trend(p); q.push(cq);
+    } else if (happen === 'event') {
+      await this.next('Check the patient');
+      this.setSteps(N, si++); q.push(await this.wardEvent());
+    }
     await this.next('Ward-round questions');
     // bank items tied to this condition (unseen first)
     const seen = this.g.store.seenSet;
     const pool = shuffle(r, getBank().items.filter((x) => x.cond === c.id && x.type === 'sba'));
     const picks = [...pool.filter((x) => !seen.has(x.id)), ...pool].slice(0, 2);
     for (let i = 0; i < picks.length; i++) {
-      this.setSteps(N, 1 + i); this.clear(); this.tick(3);
+      this.setSteps(N, si++); this.clear(); this.tick(3);
       const it = picks[i];
       const res = await this.askBank(it);
       q.push(res);
     }
     // plan decision
-    this.setSteps(N, 3); this.clear();
+    this.setSteps(N, si++); this.clear();
     const ready = p.progress >= 65 && !p.comp;
     const optsTxt = ['Continue current management and monitoring; review tomorrow', 'Begin discharge planning: teaching, medicines reconciliation and follow-up', 'Escalate urgently to the medical emergency team', 'Stop all treatment as the patient feels better'];
     q.push(await this.ask({ stem: `Hospital day ${p.hday}, observations: ${vitalsText(p.vit)}. Patient says: "${feel}" What is the most appropriate plan?`, correct: ready ? optsTxt[1] : optsTxt[0], wrong: [ready ? optsTxt[0] : optsTxt[1], optsTxt[2], optsTxt[3]], d: 2, cat: 'Management & Prioritisation', rat: ready ? 'Clinical improvement and stable observations support starting discharge planning early (it takes time).' : `Recovery is still in progress (normal stay ${c.los[0]}–${c.los[1]} days). Continue, monitor and reassess. ${c.timeline}` }));
     return q.reduce((a, b) => a + b, 0) / q.length;
+  }
+  /** An everyday ward problem found during a review. Returns 0–1. */
+  async wardEvent() {
+    const { p } = this.active; const r = this.r;
+    const pool = WARD_EVENTS.filter((e) => !(p.age < 13 && /fall|constipation|anxiety|feeding/.test(e.id)) && !(p.events || []).slice(-4).includes(e.id));
+    const e = pick(r, pool.length ? pool : WARD_EVENTS);
+    (p.events ||= []).push(e.id); if (p.events.length > 12) p.events.shift();
+    this.clear(); this.tick(4); audio.notify?.();
+    this.ui.body.append(h('div.alert-banner', { style: { position: 'static', transform: 'none', marginBottom: '10px', animation: 'none', background: 'rgba(240,160,32,.18)' } }, '⚠ Since the last check…'), h('div.found', e.find));
+    await this.act('reach', 900);
+    const q1 = await this.ask({ stem: 'What is happening?', correct: e.name, wrong: shuffle(r, WARD_EVENTS.filter((x) => x !== e).map((x) => x.name)).slice(0, 3), d: 2, cat: 'Situational Judgement', rat: e.rat });
+    this.clear(); this.ui.body.append(h('div.found', e.find));
+    const q2 = await this.ask({ stem: `${e.name}. What is the most appropriate nursing action?`, correct: e.act, wrong: e.wrong, d: 3, cat: 'Management & Prioritisation', rat: e.rat });
+    p.notes.push(`Day ${p.hday}: ${e.name.toLowerCase()} — ${q2 >= 1 ? 'managed appropriately' : 'needed help'}.`);
+    return (q1 + q2 * 2) / 3;
   }
   askBank(it) {
     // render a bank item inline
@@ -226,7 +269,9 @@ export class Encounters {
     const { p, c } = this.active; const r = this.r;
     const orders = c.orders.filter((o) => findDrug(o[0]));
     if (!orders.length) return 1;
-    const order = orders[(p.hday + (inAdmission ? 0 : 1)) % orders.length];
+    // a different prescription each round where possible
+    const fresh = orders.filter((o) => o[0] !== p.lastMed);
+    const order = inAdmission ? orders[0] : pick(r, fresh.length ? fresh : orders); p.lastMed = order[0];
     const d = findDrug(order[0]);
     // choose a trap (or none)
     const traps = [];
@@ -315,8 +360,13 @@ export class Encounters {
   // -------------------------------------------------------------- procedures
   async procedure() {
     const { p, c } = this.active; const r = this.r;
-    const ids = (c.proc || ['vitals']).filter((x) => PROCEDURES[x]);
-    const id = ids[(p.hday - 1) % ids.length] || 'vitals';
+    // a different procedure on each visit: the condition's own procedures plus
+    // everyday nursing skills, never the same one twice in a row
+    const general = p.age < 1 ? ['vitals', 'weight', 'glucose'] : p.age < 13 ? ['vitals', 'weight', 'glucose', 'neuro', 'injection'] : ['vitals', 'pressure', 'weight', 'glucose', 'iv', 'injection', 'ecg', 'neuro', 'bloodculture', 'wound'];
+    const own = (c.proc || []).filter((x) => PROCEDURES[x]);
+    const ids = [...new Set([...own, ...own, ...general])].filter((x) => PROCEDURES[x] && x !== 'cpr');
+    const choices = [...own, ...own, ...general.filter((x) => PROCEDURES[x])].filter((x) => x !== p.lastProc && x !== 'cpr');
+    const id = pick(r, choices.length ? choices : ids) || 'vitals'; p.lastProc = id;
     const proc = PROCEDURES[id];
     this.setSteps(3, 0); this.clear(); this.tick(proc.mins);
     this.ui.body.append(h('h3', proc.name), h('div.small.mute', 'Prepare: hand hygiene, explain, consent, privacy, gather equipment.'));
@@ -355,7 +405,7 @@ export class Encounters {
   }
 
   // ----------------------------------------------------------- complications
-  async complication() {
+  async complication(inReview = false) {
     const { p, c } = this.active; const r = this.r;
     if (!p.comp) return 1;
     const [name, pres, action] = c.comps[p.comp.i];
@@ -378,7 +428,7 @@ export class Encounters {
     }
     const qual = (q1 + q2 * 2 + q3) / 4;
     this.clear(); this.ui.body.append(h('div.explain', h('b', qual >= 0.6 ? 'Stabilised. ' : 'Still unstable. '), qual >= 0.6 ? 'Document using SBAR, increase observation frequency and inform the team.' : 'The patient needs reassessment — return and act again (the call bell stays active).'));
-    await this.next('Continue');
+    if (!inReview) await this.next('Continue');
     return qual;
   }
 

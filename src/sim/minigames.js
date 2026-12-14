@@ -4,6 +4,7 @@
 import { h, overlays } from '../ui/dom.js';
 import { audio } from '../core/audio.js';
 import { shuffle, mulberry } from '../data/questions/common.js';
+import { orderer } from '../ui/orderer.js';
 
 function panel(title, sub) {
   const body = h('div');
@@ -253,18 +254,12 @@ export function gcsGame() {
 /** Step-ordering for any procedure. */
 export function stepsGame(proc, count = 6) {
   return new Promise((resolve) => {
-    const P = panel(proc.name, 'Put the key steps in the correct order (top = first)');
+    const P = panel(proc.name, 'Tap the steps in order, or drag them into place');
     const steps = proc.steps.length > count ? pickOrdered(proc.steps, count) : proc.steps.slice();
     let order = shuffle(mulberry(steps.length * 13 + steps[0].length), steps.map((_, i) => i)); if (order.every((v, i) => v === i)) order.reverse();
-    const list = h('div.opts.order-list');
-    const draw = (lock) => {
-      list.innerHTML = '';
-      order.forEach((oi, pos) => list.append(h(`div.opt${lock ? (oi === pos ? '.ok' : '.no') : ''}`, h('span.key', pos + 1), steps[oi], lock ? null : h('span.mv', h('button', { onclick: () => mv(pos, -1), disabled: pos === 0 }, '↑'), h('button', { onclick: () => mv(pos, 1), disabled: pos === order.length - 1 }, '↓')))));
-    };
-    const mv = (p, d) => { [order[p], order[p + d]] = [order[p + d], order[p]]; audio.click(); draw(); };
-    draw();
-    const btn = h('button.btn.primary', { onclick: () => { draw(true); const ok = order.filter((oi, i) => oi === i).length; audio[ok === order.length ? 'correct' : 'wrong'](); btn.remove(); P.body.append(h('button.btn.primary', { style: { marginTop: '8px' }, onclick: () => { P.close(); resolve({ quality: ok / order.length, notes: ok === order.length ? [] : ['Correct order: ' + steps.join(' → ')] }); } }, 'Continue')); } }, 'Perform steps');
-    P.body.append(h('div', { style: { maxHeight: '46vh', overflow: 'auto' } }, list), btn);
+    const O = orderer(steps, order, { sound: () => audio.click() });
+    const btn = h('button.btn.primary', { onclick: () => { order = O.order; O.lock((oi, pos) => oi === pos); const ok = order.filter((oi, i) => oi === i).length; audio[ok === order.length ? 'correct' : 'wrong'](); btn.remove(); P.body.append(h('button.btn.primary', { style: { marginTop: '8px' }, onclick: () => { P.close(); resolve({ quality: ok / order.length, notes: ok === order.length ? [] : ['Correct order: ' + steps.join(' → ')] }); } }, 'Continue')); } }, 'Perform steps');
+    P.body.append(h('div.ord-scroll', O.el), btn);
   });
 }
 function pickOrdered(arr, n) { const idx = shuffle(mulberry(arr.length * 7), arr.map((_, i) => i)).slice(0, n).sort((a, b) => a - b); return idx.map((i) => arr[i]); }

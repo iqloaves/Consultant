@@ -52,7 +52,10 @@ URL options:
   5. Choose investigations and read the results
   6. Management plan and priority
   7. First medication
-- **Daily reviews** combine trending observations, ward-round questions and plan decisions.
+- **Daily reviews** combine trending observations, ward-round questions and plan decisions. A review often finds that **something has happened since the last check**: either a complication of the patient's own condition (you recognise it and act, with CPR if needed), or an everyday ward problem you must care for. Examples include phlebitis, a pressure injury, a fall, low glucose, new fever, urinary retention, delirium, wound bleeding and a drug reaction.
+- **Care never runs out.** Once a patient's planned care for the day is done, you can keep caring: extra bedside reviews, medication rounds and procedures (or "Surprise me"). Extra rounds count as shift work, give XP and raise recovery a little, so you can take a patient all the way to discharge. After a 12-hour shift, late at night, or when exhausted, the game advises you to clock out and go home; you may still carry on.
+- **Every visit is different.** Procedures are picked at random each visit from the condition's own skills plus everyday nursing skills, never the same one twice in a row. Medication rounds rotate through the prescriptions, conversations vary, and new admissions bring new faces and cases.
+- Patients lie under a hospital sheet and wear a gown with hospital pyjama trousers.
 - **Medication rounds** include deliberate traps: allergy conflicts, ten-fold doses, wrong-patient wristbands, wrong routes, breached hold parameters and serious drug–drug interactions with the patient’s current medicines. You then do the specific pre-administration check and a draw-up calculation.
 - **Procedures** are interactive mini-games:
   - manual BP with Korotkoff sounds
@@ -63,9 +66,14 @@ URL options:
   - oxygen device choice
   - capillary glucose with result interpretation
   - GCS scoring
-  - step sequencing for catheterisation, NG tubes, transfusion, wound care and more
+  - step sequencing for catheterisation, NG tubes, transfusion, wound care and more. **Tap the steps in the order you would do them**, and each drops into the next numbered slot. Or **drag and drop** them into place. Tap a placed step to take it back. There are no arrow buttons.
 - **Complications** set off alarms and must be recognised and acted on. Some lead to CPR.
 - **Discharge teaching** covers right and wrong statements and medicines counselling. If you reach the milestones faster than real life, the game **explains the normal timeline** and the reasons for it.
+
+### Learning in every answer
+- Every rationale is followed by **"Key words explained"**: a plain-language breakdown of the difficult words in the question, answer and rationale. This comes from a glossary of 140+ terms, such as ischaemia, oliguria and asterixis.
+- **Condition of the day** (Tablet → Today's condition): every game day brings one condition, which is four a day at the default clock. Each comes with its pathophysiology shown as a numbered chain of events, why the patient looks the way they do, what it means for nursing care, the key words, and a quiz. Reading it gives +15 XP once a day.
+- The bank includes **pathophysiology questions** for all 54 bedside conditions: the summary, the chain of events in order, "what happens next?", why the signs appear, and the nursing care that follows. It also has "what does this word mean?" questions for every glossary term.
 
 ### The multidisciplinary team
 The hospital is staffed by a full multidisciplinary team, men and women in every role: physiotherapists, a dietitian, a speech and language therapist, a ward pharmacist, a diabetes specialist nurse, a foundation doctor, a consultant anaesthetist, a radiographer, a paramedic, a mental health liaison nurse, a social worker, an occupational therapist, a clinical coder, an obstetrician, an obstetric anaesthetist, a paediatrician, a phlebotomist, a healthcare assistant, a porter, a housekeeper, a surgeon, a chaplain and a biomedical scientist. Walk up to any of them to hear what they are working on, learn their role in the team, and take a short drill in their field.
@@ -119,7 +127,7 @@ The tablet's Clinical Library has a **Care Plans** tab: every condition's full p
 To grow the banks, see **[docs/EXPANDING_BANKS.md](docs/EXPANDING_BANKS.md)** ("expand banks" grows every bank together).
 
 ## Controls
-WASD move · Shift run · click to capture the mouse · mouse wheel zoom · **E** interact · **Tab** tablet · **P** patients · **Q** practice · **M** guide · **Esc** close. Touch: left side of the screen is a joystick, right side looks around.
+WASD move · Shift run · click to capture the mouse · mouse wheel zoom · **E** interact · **Tab** tablet · **P** patients · **Q** practice · **M** guide · **Esc** close. Touch: put your thumb anywhere on the left side and a joystick appears under it (push fully to run); the right side looks around. The glowing **PRESS E / TAP** button at the bottom shows what you can use; click or tap it, or the round TAP button. In bedside questions, keys **1–8 / A–H** pick an answer and **Enter** confirms or continues. Settings has **Text size** (Normal, Large, Extra large) and **Calm mode**, which turns off pulsing and flashing; calm mode is also on automatically if your device asks for reduced motion.
 
 ## Code map
 ```

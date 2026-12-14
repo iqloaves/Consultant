@@ -16,6 +16,8 @@ import { loadingScreen, mainMenu, pathwayScreen, createCharacter } from './ui/sc
 import { HUD } from './ui/hud.js';
 import { openTablet } from './ui/tablet.js';
 import { runQuiz } from './ui/quiz.js';
+import { renderDaily, conditionOfDay } from './ui/daily.js';
+import { applyAccess } from './ui/access.js';
 import { getBank, selectItems, MODULES, DIFF, setScope, setDiffMix, inScope, PATHWAY_SCOPE, buildBankInBackground, bankTotalHint } from './data/questions/bank.js';
 import { CaseManager, condById } from './sim/cases.js';
 import { Encounters } from './sim/encounter.js';
@@ -44,7 +46,7 @@ class Game {
     L.set(0.03, 'Loading saved scenery…');
     await preloadTextureCache();
     this.world = new World(document.getElementById('game'), { quality, audio });
-    window.__game = this;
+    window.__game = this; this.bank = getBank;
     if (/[?&]debug=1/.test(location.search)) window.__THREE = THREE;
     await this.world.build((p, t) => L.set(p * 0.9, t));
     L.set(1, 'Ready');
@@ -104,6 +106,7 @@ class Game {
     setScope(S.career); setDiffMix(S.settings.diffMix || 'random');
     audio.init(); audio.setVolume(S.settings.volume);
     this.player.sensitivity = S.settings.sensitivity;
+    applyAccess(S.settings);
     if (S.settings.quality && S.settings.quality !== this.world.engine.qualityName) this.world.engine.setQuality(S.settings.quality);
     // Auto quality follows the network: when the connection changes and the
     // player has not chosen a quality, switch to the matching level
@@ -119,6 +122,7 @@ class Game {
     this.cases = new CaseManager(store, this.world);
     this.enc = new Encounters(this);
     this.hud = new HUD(this);
+    if (this.player) this.player.onJoy = (o, j) => this.hud.drawJoy(o, j);
     this.menuCam = false; this.player.enabled = true;
     this.cases.placeAll();
     // spawn
@@ -267,11 +271,25 @@ class Game {
     const S = store.state;
     if (!S.onShift) return toast('Clock in at the Staff Locker to care for patients.', 'warn');
     const t = this.cases.tasks(p);
-    if (!t.length) return toast(`${p.name}: all care for today is complete. Recovery ${Math.round(p.progress)}%.`);
+    if (!t.length) return this.extraCare(p);
     if (t.length === 1) return this.enc.open(p, t[0].id);
     const m = modal({ title: `${p.name}`, icon: '🛏️', cls: 'narrow' });
     m.body.append(h('div.col', t.map((x) => h(`button.btn${x.urgent ? '.danger' : ''}`, { style: { justifyContent: 'flex-start' }, onclick: () => { m.close(); this.enc.open(p, x.id); } }, x.label))));
   }
+  /** Today's planned care is done, but learning never has to stop: offer extra
+   *  bedside rounds. They help recovery a little (less than planned care), so
+   *  a patient can be taken all the way to discharge in one session. */
+  extraCare(p) {
+    const m = modal({ title: `${p.name} — keep caring`, icon: '🩺', cls: 'narrow' });
+    const pct = Math.round(p.progress);
+    const go = (id) => { m.close(); this.enc.open(p, id, { extra: true }); };
+    const opts = [['review', '📋 Bedside review — check on them (things may have changed)'], ['meds', '💊 Medication round — safety checks'], ['proc', '🧰 Nursing procedure — a different skill each time']];
+    m.body.append(
+      h('p', { style: { lineHeight: 1.6 } }, `Today's planned care is done — and there is always more to learn. Recovery is ${pct}%: patients get better over several hospital days, and every round of good care moves it up. Keep going:`),
+      h('div.col', h('button.btn.primary', { style: { justifyContent: 'flex-start' }, onclick: () => go(pick(Math.random, ['review', 'review', 'meds', 'proc'])) }, '🎲 Surprise me — a random care round'), opts.map(([id, label]) => h('button.btn', { style: { justifyContent: 'flex-start' }, onclick: () => go(id) }, label))),
+      h('div.small.mute', { style: { marginTop: '10px' } }, 'Every round counts as a care episode for your shift and earns XP. Extra rounds raise recovery a little less than the planned daily care. At 100% the patient is ready for discharge teaching.'));
+  }
+
   afterEncounter(p, taskId, quality) {
     const S = store.state; S.shiftTasks++;
     if (this.waypoint?.p === p && !this.cases.tasks(p).length) this.waypoint = null;
@@ -335,6 +353,8 @@ class Game {
       toast(`☀️ Day ${S.day}. Energy restored.`, 'good'); store.save();
     });
   }
+  quizCondition(c) { overlays.closeAll(); this.runModule(null, { items: selectItems({ cond: c.id, n: 6, seed: 'cod' + Date.now() }), title: `Today’s condition: ${c.name}` }); }
+  openDaily() { const m = modal({ title: 'Condition of the day', icon: '🗓️' }); renderDaily(this, m.body); m.foot.append(h('button.btn', { onclick: () => m.close() }, 'Close')); }
   eat() { const S = store.state; store.advance(30); S.energy = Math.min(100, S.energy + 35); audio.notify(); toast('🍲 You cooked and ate a healthy meal. +35 energy.', 'good'); }
   async documentary() {
     const r = mulberry(Date.now() % 1e6); const c = pick(r, ALL_CONDITIONS);
@@ -431,6 +451,7 @@ class Game {
         if (e.type === 'comp') { toast(`🚨 ${e.p.name} (${this.cases.slot(e.p.slotId)?.label}) is deteriorating!`, 'bad', 6000); }
         if (e.type === 'ready') toast(`${e.p.name} is ready for discharge.`, 'good');
       }
+      toast(`🗓️ Day ${store.state.day} — today’s condition: ${conditionOfDay(store.state).name}. Read its pathophysiology on the Tablet (Today tab).`, 'good', 7000);
       const S = store.state; if (S.onShift && S.day - S.shiftDay >= 1 && S.minutes > 120) { /* very long shift */ }
     }
   }
@@ -448,7 +469,9 @@ class Game {
     if (this.waypoint) return { pos: new THREE.Vector3(this.waypoint.x, this.waypoint.y, this.waypoint.z), label: this.waypoint.label };
     if (S.onShift) {
       const all = this.cases.allTasks();
+      if (this.shiftDue()) return { pos: it('locker'), label: 'Staff Locker — clock out and go home' };
       if (all.length) { const s = all[0].slot; return { pos: s.nursePos ?? s.pos, label: `${all[0].p.name} — ${s.label}` }; }
+      const k = this.keepCaring(); if (k) return { pos: k.slot.nursePos ?? k.slot.pos, label: `${k.p.name} — another care round` };
       return { pos: it('station'), label: 'Clinical Workstation' };
     }
     if (hr >= 21 || hr < 5) return { pos: A.spots.bedside, label: 'Home — your bed' };
@@ -477,14 +500,24 @@ class Game {
     return { pos: there === 'apartment' ? (P.y > 2 ? A.spots.floorElevator : A.spots.lobbyElevator) : (P.y > 2 ? H.spots.elevator2 : H.spots.elevatorG), label: g.label, step: `Elevator — ${g.pos.y > P.y ? 'go up' : 'go down'}`, final: false };
   }
 
+  shiftMins() { const S = store.state; return S.onShift ? (S.day - S.shiftDay) * 1440 + S.minutes - S.shiftStart : 0; }
+  /** A shift is due to end after 12 hours, or late at night, or when exhausted. */
+  shiftDue() { const S = store.state; const hr = S.minutes / 60; return S.onShift && (this.shiftMins() >= 720 || ((hr >= 22 || hr < 5) && this.shiftMins() >= 240) || S.energy < 10); }
+  /** The patient who would benefit most from another round (lowest recovery). */
+  keepCaring() {
+    const list = this.cases.active.filter((p) => p.status !== 'new').sort((a, b) => a.progress - b.progress);
+    const p = list[0]; return p ? { p, slot: this.cases.slot(p.slotId) } : null;
+  }
   objective() {
     const S = store.state; const hr = S.minutes / 60;
     const urgent = this.cases.active.find((p) => p.comp);
     if (urgent) return ['URGENT', `${urgent.name} is deteriorating — ${this.cases.slot(urgent.slotId)?.label}.`];
     if (S.onShift) {
       const all = this.cases.allTasks();
+      if (this.shiftDue()) return ['Time to go home', `You have worked ${Math.floor(this.shiftMins() / 60)} hours. Clock out at the Staff Locker, eat and sleep — rested nurses make fewer errors. (You may keep caring if you wish.)`];
       if (all.length) { const t = all[0]; return ['Next task', `${t.slot.label}${t.slot.y > 2 ? ' (Floor 2)' : ''}: ${t.p.name} — ${t.t.label}`]; }
-      return ['Shift', 'All patient care done. Daily Work Prep at the nurses’ station, practise in the Skills Lab, or clock out at the locker.'];
+      const k = this.keepCaring();
+      return ['Keep caring', k ? `Planned care is done — there is always more to learn. Visit ${k.p.name} (${k.slot.label}${k.slot.y > 2 ? ', Floor 2' : ''}, recovery ${Math.round(k.p.progress)}%) for another round.` : 'Daily Work Prep at the nurses’ station or practise in the Skills Lab.'];
     }
     if (hr >= 21 || hr < 5) return ['Evening', 'Go home and sleep (Apartment 3B, Harmony Court).'];
     const prog = rankProgress(S);
@@ -522,10 +555,11 @@ class Game {
         const urgent = this.cases.active.find((p) => p.comp); this.hud.setAlert(urgent ? `🚨 ${urgent.name} deteriorating — ${this.cases.slot(urgent.slotId)?.label}` : null);
         if (!overlays.open && !this.enc.active) { const n = this.nearest(); this.hud.setPrompt(n?.label); } else this.hud.setPrompt(null);
         this.drawBoard();
+        if (this.shiftDue()) { if (!this._dueAt || S.day * 1440 + S.minutes - this._dueAt >= 120) { this._dueAt = S.day * 1440 + S.minutes; toast(`🏠 Your shift is due to end (${Math.floor(this.shiftMins() / 60)} h worked). Clock out at the Staff Locker and go home to rest — or keep caring a little longer.`, 'warn', 7000); } } else this._dueAt = 0;
         if (S.energy <= 0 && !this._tired) { this._tired = true; toast('😴 You are exhausted — eat and sleep soon.', 'warn', 6000); } if (S.energy > 20) this._tired = false;
       }
       const markers = [];
-      if (S.onShift) for (const p of this.cases.active) { const s = this.cases.slot(p.slotId); const tasks = this.cases.tasks(p); if (tasks.length && Math.abs(s.y - P.position.y) < 2) markers.push({ x: s.pos.x, z: s.pos.z, color: p.comp ? '#ff3b55' : p.status === 'new' ? '#ffb020' : '#3d8bfd', r: 6, ring: !!p.comp }); }
+      if (S.onShift) for (const p of this.cases.active) { const s = this.cases.slot(p.slotId); const tasks = this.cases.tasks(p); if ((tasks.length || p.status !== 'new') && Math.abs(s.y - P.position.y) < 2) markers.push({ x: s.pos.x, z: s.pos.z, color: p.comp ? '#ff3b55' : p.status === 'new' ? '#ffb020' : '#3d8bfd', r: 6, ring: !!p.comp }); }
       if (this.waypoint) markers.push({ x: this.waypoint.x, z: this.waypoint.z, color: '#2bd3c0', r: 7, ring: true });
       // guidance arrow + beacon + HUD compass
       if (!this.guide) this.guide = new Guide(W.scene);

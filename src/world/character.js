@@ -117,7 +117,7 @@ export class Character {
     let top, bottom, sleeveLong = false;
     if (o.outfit === 'scrubs') { top = mat(o.outfitColor, 0.85); bottom = top; }
     else if (o.outfit === 'coat') { top = mat(0xf7f7f5, 0.75); bottom = mat(0x2d3440, 0.8); sleeveLong = true; }
-    else if (o.outfit === 'gown') { top = gownMat(); bottom = skin; }
+    else if (o.outfit === 'gown') { top = gownMat(); bottom = mat(0x8fa9c6, 0.92); } // gown over hospital pyjama trousers: always covered
     else { top = mat(o.outfitColor, 0.85); bottom = mat(o.pants ?? 0x2b3a55, 0.8); sleeveLong = !!o.longSleeve; }
     const shoeM = mat(o.outfit === 'scrubs' ? 0xf0f0f0 : 0x2a2522, 0.5);
 
@@ -186,10 +186,10 @@ export class Character {
     this.legs = [];
     for (const s of [-1, 1]) {
       const hp = new THREE.Group(); hp.position.set(0.09 * s * o.bulk, -0.02, 0); hips.add(hp);
-      mesh(limb(0.082 * o.bulk, 0.058, 0.42), o.outfit === 'gown' ? skin : bottom, hp, 0, 0, 0);
+      mesh(limb(0.082 * o.bulk, 0.058, 0.42), bottom, hp, 0, 0, 0);
       if (o.outfit === 'gown') mesh(limb(0.1 * o.bulk, 0.09, 0.22), top, hp, 0, 0, 0);
       const kn = new THREE.Group(); kn.position.y = -0.43; hp.add(kn);
-      const legM = o.outfit === 'gown' ? skin : bottom;
+      const legM = bottom;
       mesh(new THREE.SphereGeometry(0.058, 12, 8), legM, kn, 0, 0, 0); // knee
       mesh(limb(0.056, 0.042, 0.42), legM, kn, 0, 0, 0);
       if (o.outfit === 'scrubs') { const cuff = new THREE.CylinderGeometry(0.05, 0.058, 0.07, 18, 1, true); mesh(cuff, mat(o.outfitColor, 0.85, { side: THREE.DoubleSide }), kn, 0, -0.4, 0); }

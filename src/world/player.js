@@ -40,20 +40,34 @@ export class Player {
   }
 
   setupTouch(dom) {
+    // Floating joystick: put your thumb down anywhere on the left part of the
+    // screen and the stick appears under it; push to walk, push fully to run.
+    // The right part of the screen turns the camera.
     let stickId = null, lookId = null, sx = 0, sy = 0, lx = 0, ly = 0;
+    const R = 46; // pixels for full deflection
+    dom.style.touchAction = 'none';
+    const draw = () => this.onJoy?.(stickId === null ? null : { x: sx, y: sy }, this.joy);
     dom.addEventListener('touchstart', (e) => {
-      for (const t0 of e.changedTouches) { const p = pointXY(t0); const t = { identifier: t0.identifier, clientX: p.x, clientY: p.y };
-        if (t.clientX < viewW() * 0.4 && stickId === null) { stickId = t.identifier; sx = t.clientX; sy = t.clientY; }
-        else if (lookId === null) { lookId = t.identifier; lx = t.clientX; ly = t.clientY; }
+      for (const t0 of e.changedTouches) { const p = pointXY(t0);
+        if (p.x < viewW() * 0.45 && stickId === null) { stickId = t0.identifier; sx = p.x; sy = p.y; this.joy.x = this.joy.y = 0; draw(); }
+        else if (lookId === null) { lookId = t0.identifier; lx = p.x; ly = p.y; }
       }
-    }, { passive: true });
+      if (e.cancelable) e.preventDefault();
+    }, { passive: false });
     dom.addEventListener('touchmove', (e) => {
-      for (const t0 of e.changedTouches) { const p = pointXY(t0); const t = { identifier: t0.identifier, clientX: p.x, clientY: p.y };
-        if (t.identifier === stickId) { this.joy.x = THREE.MathUtils.clamp((t.clientX - sx) / 60, -1, 1); this.joy.y = THREE.MathUtils.clamp((t.clientY - sy) / 60, -1, 1); }
-        if (t.identifier === lookId) { this.camYaw -= (t.clientX - lx) * 0.006; this.pitch = THREE.MathUtils.clamp(this.pitch + (t.clientY - ly) * 0.004, -0.35, 1.1); lx = t.clientX; ly = t.clientY; }
+      for (const t0 of e.changedTouches) { const p = pointXY(t0);
+        if (t0.identifier === stickId) {
+          let dx = (p.x - sx) / R, dy = (p.y - sy) / R; const m = Math.hypot(dx, dy);
+          if (m > 1) { // drag the base along so the stick never "runs out"
+            sx += (dx / m) * (m - 1) * R; sy += (dy / m) * (m - 1) * R; dx /= m; dy /= m;
+          }
+          const dead = m < 0.12 ? 0 : 1; this.joy.x = dx * dead; this.joy.y = dy * dead; draw();
+        }
+        if (t0.identifier === lookId) { this.camYaw -= (p.x - lx) * 0.006; this.pitch = THREE.MathUtils.clamp(this.pitch + (p.y - ly) * 0.004, -0.35, 1.1); lx = p.x; ly = p.y; }
       }
-    }, { passive: true });
-    const end = (e) => { for (const t0 of e.changedTouches) { const p = pointXY(t0); const t = { identifier: t0.identifier, clientX: p.x, clientY: p.y }; if (t.identifier === stickId) { stickId = null; this.joy.x = this.joy.y = 0; } if (t.identifier === lookId) lookId = null; } };
+      if (e.cancelable) e.preventDefault();
+    }, { passive: false });
+    const end = (e) => { for (const t0 of e.changedTouches) { if (t0.identifier === stickId) { stickId = null; this.joy.x = this.joy.y = 0; draw(); } if (t0.identifier === lookId) lookId = null; } };
     dom.addEventListener('touchend', end); dom.addEventListener('touchcancel', end);
   }
 
@@ -90,7 +104,7 @@ export class Player {
       mx -= this.joy.x; mz -= this.joy.y;
     }
     const len = Math.hypot(mx, mz);
-    const run = (this.keys.ShiftLeft || this.keys.ShiftRight) && len > 0;
+    const run = ((this.keys.ShiftLeft || this.keys.ShiftRight) && len > 0) || Math.hypot(this.joy.x, this.joy.y) > 0.92;
     const speed = run ? 6.2 : 2.6;
     if (len > 0.05) {
       mx /= Math.max(1, len); mz /= Math.max(1, len);
