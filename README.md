@@ -54,6 +54,10 @@ URL options:
   7. First medication
 - **Daily reviews** combine trending observations, ward-round questions and plan decisions. A review often finds that **something has happened since the last check**: either a complication of the patient's own condition (you recognise it and act, with CPR if needed), or an everyday ward problem you must care for. Examples include phlebitis, a pressure injury, a fall, low glucose, new fever, urinary retention, delirium, wound bleeding and a drug reaction.
 - **Care never runs out.** Once a patient's planned care for the day is done, you can keep caring: extra bedside reviews, medication rounds and procedures (or "Surprise me"). Extra rounds count as shift work, give XP and raise recovery a little, so you can take a patient all the way to discharge. After a 12-hour shift, late at night, or when exhausted, the game advises you to clock out and go home; you may still carry on.
+- **Every shift is mixed.** Wards are picked at random (ICU, emergency, medical-surgical ward, maternity, paediatrics), and about half the patients are handed over from the last shift already admitted. A shift starts with reviews, medicines, procedures and the odd deterioration, not only clerking. Tasks come in a different order each day. When a patient is discharged, a new one arrives soon after.
+- **Medication rounds call you** at 08:00, 12:00, 18:00 and 22:00. Every admitted patient on medicines shows "Medicines due now", their call bell lights, and the guide takes you there.
+- **Clerking** stays on screen after your fifth question so you can read the answer. It then shows **"What the history tells you"**: the key points a full history captures and the difficult words explained. After you name the most likely diagnosis, **"Understanding …"** explains the pathology (what is wrong) and the pathophysiology (step by step), why the patient looks that way, what it means for nursing care, and the key words.
+- **Know your drug**: after every administration, a full drug card shows class, uses, usual dose and route, checks, monitoring, side effects, contraindications, interactions and patient teaching. A question follows on one of them (dose, interaction, side effect, monitoring, caution or class).
 - **Every visit is different.** Procedures are picked at random each visit from the condition's own skills plus everyday nursing skills, never the same one twice in a row. Medication rounds rotate through the prescriptions, conversations vary, and new admissions bring new faces and cases.
 - Patients lie under a hospital sheet and wear a gown with hospital pyjama trousers.
 - **Medication rounds** include deliberate traps: allergy conflicts, ten-fold doses, wrong-patient wristbands, wrong routes, breached hold parameters and serious drug–drug interactions with the patient’s current medicines. You then do the specific pre-administration check and a draw-up calculation.
@@ -143,6 +147,9 @@ src/ui/      DOM kit, HUD/minimap, quiz runner, ECG renderer, tablet, screens
 - A **compass at the top of the screen** always points to where you should go next, with the place and the distance. A glowing **arrow at your feet** points the same way and a **beacon of light** marks the spot. When the destination is on another floor or in another building, it first sends you to the right elevator or entrance.
 - When you reach something you can use, a pulsing prompt says **Press E to use** (keyboard) or **TAP to use** (touch), and phones show a large **TAP** button.
 - The joystick on phones is labelled **MOVE**; drag anywhere else to look around.
+
+- Outside, the pointer leads to whichever hospital entrance (main doors or the Emergency Department) makes the shorter walk. Inside, it leads to the nearest exit for where you are going.
+- The nurse moves in small sub-steps, so walls, doors, parked cars and moving traffic are solid, even at low frame rates.
 
 ## Performance
 

@@ -79,7 +79,8 @@ export class Player {
 
   collide(nx, nz) {
     const r = this.radius, y = this.position.y;
-    for (const c of this.reg.colliders) {
+    const extra = this.extraColliders?.() || [];
+    for (const list of [this.reg.colliders, extra]) for (const c of list) {
       if (!c.on || y + 1.6 < c.y0 || y + 0.2 > c.y1) continue;
       const cx = THREE.MathUtils.clamp(nx, c.minX, c.maxX), cz = THREE.MathUtils.clamp(nz, c.minZ, c.maxZ);
       const dx = nx - cx, dz = nz - cz, d2 = dx * dx + dz * dz;
@@ -119,8 +120,13 @@ export class Player {
     } else this.vel.multiplyScalar(Math.max(0, 1 - dt * 12));
     const v = this.vel.length();
     if (v > 0.05) {
-      const [nx, nz] = this.collide(this.position.x + this.vel.x * dt, this.position.z + this.vel.z * dt);
-      this.position.x = nx; this.position.z = nz;
+      // move in small sub-steps so fast movement (or a slow frame) can never
+      // carry the nurse through a thin wall, a door or a car
+      const n = Math.min(12, Math.ceil((v * dt) / 0.08));
+      for (let i = 0; i < n; i++) {
+        const [nx, nz] = this.collide(this.position.x + (this.vel.x * dt) / n, this.position.z + (this.vel.z * dt) / n);
+        this.position.x = nx; this.position.z = nz;
+      }
       ch.setPose(run && v > 3.5 ? 'run' : 'walk');
       this.stepT += dt * v;
       if (this.stepT > (run ? 1.35 : 0.85)) { this.stepT = 0; this.audio?.step(this.indoor); }

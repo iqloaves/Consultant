@@ -249,6 +249,7 @@ export function buildCity(ctx) {
   }
 
   const tmp = new THREE.Vector3();
+  C.carBoxes = () => C.cars.map((c) => c.userData.box).filter(Boolean);
   C.update = (dt, time, player) => {
     // traffic signal cycle: 0-14s avenue green, 14-17 amber, 17-31 cross green, 31-34 amber
     C.signalPhase = (C.signalPhase + dt) % 34;
@@ -286,6 +287,10 @@ export function buildCity(ctx) {
       u.s += u.v * lane.dir * dt;
       if (u.s > 320) u.s = -320; if (u.s < -320) u.s = 320;
       if (lane.axis === 'x') c.position.set(u.s, 0, lane.c); else c.position.set(lane.c, 0, u.s);
+      // solid box for the player to bump into (cars are about 4.8 m by 2.1 m)
+      const b = u.box || (u.box = { on: true, y0: -0.5, y1: 1.8 }); const hl = 2.45, hw = 1.1;
+      if (lane.axis === 'x') { b.minX = u.s - hl; b.maxX = u.s + hl; b.minZ = lane.c - hw; b.maxZ = lane.c + hw; }
+      else { b.minX = lane.c - hw; b.maxX = lane.c + hw; b.minZ = u.s - hl; b.maxZ = u.s + hl; }
     }
     // pedestrians
     for (const p of C.peds) {

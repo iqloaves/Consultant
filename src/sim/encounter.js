@@ -15,6 +15,7 @@ import { mulberry, shuffle, pick, distract, notGeneric, fmtNum } from '../data/q
 import * as MG from './minigames.js';
 import { termsBox } from '../ui/terms.js';
 import { WARD_EVENTS } from '../data/wardEvents.js';
+import { PATHO } from '../data/patho.js';
 
 const NORMAL = { hr: [60, 100], sbp: [95, 150], rr: [12, 20], t: [36, 37.9], spo2: [94, 100] };
 const ageText = (p) => (p.age === 0 ? 'Newborn' : p.age < 1 ? 'Infant' : `${p.age} y`);
@@ -150,14 +151,25 @@ export class Encounters {
           if (asked >= 5) return; asked++; b.disabled = true; good += it.rel ? 1 : 0; this.tick(2);
           found.append(h('div.speech.nurse', `Can you tell me about: ${it.t.replace(/\b[A-Z][a-z]+\b/g, (w) => w.toLowerCase())}?`), h(`div.speech`, it.a));
           found.lastChild.scrollIntoView({ behavior: 'smooth' }); audio.click();
-          if (asked >= 5 || asked >= list.length) res();
+          // after the fifth question stay here so the answer can be read; the player moves on
+          if (asked >= 5 || asked >= list.length) { qbox.querySelectorAll('button').forEach((x) => (x.disabled = true)); fin.textContent = 'Continue — review what you learned'; fin.classList.add('primary'); found.append(h('div.small.mute', { style: { marginTop: '8px' } }, 'You have asked your 5 questions. Read the answers, then continue.')); }
         } }, it.t);
         qbox.append(b);
       });
-      this.ui.foot.innerHTML = ''; this.ui.foot.append(h('button.btn', { onclick: res }, 'Finish history'));
+      const fin = h('button.btn', { onclick: res }, 'Finish history');
+      this.ui.foot.innerHTML = ''; this.ui.foot.append(fin);
     });
     const hxScore = Math.min(1, good / Math.min(5, relevant.length)); q.push(hxScore);
     this.record(hxScore >= 0.7, 2, 'Clinical Reasoning & Diagnosis', hxScore);
+    // learning break: what the history showed, and the difficult words in it
+    this.clear();
+    const clues = relevant.slice(0, 5);
+    this.ui.body.append(h('h3', '📖 What the history tells you'),
+      h('p.small.mute', `You asked ${good} relevant question(s) out of ${asked}. These are the key points a full history should capture:`),
+      h('div.col', { style: { gap: '6px' } }, clues.map((x) => h('div.found', h('b', x.t + ': '), x.a))),
+      termsBox(c.cc, clues.map((x) => x.a).join(' '), c.pmh) || h('div.small.mute', 'No difficult words in this history.'),
+      h('div.explain', h('b', 'Why history matters: '), 'Most diagnoses are suggested by the history alone. Onset, character, timing, triggers, associated symptoms and risk factors narrow the possibilities before any test.'));
+    await this.next('Examine the patient');
     // 3. Examination
     this.setSteps(N, 2); this.clear(); this.tick(6);
     this.ui.body.append(h('h3', 'Examination'), h('p.small.mute', 'Hand hygiene, consent, privacy, then a systematic examination.'));
@@ -169,6 +181,9 @@ export class Encounters {
     this.setSteps(N, 3); this.clear();
     this.ui.body.append(h('div.small.mute', `Summary: ${c.cc} · ${c.exam.map((e) => e[1]).slice(0, 2).join('; ')} · ${vitalsText(p.vit)}`));
     q.push(await this.ask({ stem: 'Given this presentation, what is the MOST likely diagnosis?', correct: c.name, wrong: shuffle(r, c.ddx), d: 3, rat: `Most likely ${c.name}. Key clue: ${c.clue}. Differentials considered: ${c.ddx.join(', ')}.` }));
+    await this.next('Understand the condition');
+    this.understand(c);
+    await this.next('Request investigations');
     // 5. Investigations
     this.setSteps(N, 4); this.clear(); this.tick(4);
     const ixNames = c.ix.map((x) => x[0]);
@@ -243,6 +258,19 @@ export class Encounters {
     q.push(await this.ask({ stem: `Hospital day ${p.hday}, observations: ${vitalsText(p.vit)}. Patient says: "${feel}" What is the most appropriate plan?`, correct: ready ? optsTxt[1] : optsTxt[0], wrong: [ready ? optsTxt[0] : optsTxt[1], optsTxt[2], optsTxt[3]], d: 2, cat: 'Management & Prioritisation', rat: ready ? 'Clinical improvement and stable observations support starting discharge planning early (it takes time).' : `Recovery is still in progress (normal stay ${c.los[0]}–${c.los[1]} days). Continue, monitor and reassess. ${c.timeline}` }));
     return q.reduce((a, b) => a + b, 0) / q.length;
   }
+  /** Pathology and pathophysiology made simple, with the key words. */
+  understand(c) {
+    const P = PATHO[c.id]; this.clear();
+    if (!P) { this.ui.body.append(h('div.explain', c.timeline)); return; }
+    this.ui.body.append(...[h("h3", `📖 Understanding ${c.name}`),
+      h('div.dx-sum', h('b', 'Pathology (what is wrong): '), P.s),
+      h('div', h('b', 'Pathophysiology (how it happens), step by step:')),
+      h('div.chain', P.chain.map((x, i) => h('div.chain-step', h('span.n', i + 1), h('span', x)))),
+      h('div.explain', h('b', 'Why this patient looks like this: '), P.signs),
+      h('div.explain', h('b', 'So the nursing care is: '), P.care),
+      termsBox(P.s, P.chain.join(' '), P.signs, c.clue)].filter(Boolean));
+  }
+
   /** An everyday ward problem found during a review. Returns 0–1. */
   async wardEvent() {
     const { p } = this.active; const r = this.r;
@@ -319,7 +347,7 @@ export class Encounters {
         this.clear(); this.ui.body.append(h('div.rationale.bad', h('b', '⚠ Unsafe administration'), `You missed: ${reasons[trap]}. In practice: stop, assess the patient, inform the prescriber, monitor closely and complete an incident report (duty of candour).`));
         await this.next('Understood'); quality = 0;
       }
-      if (decision === 'hold' || quality === 0) { if (N) this.setSteps(N, 3); return quality; }
+      if (decision === 'hold' || quality === 0) { if (N) this.setSteps(N, 3); await this.drugLesson(d, true); return quality; }
     } else if (decision === 'hold') {
       this.clear(); this.record(false, 2, 'Fundamentals & Safety');
       this.ui.body.append(h('div.rationale.bad', h('b', 'This order was safe'), `Everything checked out: correct patient, ${d.n} ${order[1]} ${order[2]}, no allergy conflict and observations within safe parameters. Withholding without reason delays treatment. Check: ${d.pre}.`));
@@ -354,7 +382,36 @@ export class Encounters {
     this.say(pick(r, ['Thank you, nurse.', 'Okay. Will it make me drowsy?', 'Thank you for explaining.']));
     await this.next('Sign the chart');
     audio.pageTurn();
-    return (quality + pre + calc) / 3;
+    // know your drug: a full drug card, then a question on it
+    const learn = await this.drugLesson(d, inAdmission);
+    return learn == null ? (quality + pre + calc) / 3 : (quality + pre + calc + learn) / 4;
+  }
+
+  /** A drug card covering class, use, dose, route, checks, monitoring, side
+   *  effects, contraindications, interactions and teaching, then a question. */
+  async drugLesson(d, brief = false) {
+    const r = this.r; this.clear();
+    const row = (k, v) => (v ? h('div.found', h('b', k + ': '), v) : null);
+    this.ui.body.append(...[h('h3', `💊 Know your drug — ${d.n}`), d.ha ? h('div.allergy', { style: { display: 'inline-block', marginBottom: '6px' } }, 'HIGH-ALERT MEDICINE — independent double check') : null,
+      row('Class', d.c), row('Used for', d.ind), row('Usual dose', d.dose), row('Route', d.route), row('Check before giving', d.pre), row('Monitor', d.mon),
+      row('Side effects', d.ae), row('Do not give / caution', d.ci),
+      d.int?.length ? h('div.found', h('b', 'Interactions: '), d.int.map(([x, why]) => `${x} — ${why}`).join('; ')) : null,
+      row('Teach the patient', d.teach), termsBox(d.c, d.ind, d.ae, d.ci, d.mon)].filter(Boolean));
+    if (brief) { await this.next('Continue'); return null; }
+    await this.next('Test yourself');
+    this.clear();
+    const others = DRUGS.filter((x) => x !== d && x.c !== d.c);
+    const kinds = [
+      d.ae && ['What is a key adverse effect of ' + d.n + '?', d.ae, others.map((x) => x.ae)],
+      d.mon && ['What should be monitored for a patient on ' + d.n + '?', d.mon, others.map((x) => x.mon)],
+      d.ci && ['Which is a contraindication or major caution for ' + d.n + '?', d.ci, others.map((x) => x.ci)],
+      d.dose && ['What is the usual dose of ' + d.n + '?', d.dose, others.filter((x) => x.s === d.s).concat(others).map((x) => x.dose)],
+      d.int?.length && (() => { const [x, why] = pick(r, d.int); return [`${d.n} with ${x}: what is the risk?`, why, others.flatMap((o) => (o.int || []).map((i) => i[1]))]; })(),
+      d.c && ['Which drug class does ' + d.n + ' belong to?', d.c, others.map((x) => x.c)],
+    ].filter(Boolean);
+    const [stem, correct, pool] = pick(r, kinds);
+    const wrong = distract(r, pool.filter(Boolean), [correct], 3, 0.3) || shuffle(r, pool.filter((x) => x && x !== correct)).slice(0, 3);
+    return this.ask({ stem, correct, wrong, d: 3, cat: 'Pharmacology', rat: `${d.n} (${d.c}). Used for ${d.ind}. Dose ${d.dose} ${d.route}. Side effects: ${d.ae}. Monitor: ${d.mon}. Caution: ${d.ci}.${d.int?.length ? ' Interactions: ' + d.int.map(([x, w]) => `${x} (${w})`).join('; ') + '.' : ''}` });
   }
 
   // -------------------------------------------------------------- procedures
