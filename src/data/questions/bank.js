@@ -18,6 +18,7 @@ import { genCoding } from './genCoding.js';
 import { genErrorsLabs } from './genErrorsLabs.js';
 import { genSyllabus } from './genSyllabus.js';
 import { genPatho } from './genPatho.js';
+import { genPriority, genCanWait, genDelegation, genABG, genEWS, genIVCalc, genPaedCalc, genMiscCalc, genLabValues, genConditionSATA, genDrugSafety } from './genExam.js';
 import { rngFor, shuffle } from './common.js';
 
 export const DIFF = [null, { name: 'Beginner', short: 'B', color: '#4caf7d' }, { name: 'Intermediate', short: 'I', color: '#3d8bfd' }, { name: 'Advanced', short: 'A', color: '#f0a020' }, { name: 'Expert', short: 'E', color: '#e0445a' }];
@@ -126,6 +127,17 @@ const STEPS = [
   () => add(genErrorsLabs()),
   () => add(genCarePlans()),
   () => add(genPatho()),
+  // licensure-style and board-CBT-style exam families (prioritisation,
+  // delegation, gases, early warning scores, calculations, labs, SATA, drug safety)
+  ...[0, 1].map((i) => () => add(genPriority(i, 2))),
+  () => add(genCanWait()),
+  ...[0, 1].map((i) => () => add(genDelegation(i, 2))),
+  () => add(genABG()),
+  () => add(genEWS()),
+  () => { add(genIVCalc()); add(genPaedCalc()); },
+  () => { add(genMiscCalc()); add(genLabValues()); },
+  ...[0, 1, 2].map((i) => () => add(genConditionSATA(i, 3))),
+  ...[0, 1, 2, 3].map((i) => () => add(genDrugSafety(i, 4))),
 ];
 let stepI = 0; const items = [];
 const add = (arr, prefix) => arr.forEach((q, i) => { if (q) items.push(q.id ? q : { ...q, id: `${prefix}-${i}`, style: q.style || (q.cat === 'Clinical Skills Stations' ? 'station' : i % 3 === 0 ? 'board' : 'licensure'), sub: q.sub || 'Core', why: q.why || null }); });
@@ -154,7 +166,7 @@ function finish() {
 const bankWaiters = [];
 export const bankReady = () => !!BANK;
 /** Last known size of the bank (for the menu before it has finished building). */
-export const bankTotalHint = () => { try { return +localStorage.getItem('bac_bank_total') || 28800; } catch { return 28800; } };
+export const bankTotalHint = () => { try { return +localStorage.getItem('bac_bank_total') || 95000; } catch { return 95000; } };
 export function getBank() {
   if (BANK) return BANK;
   while (stepI < STEPS.length) STEPS[stepI++]();

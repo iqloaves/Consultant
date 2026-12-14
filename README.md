@@ -82,7 +82,7 @@ URL options:
 ### The multidisciplinary team
 The hospital is staffed by a full multidisciplinary team, men and women in every role: physiotherapists, a dietitian, a speech and language therapist, a ward pharmacist, a diabetes specialist nurse, a foundation doctor, a consultant anaesthetist, a radiographer, a paramedic, a mental health liaison nurse, a social worker, an occupational therapist, a clinical coder, an obstetrician, an obstetric anaesthetist, a paediatrician, a phlebotomist, a healthcare assistant, a porter, a housekeeper, a surgeon, a chaplain and a biomedical scientist. Walk up to any of them to hear what they are working on, learn their role in the team, and take a short drill in their field.
 
-### The question bank (28,800+ original items)
+### The question bank (95,000+ original items)
 - Styles mirror licensure, board-CBT and clinical-station exams without using any trademarked exam names:
   - single best answer
   - select all that apply
@@ -108,6 +108,15 @@ The hospital is staffed by a full multidisciplinary team, men and women in every
   - infection prevention, leadership and delegation, ethics and law
   - maternal and newborn, paediatrics, mental health, adult health
   - clinical skills stations
+  - licensure-style and board-CBT-style exam families (66,000+ fresh, non-repeated items), each with a rationale:
+    - prioritisation: who to see first, and which patient can safely wait (airway, breathing, circulation, then safety)
+    - delegation: what can and cannot go to a healthcare assistant, across 20 care settings
+    - arterial blood gas interpretation with compensation, built on the Henderson–Hasselbalch equation
+    - aggregate early warning scores and the response each score needs
+    - IV rates, drip rates, weight-based paediatric doses with maximums, maintenance fluids (Holliday–Segar), burns fluids (Parkland), BMI, MAP, fluid balance, GCS and APGAR
+    - lab values: normal ranges, and what an abnormal value means
+    - select-all-that-apply items for every simulated condition (expected findings, interventions, teaching, monitoring)
+    - drug safety: contraindications, monitoring and interactions
 - **Modules**:
   - Daily Work Prep
   - Home Reading
