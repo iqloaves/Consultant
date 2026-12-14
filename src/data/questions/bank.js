@@ -17,6 +17,7 @@ import { genCarePlans } from './genCarePlans.js';
 import { genCoding } from './genCoding.js';
 import { genErrorsLabs } from './genErrorsLabs.js';
 import { genSyllabus } from './genSyllabus.js';
+import { genPatho } from './genPatho.js';
 import { rngFor, shuffle } from './common.js';
 
 export const DIFF = [null, { name: 'Beginner', short: 'B', color: '#4caf7d' }, { name: 'Intermediate', short: 'I', color: '#3d8bfd' }, { name: 'Advanced', short: 'A', color: '#f0a020' }, { name: 'Expert', short: 'E', color: '#e0445a' }];
@@ -124,6 +125,7 @@ const STEPS = [
   () => add(genCoding()),
   () => add(genErrorsLabs()),
   () => add(genCarePlans()),
+  () => add(genPatho()),
 ];
 let stepI = 0; const items = [];
 const add = (arr, prefix) => arr.forEach((q, i) => { if (q) items.push(q.id ? q : { ...q, id: `${prefix}-${i}`, style: q.style || (q.cat === 'Clinical Skills Stations' ? 'station' : i % 3 === 0 ? 'board' : 'licensure'), sub: q.sub || 'Core', why: q.why || null }); });

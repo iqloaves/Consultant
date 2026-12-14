@@ -16,7 +16,7 @@ export class HUD {
     this.time = h('div.time'); this.day = h('div.sub'); this.energyBar = h('i'); this.shift = h('div.sub');
     this.tr = h('div.hud-tr', h('div.box', h('div.sub', 'ENERGY'), h('div.energy', h('div.bar', this.energyBar)), this.shift), h('div.box', this.time, this.day));
     this.zone = h('div.hud-zone'); this.obj = h('div.hud-obj');
-    this.prompt = h('div.prompt.hidden'); this.prompt.onclick = () => this.g.interact();
+    this.prompt = h('button.prompt.hidden', { type: 'button', 'aria-label': 'Use' }); this.prompt.onclick = () => this.g.interact();
     // big action button for touch screens (lights up when something can be used)
     this.act = h('button.act-btn.hidden', { onclick: () => this.g.interact() }, h('span.ic', '👆'), h('span', 'TAP'));
     // compass: arrow toward the next place to go, with its name and distance
@@ -43,9 +43,15 @@ export class HUD {
     this.xpBar.style.width = `${lvl.frac * 100}%`; this.xpL.textContent = `Knowledge level ${lvl.level}`; this.xpR.textContent = `${S.xp.toLocaleString()} XP`;
     this.time.textContent = fmtClock(S.minutes); this.day.textContent = `Day ${S.day} · ${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][(S.day + 0) % 7]}`;
     this.energyBar.style.width = `${S.energy}%`;
-    const j = this.g.player?.joy; if (j) this.joy.firstChild.style.transform = `translate(${j.x * 32}px, ${j.y * 32}px)`;
     this.shift.textContent = S.onShift ? `ON SHIFT · ${fmtClock(S.minutes - S.shiftStart + 0 < 0 ? 0 : S.minutes - S.shiftStart).replace(':', 'h ')}m` : 'Off duty';
     this.shift.style.color = S.onShift ? '#7dffb0' : '';
+  }
+  /** Joystick drawn every touch move (not on the slow HUD tick) so it feels instant. */
+  drawJoy(origin, j) {
+    const el = this.joy; el.classList.toggle('active', !!origin);
+    if (origin) { el.style.left = `${origin.x - 56}px`; el.style.top = `${origin.y - 56}px`; el.style.bottom = 'auto'; }
+    else { el.style.left = ''; el.style.top = ''; el.style.bottom = ''; }
+    el.firstChild.style.transform = `translate(${j.x * 40}px, ${j.y * 40}px)`;
   }
   setZone(t) { if (this._z !== t) { this._z = t; this.zone.textContent = t || ''; this.zone.classList.toggle('hidden', !t); } }
   setObjective(title, text) { this.obj.innerHTML = ''; if (!text) { this.obj.classList.add('hidden'); return; } this.obj.classList.remove('hidden'); this.obj.append(h('b', title), text); }
@@ -55,7 +61,8 @@ export class HUD {
     if (!label) return this.prompt.classList.add('hidden');
     this.prompt.classList.remove('hidden'); this.prompt.innerHTML = '';
     const touch = document.documentElement.classList.contains('v-touch');
-    this.prompt.append(touch ? h('span.tap', '👆') : h('span.kbd', 'E'), h('span.pl', touch ? 'TAP to use:' : 'Press E to use:'), h('span', label));
+    this.prompt.append(touch ? h('span.tap', '👆') : h('span.key-e', 'E'), h('span.pl', touch ? 'TAP' : 'PRESS'), h('span.plabel', label));
+    this.act.lastChild.textContent = 'TAP';
   }
   /** Compass toward the next step: arrow relative to where the camera faces. */
   setGuide(step, P, cam) {

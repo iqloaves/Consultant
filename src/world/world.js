@@ -228,6 +228,14 @@ export class World {
     if (slot.cot) { root.position.set(0, 0.92, 0.25); }
     else if (slot.stretcher) { root.position.set(0, 0.95, 0.86); }
     else { root.position.set(0, 0.86, 0.85); root.rotation.x = -Math.PI / 2 + 0.08; }
+    // hospital sheet over the patient from the feet to the waist, for dignity
+    // (the character's feet are at its root; the body lies toward -z)
+    const sc = slot.cot ? 0.48 : (look.height ?? 1);
+    const feet = root.position.z + 0.12, waist = root.position.z - 0.98 * sc;
+    const sheet = new THREE.Mesh(sheetGeo(), sheetMat());
+    sheet.scale.set(0.72 * sc + 0.14, 0.27 * sc, feet - waist);
+    sheet.position.set(root.position.x, root.position.y - 0.05 * sc, (feet + waist) / 2);
+    sheet.receiveShadow = true; holder.add(sheet);
     holder.position.copy(slot.pos); holder.rotation.y = slot.ry;
     this.scene.add(holder);
     slot.patient = { ch, holder };
@@ -241,4 +249,14 @@ export class World {
 }
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
+// a draped sheet: a soft rounded block whose base sits on the mattress
+let SHEET_G = null, SHEET_M = null;
+function sheetGeo() {
+  if (SHEET_G) return SHEET_G;
+  const g = new THREE.CylinderGeometry(0.5, 0.5, 1, 20, 1, false, -Math.PI / 2, Math.PI);
+  g.rotateX(-Math.PI / 2); // half-cylinder lying along z with its dome up (base at y = 0)
+  g.scale(1, 2, 1);
+  return (SHEET_G = g);
+}
+function sheetMat() { return SHEET_M || (SHEET_M = new THREE.MeshStandardMaterial({ color: 0xeef3f8, roughness: 0.95, side: THREE.DoubleSide })); }
 export { G, F2, F3 };

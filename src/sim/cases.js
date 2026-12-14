@@ -29,7 +29,7 @@ export class CaseManager {
     return out;
   }
   admit(condId) {
-    const S = this.S; const seed = hashStr(`${S.created}:${S.nextPatientId}`); const r = mulberry(seed);
+    const S = this.S; const seed = hashStr(`${S.created}:${S.nextPatientId}:${Date.now()}`); const r = mulberry(seed); // new faces and cases every time
     const used = new Set(this.active.map((p) => p.slotId));
     const recent = S.patients.slice(-12).map((p) => p.condId);
     let cands = ALL_CONDITIONS.filter((c) => this.slots.some((s) => s.unit === UNIT_OF[c.unit] && !used.has(s.id)));
@@ -128,14 +128,14 @@ export class CaseManager {
   }
 
   /** Apply the outcome of a task. quality 0–1. Returns progress gain. */
-  complete(p, task, quality) {
+  complete(p, task, quality, extra = false) {
     const c = condById(p.condId);
     p.score.total++; if (quality >= 0.7) p.score.ok++;
-    p.doneToday.push(task);
+    if (!extra) p.doneToday.push(task);
     // progress per day so that perfect care reaches 100 around the lower bound of the normal stay
     const perDay = 100 / Math.max(1, c.los[0]);
     const gain = { admit: 0.55, review: 0.45, meds: 0.3, proc: 0.25, comp: 0 }[task] ?? 0.2;
-    let delta = perDay * gain * (0.4 + quality * 0.9);
+    let delta = perDay * gain * (0.4 + quality * 0.9) * (extra ? 0.6 : 1);
     if (task === 'admit') { p.status = 'admitted'; p.doneToday.push('review', 'meds'); }
     if (task === 'comp') { if (quality >= 0.6) { p.compsSeen.push(p.comp.i); p.comp = null; } else { delta = -perDay * 0.3; } }
     if (task === 'review' && p.status === 'admitted') p.status = 'review';

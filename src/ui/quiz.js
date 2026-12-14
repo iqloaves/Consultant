@@ -2,6 +2,8 @@
 // numeric entry, unfolding case studies, ECG visuals, practice mode
 // (instant rationale) and exam mode (timed, review at the end), plus
 // computer-adaptive selection.
+import { orderer } from './orderer.js';
+import { termsBox } from './terms.js';
 import { h, modal } from './dom.js';
 import { DIFF, STYLES, scoreAnswer, nextAdaptive, updateTheta, getBank } from '../data/questions/bank.js';
 import { drawStrip } from './ecg.js';
@@ -109,18 +111,12 @@ export function runQuiz(opts) {
       } else if (q.type === 'order') {
         order = shuffle(rngFor(q.id + '#ord'), q.opts.map((_, i) => i));
         if (order.every((v, i) => v === i)) order.reverse();
-        const list = h('div.opts.order-list'); optsBox.replaceWith(list);
-        const draw = () => {
-          list.innerHTML = '';
-          order.forEach((oi, pos) => {
-            const el = h('div.opt', h('span.key', pos + 1), q.opts[oi], h('span.mv', h('button', { onclick: () => mv(pos, -1), disabled: locked || pos === 0 }, '↑'), h('button', { onclick: () => mv(pos, 1), disabled: locked || pos === order.length - 1 }, '↓')));
-            if (locked) el.classList.add(order[pos] === q.ans[pos] ? 'ok' : 'no', 'locked');
-            list.append(el);
-          });
-        };
-        const mv = (pos, d) => { const j = pos + d; [order[pos], order[j]] = [order[j], order[pos]]; draw(); };
-        submitBtn.disabled = false; draw(); optsBox._draw = draw;
-        optsBox._list = list;
+        // tap in order, drag and drop, or ↑ ↓
+        const O = orderer(q.opts, order, { onChange: (o) => { order = o.slice(); } });
+        order = O.order.slice();
+        optsBox.replaceWith(O.el);
+        submitBtn.disabled = false; optsBox._draw = () => O.lock((oi, pos) => oi === q.ans[pos]);
+        optsBox._list = O.el;
       } else {
         q.opts.forEach((o, i) => {
           const el = h('button.opt', h('span.key', KEYS[i]), h('span', o));
@@ -174,13 +170,13 @@ export function runQuiz(opts) {
           });
         }
         const ordText = q.type === 'order' ? h('ol', { style: { margin: '8px 0 0', paddingLeft: '18px' } }, q.opts.map((o) => h('li', o))) : null;
-        box.append(h(`div.rationale${res.correct ? '' : '.bad'}`, h('b', res.correct ? '✓ Correct' : res.partial > 0 ? `Partially correct (${Math.round(res.partial * 100)}%)` : '✗ Not quite'), q.rat, ordText));
+        box.append(h(`div.rationale${res.correct ? '' : '.bad'}`, h('b', res.correct ? '✓ Correct' : res.partial > 0 ? `Partially correct (${Math.round(res.partial * 100)}%)` : '✗ Not quite'), q.rat, ordText), ...[termsBox(q.stem, q.rat, Array.isArray(q.ans) ? '' : q.opts?.[q.ans])].filter(Boolean));
         setTimeout(() => box.lastChild.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 30);
       }
     }
     function keyHint(q) {
       if (q.type === 'sata') return 'Select every correct option, then check.';
-      if (q.type === 'order') return 'Arrange in the correct sequence (top = first).';
+      if (q.type === 'order') return 'Arrange in the correct sequence: tap the steps in order, or drag them into place.';
       if (q.type === 'num') return 'Enter the value. Enter ↵ to submit.';
       return 'Keys A–E or 1–5 · Enter ↵ to submit';
     }
