@@ -245,7 +245,7 @@ class Game {
       S.onShift = true; S.shiftStart = S.minutes; S.shiftDay = S.day; S.shiftTasks = 0;
       audio.notify();
       const adm = this.cases.fill();
-      toast(`🕘 Clocked in at ${fmtClock(S.minutes)}. ${this.cases.active.length} patient(s) allocated${adm.length ? `, ${adm.length} new admission(s)` : ''}.`, 'good', 5000);
+      toast(`🕘 Clocked in at ${fmtClock(S.minutes)}. ${this.cases.active.length} patient(s) allocated${adm.length ? ` — ${adm.filter((x) => !x.handover).length} new admission(s), ${adm.filter((x) => x.handover).length} handed over from the last shift` : ''}.`, 'good', 5000);
       if (S.flags.firstShift) { S.flags.firstShift = false; this.firstShiftBrief(); }
     } else {
       const dur = (S.day - S.shiftDay) * 1440 + S.minutes - S.shiftStart;
@@ -292,6 +292,8 @@ class Game {
 
   afterEncounter(p, taskId, quality) {
     const S = store.state; S.shiftTasks++;
+    // a bed never stays empty for long: a new patient arrives on a random ward
+    if (taskId === 'discharge' && S.onShift) setTimeout(() => { if (!store.state.onShift) return; const n = this.cases.admit(); if (n) { audio.notify(); toast(`🛏️ ${n.handover ? 'Transfer in' : 'New admission'}: ${n.name} → ${this.cases.slot(n.slotId)?.label}.`, 'good', 6000); } }, 15000);
     if (this.waypoint?.p === p && !this.cases.tasks(p).length) this.waypoint = null;
     this.checkRank(); store.save();
     void quality; void taskId;
@@ -486,15 +488,30 @@ class Game {
     const there = g.pos.x > 15 && g.pos.z > 5 ? 'apartment' : g.pos.z < -15 ? 'hospital' : 'outside';
     const sameFloor = Math.abs(g.pos.y - P.y) < 2;
     if (here === there && sameFloor) return { ...g, step: g.label, final: true };
+    // hospital entrances: main doors (south) and the emergency department (east)
+    const V = (x, z) => new THREE.Vector3(x, 0.12, z);
+    const hospDoors = [{ out: V(0, -15.8), in: V(0, -20.5), name: 'Hospital main entrance' }, { out: V(34.8, -24), in: V(29.4, -24), name: 'Emergency Department entrance' }];
+    const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+    const bestDoor = (from, to) => hospDoors.reduce((best, d) => { const c = flat(from, d.out) + flat(d.in, to); return !best || c < best.c ? { d, c } : best; }, null).d;
     if (here !== there && here !== 'outside') {
-      // leave this building: get to its ground floor first
+      // leave this building: get to its ground floor first, then the exit nearest to where you are going
       if (P.y > 2) return { pos: here === 'apartment' ? A.spots.floorElevator : H.spots.elevator2, label: g.label, step: 'Elevator — go down', final: false };
-      return { pos: here === 'apartment' ? A.spots.outside : new THREE.Vector3(0, 0.12, -16), label: g.label, step: 'Exit to Unity Avenue', final: false };
+      if (here === 'apartment') return { pos: A.spots.outside, label: g.label, step: 'Exit to Unity Avenue', final: false };
+      const d = hospDoors.reduce((b, x) => (flat(P, x.in) + flat(x.out, g.pos) < flat(P, b.in) + flat(b.out, g.pos) ? x : b));
+      if (flat(P, d.in) > 1.6) return { pos: d.in, label: g.label, step: `Exit — ${d.name.replace(' entrance', '')}`, final: false };
+      return { pos: d.out, label: g.label, step: 'Go outside', final: false };
     }
     if (here === 'outside' && there !== 'outside') {
-      const door = there === 'apartment' ? A.spots.outside : new THREE.Vector3(0, 0.12, -16);
-      if (Math.hypot(P.x - door.x, P.z - door.z) > 2.5) return { pos: door, label: g.label, step: there === 'apartment' ? 'Harmony Court entrance' : 'Hospital entrance', final: false };
-      return { pos: there === 'apartment' ? A.spots.lobbyElevator : H.spots.reception, label: g.label, step: there === 'apartment' ? 'Lobby elevator' : 'Hospital lobby', final: false };
+      if (there === 'apartment') {
+        const door = A.spots.outside;
+        if (flat(P, door) > 2.5) return { pos: door, label: g.label, step: 'Harmony Court entrance', final: false };
+        return { pos: A.spots.lobbyElevator, label: g.label, step: 'Lobby elevator', final: false };
+      }
+      // the entrance that makes the shortest walk to the goal (ground floor goals) or the elevator (upper floors)
+      const target = g.pos.y > 2 ? H.spots.elevatorG : g.pos;
+      const d = bestDoor(P, target);
+      if (flat(P, d.out) > 2.2) return { pos: d.out, label: g.label, step: d.name, final: false };
+      return { pos: d.in, label: g.label, step: 'Go inside', final: false };
     }
     // same building, other floor
     return { pos: there === 'apartment' ? (P.y > 2 ? A.spots.floorElevator : A.spots.lobbyElevator) : (P.y > 2 ? H.spots.elevator2 : H.spots.elevatorG), label: g.label, step: `Elevator — ${g.pos.y > P.y ? 'go up' : 'go down'}`, final: false };
@@ -555,6 +572,8 @@ class Game {
         const urgent = this.cases.active.find((p) => p.comp); this.hud.setAlert(urgent ? `🚨 ${urgent.name} deteriorating — ${this.cases.slot(urgent.slotId)?.label}` : null);
         if (!overlays.open && !this.enc.active) { const n = this.nearest(); this.hud.setPrompt(n?.label); } else this.hud.setPrompt(null);
         this.drawBoard();
+        // timed medication rounds call the nurse: 08:00, 12:00, 18:00 and 22:00
+        if (S.onShift) { const hrNow = Math.floor(S.minutes / 60); const key = `${S.day}:${hrNow}`; if ([8, 12, 18, 22].includes(hrNow) && S.lastMedRound !== key) { S.lastMedRound = key; const due = this.cases.medRound(`${String(hrNow).padStart(2, '0')}:00`); if (due.length) { audio.notify(); toast(`💊 ${String(hrNow).padStart(2, '0')}:00 medication round — ${due.length} patient(s) need their medicines: ${due.map((p) => `${p.name} (${this.cases.slot(p.slotId)?.label})`).join(', ')}.`, 'warn', 8000); } } }
         if (this.shiftDue()) { if (!this._dueAt || S.day * 1440 + S.minutes - this._dueAt >= 120) { this._dueAt = S.day * 1440 + S.minutes; toast(`🏠 Your shift is due to end (${Math.floor(this.shiftMins() / 60)} h worked). Clock out at the Staff Locker and go home to rest — or keep caring a little longer.`, 'warn', 7000); } } else this._dueAt = 0;
         if (S.energy <= 0 && !this._tired) { this._tired = true; toast('😴 You are exhausted — eat and sleep soon.', 'warn', 6000); } if (S.energy > 20) this._tired = false;
       }

@@ -28,12 +28,19 @@ export class CaseManager {
     while (this.active.length < this.capacity() && guard++ < 12) { const c = this.admit(); if (c) out.push(c); }
     return out;
   }
-  admit(condId) {
+  admit(condId, opts = {}) {
     const S = this.S; const seed = hashStr(`${S.created}:${S.nextPatientId}:${Date.now()}`); const r = mulberry(seed); // new faces and cases every time
     const used = new Set(this.active.map((p) => p.slotId));
     const recent = S.patients.slice(-12).map((p) => p.condId);
     let cands = ALL_CONDITIONS.filter((c) => this.slots.some((s) => s.unit === UNIT_OF[c.unit] && !used.has(s.id)));
     if (condId) cands = cands.filter((c) => c.id === condId);
+    else {
+      // pick the ward first (each with a free bed equally likely), then a condition there:
+      // ICU, emergency, medical-surgical ward, maternity and paediatrics all get patients
+      const units = [...new Set(cands.map((c) => c.unit))];
+      const unit = units.length ? units[Math.floor(r() * units.length)] : null;
+      if (unit) cands = cands.filter((c) => c.unit === unit);
+    }
     const fresh = cands.filter((c) => !recent.includes(c.id));
     const cond = pick(r, fresh.length ? fresh : cands); if (!cond) return null;
     const free = this.slots.filter((s) => s.unit === UNIT_OF[cond.unit] && !used.has(s.id));
@@ -53,10 +60,20 @@ export class CaseManager {
       admitDay: S.day, hday: 1, los, progress: 0, status: 'new', // new → admitted → review → ready → discharged
       doneToday: [], lastDay: S.day, score: { ok: 0, total: 0 }, comp: null, compsSeen: [], notes: [], vit: { ...cond.vit }, seed,
     };
+    // about half the patients are handed over from the previous shift already
+    // admitted, so a shift starts with a mix of reviews, medicines, procedures
+    // and the occasional deterioration — not only admission clerking
+    if (!condId && opts.handover !== false && r() < (opts.handoverChance ?? 0.5)) {
+      p.status = 'review'; p.hday = randInt(r, 2, Math.max(2, Math.min(los, cond.los[1]) - 1)); p.admitDay = S.day - (p.hday - 1);
+      p.progress = Math.min(80, (p.hday - 1) * (100 / Math.max(1, cond.los[0])) * (0.45 + r() * 0.3));
+      p.handover = true; p.notes.push(`Handed over on hospital day ${p.hday}: admitted with ${cond.name}.`);
+      if (cond.comps.length && r() < 0.18) { const i = Math.floor(r() * cond.comps.length); p.comp = { i, rhythm: /fibrillation|cardiac arrest/i.test(cond.comps[i][0]) ? 'vf' : /tachycardia/i.test(cond.comps[i][0]) ? 'vt' : null }; }
+    }
     S.patients.push(p);
     if (S.patients.length > 80) S.patients.splice(0, S.patients.length - 80);
     this.place(p);
-    this.store.log(`New admission: ${name} → ${slot.label} (${cond.name}).`, 'admit');
+    if (p.handover) this.trend(p);
+    this.store.log(p.handover ? `Handover: ${name} → ${slot.label} (${cond.name}, day ${p.hday}).` : `New admission: ${name} → ${slot.label} (${cond.name}).`, 'admit');
     return p;
   }
   place(p) {
@@ -118,10 +135,11 @@ export class CaseManager {
     if (p.status === 'new') return [{ id: 'admit', label: 'Admission: clerk, examine, diagnose, plan, first medications' }];
     const t = [];
     if (p.comp) t.push({ id: 'comp', label: 'URGENT: patient deteriorating — assess and act', urgent: true });
+    if (p.medsDue && p.status !== 'ready') t.push({ id: 'meds', label: `💊 Medicines due now (${p.medsDue} round) — check and give`, due: true });
     if (p.status === 'ready') t.push({ id: 'discharge', label: 'Discharge: teaching, medicines reconciliation, follow-up' });
     else {
       if (!p.doneToday.includes('review')) t.push({ id: 'review', label: `Daily review (hospital day ${p.hday}): observations, results, ward-round decisions` });
-      if (!p.doneToday.includes('meds')) t.push({ id: 'meds', label: 'Medication round with safety checks' });
+      if (!p.doneToday.includes('meds') && !p.medsDue) t.push({ id: 'meds', label: 'Medication round with safety checks' });
       if (!p.doneToday.includes('proc')) t.push({ id: 'proc', label: 'Nursing procedure due' });
     }
     return t;
@@ -137,6 +155,7 @@ export class CaseManager {
     const gain = { admit: 0.55, review: 0.45, meds: 0.3, proc: 0.25, comp: 0 }[task] ?? 0.2;
     let delta = perDay * gain * (0.4 + quality * 0.9) * (extra ? 0.6 : 1);
     if (task === 'admit') { p.status = 'admitted'; p.doneToday.push('review', 'meds'); }
+    if (task === 'meds' || task === 'admit') p.medsDue = null;
     if (task === 'comp') { if (quality >= 0.6) { p.compsSeen.push(p.comp.i); p.comp = null; } else { delta = -perDay * 0.3; } }
     if (task === 'review' && p.status === 'admitted') p.status = 'review';
     p.progress = Math.max(0, Math.min(100, p.progress + delta));
@@ -145,7 +164,7 @@ export class CaseManager {
       p.early = p.hday < c.los[0];
     }
     this.trend(p);
-    const slot = this.slot(p.slotId); if (slot) slot.call = p.comp ? 'call' : null;
+    const slot = this.slot(p.slotId); if (slot) slot.call = p.comp || p.medsDue ? 'call' : null;
     return delta;
   }
   discharge(p) {
@@ -163,9 +182,22 @@ export class CaseManager {
     if (p.hday >= c.los[0]) return `Hospital day ${p.hday} — within the normal range of ${c.los[0]}–${c.los[1]} days for ${c.name}.`;
     return `You reached the discharge milestones on hospital day ${p.hday}. In real practice, uncomplicated ${c.name} usually needs ${c.los[0]}–${c.los[1]} days in hospital. ${c.timeline} Time in hospital is needed for treatment to take effect, for monitoring to confirm stability (observations, repeat results, response to therapy) and for safe discharge planning. In the game, your efficient, accurate care sped this up.`;
   }
+  /** A timed medication round: every admitted patient on medicines needs them now. */
+  medRound(label) {
+    const due = [];
+    for (const p of this.active) {
+      if (p.status === 'new' || p.status === 'ready' || !condById(p.condId)?.orders?.length) continue;
+      p.medsDue = label; due.push(p);
+      const slot = this.slot(p.slotId); if (slot) slot.call = 'call';
+    }
+    return due;
+  }
   allTasks() {
     const out = [];
     for (const p of this.active) for (const t of this.tasks(p)) out.push({ p, t, slot: this.slot(p.slotId) });
-    return out.sort((a, b) => (b.t.urgent ? 1 : 0) - (a.t.urgent ? 1 : 0));
+    // urgent first; otherwise a different order each day so the shift is never the same
+    const key = (x) => hashStr(`${this.S.day}:${x.p.pid}:${x.t.id}:${this.S.created}`);
+    const pri = (x) => (x.t.urgent ? 2 : x.t.due ? 1 : 0);
+    return out.sort((a, b) => pri(b) - pri(a) || key(a) - key(b));
   }
 }

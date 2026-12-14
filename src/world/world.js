@@ -55,6 +55,7 @@ export class World {
     });
     this.scene.add(ch.root);
     this.player = new Player(this.engine, this.reg, ch, this.audio);
+    this.player.extraColliders = () => (this.player.indoor ? null : this.city?.carBoxes?.());
     return this.player;
   }
 
