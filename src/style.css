@@ -430,3 +430,11 @@ html.calm *, html.calm *::before, html.calm *::after { animation: none !importan
 .dyk { box-shadow: 0 0 0 0 rgba(255, 200, 60, 0); }
 .opt { transition: transform 0.12s, background 0.2s, border-color 0.2s; } .opt:active { transform: scale(0.98); }
 html.calm .enc-body.turn > *, html.calm .rationale, html.calm .terms, html.calm .simple, html.calm .dyk { animation: none; }
+
+/* quick medication round: tick to give */
+.mar { display: flex; align-items: center; gap: 12px; padding: 12px; margin: 8px 0; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.03); cursor: pointer; transition: border-color 0.2s, background 0.2s; font-size: calc(14px * var(--ts, 1)); line-height: 1.45; }
+.mar input { width: 26px; height: 26px; accent-color: #2bd3a0; flex: none; cursor: pointer; }
+.mar.on { border-color: rgba(43, 211, 160, 0.7); background: rgba(43, 211, 160, 0.09); }
+.mar .mar-tick { font-size: 12px; font-weight: 800; color: var(--dim, #8aa); opacity: 0.6; }
+.mar.on .mar-tick { color: #2bd3a0; opacity: 1; }
+.mar-id { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); margin-top: 8px; flex-wrap: wrap; }
