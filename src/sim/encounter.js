@@ -373,7 +373,7 @@ export class Encounters {
     // safety traps: an allergy always counts; otherwise sometimes one (rarely two) unsafe orders
     const allergyMatch = (d) => p.allergy && (d.n.toLowerCase().includes(p.allergy.toLowerCase().slice(0, 5)) || (p.allergy === 'Penicillin' && /cillin|penem|amoxiclav/i.test(d.n)) || (p.allergy === 'NSAIDs' && /NSAID/i.test(d.c)) || (p.allergy === 'Morphine' && /morphine/i.test(d.n)) || (p.allergy === 'Sulfonamides' && /sulfa|trimoxazole/i.test(d.n)));
     for (const x of due) if (allergyMatch(x.d)) x.trap = 'allergy';
-    const roundId = !due.some((x) => x.trap) && r() < 0.1; // wrong wristband: nothing may be given
+    const roundId = !due.some((x) => x.trap) && r() < 0.08; // wristband does not match the chart: nothing may be given
     if (!roundId && !due.some((x) => x.trap)) {
       const nT = r() < 0.55 ? (r() < 0.25 && due.length > 2 ? 2 : 1) : 0;
       for (const x of shuffle(r, due).slice(0, nT)) {
@@ -390,7 +390,22 @@ export class Encounters {
     // ---- the chart: one screen, tick the box for each medicine you will give
     if (!inAdmission) this.setSteps(2, 0);
     this.clear(); this.tick(2 + due.length);
-    const idShown = roundId ? `${p.name.split(' ')[0]} ${pick(r, ['Adeyemi', 'Okoro', 'Smith', 'Mensah'])}` : p.name;
+    // identity check as on a real ward: the chart and the wristband, side by
+    // side, compared on two identifiers (name + date of birth + hospital number)
+    const yr = new Date().getFullYear(); const age = Math.max(0, Math.floor(p.age));
+    const dd = 1 + (p.pid * 7) % 28, mm = 1 + (p.pid * 5) % 12;
+    const dob = p.age < 1 ? `${String(dd).padStart(2, '0')}/${String(((mm + 5) % 12) + 1).padStart(2, '0')}/${yr}` : `${String(dd).padStart(2, '0')}/${String(mm).padStart(2, '0')}/${yr - age}`;
+    const hosp = String(100000 + p.pid * 37);
+    const chart = { name: p.name, dob, hosp };
+    const band = { ...chart };
+    let idWhat = '';
+    if (roundId) {
+      const k = Math.floor(r() * 3);
+      if (k === 0) { band.hosp = hosp.slice(0, 3) + hosp[4] + hosp[3] + hosp.slice(5); if (band.hosp === hosp) band.hosp = String(+hosp + 9); idWhat = `the hospital number on the wristband (${band.hosp}) does not match the chart (${hosp})`; }
+      else if (k === 1) { const [d1, m1, y1] = dob.split('/'); band.dob = `${d1}/${m1}/${+y1 - 1 - Math.floor(r() * 9)}`; idWhat = `the date of birth on the wristband (${band.dob}) does not match the chart (${dob})`; }
+      else { band.name = `${p.name.split(' ')[0]} ${pick(r, ['Adeyemi', 'Okoro', 'Smith', 'Mensah', 'Okafor', 'Bello'].filter((x) => !p.name.endsWith(x)))}`; idWhat = `the surname on the wristband (${band.name}) does not match the chart (${p.name}) — same first name, different patient`; }
+    }
+    const idRow = (lbl, o, isBand) => h(`div.id-card${isBand ? '.band' : ''}`, h('div.id-lbl', lbl), h('div', h('b', o.name)), h('div.id-f', h('span', 'DOB ', h('b', o.dob)), h('span', 'No. ', h('b', o.hosp))), isBand ? h('div.barcode') : null);
     const boxes = due.map((x, i) => {
       const cb = h('input', { type: 'checkbox', id: `mar-${i}` });
       const card = h('label.mar', { for: `mar-${i}` }, cb, h('div.grow',
@@ -403,7 +418,8 @@ export class Encounters {
     });
     this.ui.body.append(h('h3', `💊 Medicines due — ${due.length}`),
       h('div.small.mute', 'Tick each medicine that is safe to give. Leave unticked anything unsafe. Check the wristband, allergy, other medicines and the latest check.'),
-      h('div.mar-id', h('span', '🪪 ', h('b', idShown), ` · Hosp. no. ${100000 + p.pid * 37}`), p.allergy ? h('span.allergy', `ALLERGY: ${p.allergy}`) : h('span.tag', 'No known allergies')),
+      h('div.id-check', idRow('📋 Prescription chart', chart, false), idRow('🪪 Wristband', band, true)),
+      h('div.small', { style: { margin: '6px 0 0' } }, p.allergy ? h('span.allergy', `ALLERGY: ${p.allergy}`) : h('span.tag', 'No known allergies'), ' Match name, date of birth and hospital number before anything is given.'),
       h('div.small', { style: { margin: '6px 0' } }, h('b', 'Other medicines: '), current.join(', ') || 'none', ' · ', h('b', 'Obs: '), vitalsText(p.vit)),
       ...boxes.map((x) => x.card));
     const go = h('button.btn.primary', 'Confirm round ✓', h('span.kbd.k-enter', '↵'));
@@ -414,7 +430,7 @@ export class Encounters {
     const scores = []; const res = [];
     for (const [i, x] of due.entries()) {
       const give = boxes[i].cb.checked; const unsafe = roundId || !!x.trap;
-      const why = roundId ? 'the wristband name does not match the chart — wrong-patient risk' : x.reason;
+      const why = roundId ? `${idWhat} — wrong-patient risk, so nothing is given until identity is confirmed` : x.reason;
       if (unsafe && !give) { st.errorsCaught++; this.record(true, 3, 'Fundamentals & Safety'); scores.push(1); res.push([x, 'caught', why]); }
       else if (unsafe) { st.errorsMissed++; this.record(false, 3, 'Fundamentals & Safety'); scores.push(0); res.push([x, 'missed', why]); }
       else if (!give) { this.record(false, 2, 'Pharmacology'); scores.push(0.3); res.push([x, 'needless']); }
