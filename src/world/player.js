@@ -115,7 +115,7 @@ export class Player {
     if (this.auto && !this.focus) [mx, mz, autoRun] = this.autoStep(dt);
     const len = Math.hypot(mx, mz);
     const run = autoRun || ((this.keys.ShiftLeft || this.keys.ShiftRight) && len > 0) || Math.hypot(this.joy.x, this.joy.y) > 0.92;
-    const speed = run ? 6.2 : 2.6;
+    const speed = autoRun ? 8 : run ? 6.2 : 2.6; // click-to-visit moves at a brisk jog
     if (len > 0.05) {
       mx /= Math.max(1, len); mz /= Math.max(1, len);
       const fwd = new THREE.Vector3(Math.sin(this.camYaw), 0, Math.cos(this.camYaw));

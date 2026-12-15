@@ -3,14 +3,14 @@
 // open), smoothed into straight runs, and followed by the player controller.
 // Lifts are taken automatically between floors.
 
-const CELL = 0.4, PAD = 0.32;
+const CELL = 0.25, PAD = 0.2;
 
 /** Plan a walkable path on one floor. Returns [{x,z}…] or null. */
 export function findPath(reg, doorSet, y, from, to) {
   const minX = Math.min(from.x, to.x) - 14, maxX = Math.max(from.x, to.x) + 14;
   const minZ = Math.min(from.z, to.z) - 14, maxZ = Math.max(from.z, to.z) + 14;
   const W = Math.ceil((maxX - minX) / CELL), H = Math.ceil((maxZ - minZ) / CELL);
-  if (W * H > 600000) return null;
+  if (W * H > 1200000) return null;
   const blocked = new Uint8Array(W * H);
   for (const c of reg.colliders) {
     if (doorSet.has(c) || !(c.y0 < y + 1.6 && c.y1 > y + 0.2)) continue;
@@ -23,7 +23,7 @@ export function findPath(reg, doorSet, y, from, to) {
   const cellOf = (p) => [Math.min(W - 1, Math.max(0, Math.floor((p.x - minX) / CELL))), Math.min(H - 1, Math.max(0, Math.floor((p.z - minZ) / CELL)))];
   const free = ([i, j]) => { // nearest open cell (the bedside spot may touch the bed)
     if (!blocked[j * W + i]) return [i, j];
-    for (let r = 1; r < 8; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
+    for (let r = 1; r < 14; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
       const a = i + di, b = j + dj; if (a >= 0 && b >= 0 && a < W && b < H && !blocked[b * W + a]) return [a, b];
     }
     return null;
