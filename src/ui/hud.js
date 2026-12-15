@@ -54,7 +54,18 @@ export class HUD {
     el.firstChild.style.transform = `translate(${j.x * 40}px, ${j.y * 40}px)`;
   }
   setZone(t) { if (this._z !== t) { this._z = t; this.zone.textContent = t || ''; this.zone.classList.toggle('hidden', !t); } }
-  setObjective(title, text) { this.obj.innerHTML = ''; if (!text) { this.obj.classList.add('hidden'); return; } this.obj.classList.remove('hidden'); this.obj.append(h('b', title), text); }
+  /** Objective panel; with a patient it gets a "Go" button that walks you there. */
+  setObjective(title, text, p) {
+    const key = `${title}|${text}|${p?.pid ?? ''}`; if (key === this._ok) return; this._ok = key;
+    this.obj.innerHTML = ''; if (!text) { this.obj.classList.add('hidden'); return; } this.obj.classList.remove('hidden'); this.obj.append(h('b', title), text);
+    if (p) this.obj.append(h('button.btn.small.primary.go-btn', { onclick: (e) => { e.stopPropagation(); this.g.travelTo(p); } }, '🚶 Go there'));
+  }
+  /** "Walking to…" chip while the nurse walks on their own, with Stop. */
+  setTravel(text, onStop) {
+    if (!this.trav) { this.trav = h('div.travel-chip.hidden'); this.root.append(this.trav); }
+    this.trav.classList.toggle('hidden', !text); this.trav.innerHTML = '';
+    if (text) this.trav.append(h('span', text), h('button.btn.small', { onclick: onStop }, '✋ Stop'));
+  }
   setPrompt(label) {
     if (this._p === label) return; this._p = label;
     this.act.classList.toggle('hidden', !label);

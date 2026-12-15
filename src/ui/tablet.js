@@ -73,7 +73,7 @@ function patients(g, body, m) {
       h('div.small', { style: { margin: '6px 0' } }, known ? `Working diagnosis: ${c.name}` : `Presenting complaint: "${c.cc}" — awaiting clerking`),
       h('div.row', h('span.small.mute', `Hospital day ${p.hday} · usual stay ${c.los[0]}–${c.los[1]} d`), h('div.bar.grow', h('i', { style: { width: `${p.progress}%` } })), h('span.small', `${Math.round(p.progress)}%`)),
       h('div.col', { style: { marginTop: '8px', gap: '4px' } }, tasks.map((t) => h('div.small', { style: { color: t.urgent ? '#ff8a9a' : '' } }, `• ${t.label}`))),
-      h('div.row', { style: { marginTop: '8px' } }, h('button.btn.small', { onclick: () => { g.setWaypoint(slot, p); m.close(); } }, '📍 Set waypoint'), h('button.btn.small', { onclick: () => notes(p, c) }, 'Case notes'))));
+      h('div.row', { style: { marginTop: '8px' } }, h('button.btn.small.primary', { onclick: () => { m.close(); g.travelTo(p); } }, '🚶 Go to bedside'), h('button.btn.small', { onclick: () => { g.setWaypoint(slot, p); m.close(); } }, '📍 Set waypoint'), h('button.btn.small', { onclick: () => notes(p, c) }, 'Case notes'))));
   }
 }
 function notes(p, c) {

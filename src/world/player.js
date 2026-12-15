@@ -111,9 +111,11 @@ export class Player {
       if (k.KeyA || k.ArrowLeft) mx += 1; if (k.KeyD || k.ArrowRight) mx -= 1;
       mx -= this.joy.x; mz -= this.joy.y;
     }
+    let autoRun = false;
+    if (this.auto && !this.focus) [mx, mz, autoRun] = this.autoStep(dt);
     const len = Math.hypot(mx, mz);
-    const run = ((this.keys.ShiftLeft || this.keys.ShiftRight) && len > 0) || Math.hypot(this.joy.x, this.joy.y) > 0.92;
-    const speed = run ? 6.2 : 2.6;
+    const run = autoRun || ((this.keys.ShiftLeft || this.keys.ShiftRight) && len > 0) || Math.hypot(this.joy.x, this.joy.y) > 0.92;
+    const speed = autoRun ? 8 : run ? 6.2 : 2.6; // click-to-visit moves at a brisk jog
     if (len > 0.05) {
       mx /= Math.max(1, len); mz /= Math.max(1, len);
       const fwd = new THREE.Vector3(Math.sin(this.camYaw), 0, Math.cos(this.camYaw));
@@ -146,6 +148,28 @@ export class Player {
     ch.root.rotation.y = this.yaw;
     ch.update(dt, v);
     this.updateCamera(dt);
+  }
+
+  /** Walk a planned path on your own (click-to-visit). Calls auto.done(ok). */
+  walkPath(path) {
+    return new Promise((done) => { this.auto = { path, i: 0, done, t: 0, last: this.position.clone(), stuck: 0 }; });
+  }
+  stopAuto(ok = false) { const a = this.auto; if (!a) return; this.auto = null; this.vel.multiplyScalar(0.3); a.done(ok); }
+  autoStep(dt) {
+    const a = this.auto; const p = this.position;
+    let tgt = a.path[a.i]; let dx = tgt.x - p.x, dz = tgt.z - p.z, d = Math.hypot(dx, dz);
+    const last = a.i >= a.path.length - 1;
+    if (!last && d < 0.5) { a.i++; tgt = a.path[a.i]; dx = tgt.x - p.x; dz = tgt.z - p.z; d = Math.hypot(dx, dz); }
+    if (last && d < 0.3) { this.stopAuto(true); return [0, 0, false]; }
+    // not getting anywhere (a closing door, someone in the way): hop to the next point
+    if ((a.t += dt) > 1.2) { if (p.distanceTo(a.last) < 0.35) { a.stuck++; p.x = tgt.x; p.z = tgt.z; if (a.stuck > 5) { this.stopAuto(false); return [0, 0, false]; } } a.t = 0; a.last.copy(p); }
+    let rem = d; for (let k = a.i; k < a.path.length - 1; k++) rem += Math.hypot(a.path[k + 1].x - a.path[k].x, a.path[k + 1].z - a.path[k].z);
+    const wx = dx / d, wz = dz / d;
+    // the camera swings round behind the nurse as they turn corners
+    let dy = Math.atan2(wx, wz) - this.camYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); this.camYaw += dy * Math.min(1, dt * 2.2);
+    const fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw);
+    const sc = Math.min(1, d / 0.6 + 0.35);
+    return [(wx * fz - wz * fx) * sc, (wx * fx + wz * fz) * sc, rem > 3];
   }
 
   updateCamera(dt) {
