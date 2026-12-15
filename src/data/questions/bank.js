@@ -18,6 +18,7 @@ import { genCoding } from './genCoding.js';
 import { genErrorsLabs } from './genErrorsLabs.js';
 import { genSyllabus } from './genSyllabus.js';
 import { genPatho } from './genPatho.js';
+import { genCases2 } from './genCases2.js';
 import { genPriority, genCanWait, genDelegation, genABG, genEWS, genIVCalc, genPaedCalc, genMiscCalc, genLabValues, genConditionSATA, genDrugSafety } from './genExam.js';
 import { rngFor, shuffle } from './common.js';
 
@@ -138,6 +139,8 @@ const STEPS = [
   () => { add(genMiscCalc()); add(genLabValues()); },
   ...[0, 1, 2].map((i) => () => add(genConditionSATA(i, 3))),
   ...[0, 1, 2, 3].map((i) => () => add(genDrugSafety(i, 4))),
+  // 5,000+ more unfolding case studies
+  ...[0, 1, 2, 3].map((i) => () => add(genCases2(i))),
 ];
 let stepI = 0; const items = [];
 const add = (arr, prefix) => arr.forEach((q, i) => { if (q) items.push(q.id ? q : { ...q, id: `${prefix}-${i}`, style: q.style || (q.cat === 'Clinical Skills Stations' ? 'station' : i % 3 === 0 ? 'board' : 'licensure'), sub: q.sub || 'Core', why: q.why || null }); });
@@ -166,7 +169,7 @@ function finish() {
 const bankWaiters = [];
 export const bankReady = () => !!BANK;
 /** Last known size of the bank (for the menu before it has finished building). */
-export const bankTotalHint = () => { try { return +localStorage.getItem('bac_bank_total') || 95000; } catch { return 95000; } };
+export const bankTotalHint = () => { try { return +localStorage.getItem('bac_bank_total') || 101000; } catch { return 101000; } };
 export function getBank() {
   if (BANK) return BANK;
   while (stepI < STEPS.length) STEPS[stepI++]();

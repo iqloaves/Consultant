@@ -57,10 +57,10 @@ URL options:
 - **Every shift is mixed.** Wards are picked at random (ICU, emergency, medical-surgical ward, maternity, paediatrics), and about half the patients are handed over from the last shift already admitted. A shift starts with reviews, medicines, procedures and the odd deterioration, not only clerking. Tasks come in a different order each day. When a patient is discharged, a new one arrives soon after.
 - **Medication rounds call you** at 08:00, 12:00, 18:00 and 22:00. Every admitted patient on medicines shows "Medicines due now", their call bell lights, and the guide takes you there.
 - **Clerking** stays on screen after your fifth question so you can read the answer. It then shows **"What the history tells you"**: the key points a full history captures and the difficult words explained. After you name the most likely diagnosis, **"Understanding …"** explains the pathology (what is wrong) and the pathophysiology (step by step), why the patient looks that way, what it means for nursing care, and the key words.
-- **Know your drug**: after every administration, a full drug card shows class, uses, usual dose and route, checks, monitoring, side effects, contraindications, interactions and patient teaching. A question follows on one of them (dose, interaction, side effect, monitoring, caution or class).
+- **Know your drug**: after every round, a full drug card shows class, uses, usual dose and route, checks, monitoring, side effects, contraindications, interactions and patient teaching. A question follows on one of them (dose, interaction, side effect, monitoring, caution or class).
 - **Every visit is different.** Procedures are picked at random each visit from the condition's own skills plus everyday nursing skills, never the same one twice in a row. Medication rounds rotate through the prescriptions, conversations vary, and new admissions bring new faces and cases.
 - Patients lie under a hospital sheet and wear a gown with hospital pyjama trousers.
-- **Medication rounds** include deliberate traps: allergy conflicts, ten-fold doses, wrong-patient wristbands, wrong routes, breached hold parameters and serious drug–drug interactions with the patient’s current medicines. You then do the specific pre-administration check and a draw-up calculation.
+- **Medication rounds cover every medicine due**, not just one: usually two or three of the condition's prescriptions, plus a regular medicine (such as amlodipine or omeprazole) when the chart would otherwise hold only one. Newborns can have a single medicine when that is all they need. You choose **Give** or **Withhold** for each medicine, then sign the round. Rounds include deliberate traps: allergy conflicts, ten-fold doses, wrong-patient wristbands (which stop the whole round), wrong routes, breached hold parameters and serious drug–drug interactions with the patient’s other medicines. You then do the specific pre-administration check, a draw-up calculation, and read a **Know your drugs** card for every medicine on the round.
 - **Procedures** are interactive mini-games:
   - manual BP with Korotkoff sounds
   - 12-lead electrode placement
@@ -79,17 +79,23 @@ URL options:
 - **Condition of the day** (Tablet → Today's condition): every game day brings one condition, which is four a day at the default clock. Each comes with its pathophysiology shown as a numbered chain of events, why the patient looks the way they do, what it means for nursing care, the key words, and a quiz. Reading it gives +15 XP once a day.
 - The bank includes **pathophysiology questions** for all 54 bedside conditions: the summary, the chain of events in order, "what happens next?", why the signs appear, and the nursing care that follows. It also has "what does this word mean?" questions for every glossary term.
 
+### Mastery: read to progress
+- **The goal is to master every care plan in the game** (238: the 54 bedside conditions and the care-plan catalogue). Tablet → **Mastery** shows plans mastered, plans started and overall mastery, with a search and filters. The Career tab and the objective panel show the goal too.
+- **Read to progress:** after every successful care (60% or better), the bedside panel shows a plan to read: the patient's own plan until you know it well, then other unmastered plans, usually from the same body system. It covers key features, the pathophysiology chain, typical observations, confirming tests, nursing care, first-line management, "if this happens… do this", complications, teaching and key words. The button unlocks once you scroll to the end and have spent a few seconds on the page. One question on the plan follows.
+- **How mastery grows:** reading a plan +20, its check question +15, caring well for a patient who has it +15, and each correct bank answer about it +3. A plan is mastered at 100% with at least two full readings. Any plan can also be read from the Mastery tab.
+- **Did you know?** A short fact (a key word explained, an antidote, drug teaching, why signs appear, a normal range or "if this happens, do this") appears on every reading, in the Mastery tab, and every few minutes while you walk about.
+
 ### The multidisciplinary team
 The hospital is staffed by a full multidisciplinary team, men and women in every role: physiotherapists, a dietitian, a speech and language therapist, a ward pharmacist, a diabetes specialist nurse, a foundation doctor, a consultant anaesthetist, a radiographer, a paramedic, a mental health liaison nurse, a social worker, an occupational therapist, a clinical coder, an obstetrician, an obstetric anaesthetist, a paediatrician, a phlebotomist, a healthcare assistant, a porter, a housekeeper, a surgeon, a chaplain and a biomedical scientist. Walk up to any of them to hear what they are working on, learn their role in the team, and take a short drill in their field.
 
-### The question bank (95,000+ original items)
+### The question bank (101,000+ original items)
 - Styles mirror licensure, board-CBT and clinical-station exams without using any trademarked exam names:
   - single best answer
   - select all that apply
   - ordered steps
   - numeric entry
   - ECG strips
-  - six-step unfolding case studies
+  - six-step unfolding case studies (5,800+: every bedside condition and every catalogue plan appears as many different patients, each with its own observations, clues and route through the six steps)
 - **Four tiers for every rank:** Beginner, Intermediate, Advanced and Expert. Each question's tier is drawn at random, and its answer options are reshuffled every time it is shown.
 - **Practice difficulty** (Practice tab or Settings): Easy only, Lean easy, Random (default), Lean hard or Hard only. Promotion exams and adaptive mocks ignore it, and promotion still needs Advanced and Expert answers.
 - Domains:
@@ -140,7 +146,7 @@ The tablet's Clinical Library has a **Care Plans** tab: every condition's full p
 To grow the banks, see **[docs/EXPANDING_BANKS.md](docs/EXPANDING_BANKS.md)** ("expand banks" grows every bank together).
 
 ## Controls
-WASD move · Shift run · click to capture the mouse · mouse wheel zoom · **E** interact · **Tab** tablet · **P** patients · **Q** practice · **M** guide · **Esc** close. Touch: put your thumb anywhere on the left side and a joystick appears under it (push fully to run); the right side looks around. The glowing **PRESS E / TAP** button at the bottom shows what you can use; click or tap it, or the round TAP button. In bedside questions, keys **1–8 / A–H** pick an answer and **Enter** confirms or continues. Settings has **Text size** (Normal, Large, Extra large) and **Calm mode**, which turns off pulsing and flashing; calm mode is also on automatically if your device asks for reduced motion.
+WASD move · Shift run · click to capture the mouse (move it sideways to turn) · mouse wheel raises or lowers the drone camera · **E** interact · **Tab** tablet · **P** patients · **Q** practice · **M** guide · **Esc** close. Touch: put your thumb anywhere on the left side and a joystick appears under it (push fully to run); the right side turns the view (drag sideways) and zooms the drone (drag up or down). The glowing **PRESS E / TAP** button at the bottom shows what you can use; click or tap it, or the round TAP button. In bedside questions, keys **1–8 / A–H** pick an answer and **Enter** confirms or continues. Settings has **Text size** (Normal, Large, Extra large) and **Calm mode**, which turns off pulsing and flashing; calm mode is also on automatically if your device asks for reduced motion.
 
 ## Code map
 ```
@@ -155,14 +161,16 @@ src/ui/      DOM kit, HUD/minimap, quiz runner, ECG renderer, tablet, screens
 
 - A **compass at the top of the screen** always points to where you should go next, with the place and the distance. A glowing **arrow at your feet** points the same way and a **beacon of light** marks the spot. When the destination is on another floor or in another building, it first sends you to the right elevator or entrance.
 - When you reach something you can use, a pulsing prompt says **Press E to use** (keyboard) or **TAP to use** (touch), and phones show a large **TAP** button.
-- The joystick on phones is labelled **MOVE**; drag anywhere else to look around.
+- The joystick on phones is labelled **MOVE**; drag on the right side to turn the view.
+- **Drone camera:** the view is always from the top, fairly high above the nurse. Indoors, everything above head height on your floor (walls, ceilings, upper floors) is cut away so rooms read like a plan. At the bedside the drone drops lower over the bed.
+- **Movement is never left locked.** When care ends, you can walk again at once. If the stick or the movement keys do nothing, a note says why, for example that a bedside panel or another window is still open.
 
 - Outside, the pointer leads to whichever hospital entrance (main doors or the Emergency Department) makes the shorter walk. Inside, it leads to the nearest exit for where you are going.
 - The nurse moves in small sub-steps, so walls, doors, parked cars and moving traffic are solid, even at low frame rates.
 
 ## Performance
 
-- **Fast loading:** the menu appears as soon as the 3D world is built; the 28,000+ question bank finishes building in the background. Painted scenery textures are saved in the browser after the first visit, so later visits skip the slowest part of loading. Phones and Low quality paint textures at half resolution.
+- **Fast loading:** the menu appears as soon as the 3D world is built; the 100,000+ question bank finishes building in the background. Painted scenery textures are saved in the browser after the first visit, so later visits skip the slowest part of loading. Phones and Low quality paint textures at half resolution.
 - **Auto graphics:** unless you pick a level, graphics quality is chosen from your network (connection type, speed, data saver) and device (memory, CPU cores), and changes automatically if the connection changes. Settings → Graphics quality → Auto.
 - **Smooth play:** characters on other floors, or far away, are not drawn, and distant characters drop their small details. Only bedside monitors within reading distance animate. If frames run slow, the game lowers its render resolution automatically (down to 55%) and raises it again when there is headroom.
 - **Game speed:** movement, animation and the world run at 1.75x. The in-game clock keeps its own rate (Settings → Game clock speed).

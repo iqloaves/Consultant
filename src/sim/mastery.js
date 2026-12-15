@@ -1,0 +1,125 @@
+// Mastery of every care plan in the game — the long-term goal. Each plan (the
+// 54 simulated ward conditions and the care-plan catalogue) earns mastery
+// points from reading it, answering its check question, caring for a patient
+// who has it, and answering bank questions about it. A plan is mastered at 100
+// points with at least two full readings. "Did you know?" facts come from the
+// same knowledge.
+import { h } from '../ui/dom.js';
+import { ALL_CONDITIONS, vitalsText } from '../data/questions/genClinical.js';
+import { CAREPLANS, CP_SYSTEMS } from '../data/careplans/index.js';
+import { PATHO } from '../data/patho.js';
+import { DRUGS, SYSTEM_NAMES } from '../data/drugs.js';
+import { GLOSSARY } from '../data/glossary.js';
+import { NORMS } from '../data/careplans/index.js';
+import { shuffle, pick, similar } from '../data/questions/common.js';
+import { termsBox } from '../ui/terms.js';
+
+export const MASTER_PTS = 100;
+export const MASTER_READS = 2;
+export const GAIN = { read: 20, check: 15, care: 15, answer: 3 };
+const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+let PLANS = null;
+/** Every care plan in the game, in one shape. */
+export function allPlans() {
+  if (PLANS) return PLANS;
+  PLANS = [
+    ...ALL_CONDITIONS.map((c) => ({ key: `w:${c.id}`, ward: c.id, name: c.name, sys: SYSTEM_NAMES[c.sys] || c.sys, sysKey: c.sys,
+      f: c.clue, v: vitalsText(c.vit), dx: c.ix[0] ? `${c.ix[0][0]}: ${c.ix[0][1]}` : c.clue, tests: c.ix, ro: c.ddx.map((d) => [d, `Favour ${c.name.toLowerCase()} when: ${c.clue}`]),
+      nd: [c.priority], i: c.nursing, m: c.mx, e: c.comps.map((x) => [`${x[0]} — ${x[1]}`, x[2]]), comps: c.comps.map((x) => x[0]).join(', '), ed: c.teach, los: c.los, patho: PATHO[c.id] })),
+    ...CAREPLANS.map((c) => ({ key: `c:${slug(c.n)}`, name: c.n, sys: CP_SYSTEMS[c.s], sysKey: c.s,
+      f: c.f, v: c.v, dx: `${c.dx[0]} → ${c.dx[1]}`, tests: c.t, ro: c.ro, nd: c.nd, i: c.i, m: c.m, e: c.e, comps: c.c, ed: c.ed })),
+  ];
+  return PLANS;
+}
+const byKey = () => (byKey.m ||= new Map(allPlans().map((p) => [p.key, p])));
+const byName = () => (byName.m ||= new Map(allPlans().map((p) => [p.name.toLowerCase(), p])));
+export const planByKey = (k) => byKey().get(k);
+export const planForCond = (condId) => byKey().get(`w:${condId}`);
+
+// ------------------------------------------------------------------ progress
+const book = (S) => (S.mastery ||= {});
+export function entry(S, key) { const b = book(S); return (b[key] ||= { pts: 0, reads: 0, cared: 0, day: 0 }); }
+export const pct = (S, key) => { const e = book(S)[key]; return e ? Math.min(100, Math.round((e.pts / MASTER_PTS) * 100)) : 0; };
+export const isMastered = (S, key) => { const e = book(S)[key]; return !!e && e.pts >= MASTER_PTS && e.reads >= MASTER_READS; };
+export function summary(S) {
+  const P = allPlans(); let mastered = 0, started = 0, sum = 0;
+  for (const p of P) { const v = pct(S, p.key); sum += v; if (v > 0) started++; if (isMastered(S, p.key)) mastered++; }
+  return { total: P.length, mastered, started, overall: Math.round(sum / P.length) };
+}
+/** Add points; returns {before, after, mastered: just mastered now}. */
+export function gain(S, key, pts, kind) {
+  const e = entry(S, key); const was = isMastered(S, key); const before = pct(S, key);
+  e.pts = Math.min(MASTER_PTS * 1.5, e.pts + pts);
+  if (kind === 'read') { e.reads++; e.day = S.day; }
+  if (kind === 'care') e.cared++;
+  return { before, after: pct(S, key), mastered: !was && isMastered(S, key) };
+}
+/** Bank answers feed mastery of the plan they are about. */
+export function fromAnswer(S, q, correct) {
+  if (!correct || !q) return;
+  const p = (q.cond && planForCond(q.cond)) || (q.tags?.[0] && byName().get(String(q.tags[0]).toLowerCase()));
+  if (p) gain(S, p.key, GAIN.answer, 'answer');
+}
+
+/** What to read after a successful care: this patient's plan until it is well
+ *  known, then an unmastered plan from the same body system, then any. */
+export function nextReading(S, condId, r = Math.random) {
+  const own = planForCond(condId);
+  if (own && (pct(S, own.key) < 60 || entry(S, own.key).reads < MASTER_READS)) return own;
+  const open = allPlans().filter((p) => !isMastered(S, p.key));
+  const same = open.filter((p) => own && (p.sysKey === own.sysKey || p.sys === own.sys));
+  return pick(r, same.length && r() < 0.7 ? same : open.length ? open : allPlans());
+}
+
+// ------------------------------------------------------------------- reading
+/** The reading page for a plan (shared by the bedside and the tablet). */
+export function readingEl(p) {
+  const sec = (t, ...kids) => [h('h4', { style: { margin: '12px 0 4px' } }, t), ...kids];
+  const ul = (xs) => h('ul.read-ul', xs.map((x) => h('li', x)));
+  const P = p.patho;
+  return h('div.reading',
+    h('div.small.mute', `${p.sys}${p.los ? ` · usual stay ${p.los[0]}–${p.los[1]} days` : ''}`),
+    P ? h('div.dx-sum', P.s) : null,
+    ...sec('Key features', h('p', p.f)),
+    P ? h('div.chain', P.chain.map((x, i) => h('div.chain-step', h('span.n', i + 1), h('span', x)))) : null,
+    P ? h('div.explain', h('b', 'Why the signs appear: '), P.signs) : null,
+    ...sec('Typical observations', h('p', p.v)),
+    ...sec('Confirming it', h('p', p.dx)),
+    ...sec('Tests and what they show', ul(p.tests.slice(0, 5).map(([t, f]) => `${t}: ${f}`))),
+    ...sec(p.ward ? 'First priority' : 'Nursing diagnoses', ul(p.nd)),
+    ...sec('Nursing care', ul(p.i.slice(0, 6))),
+    ...sec('First-line management', ul(p.m.slice(0, 5))),
+    ...sec('If this happens… do this', ul(p.e.slice(0, 3).map(([ev, a]) => h('span', h('b', ev), ' → ', a)))),
+    ...sec('Complications to watch', h('p', p.comps)),
+    ...sec('Teaching', ul(p.ed.slice(0, 4))),
+    ...[termsBox(p.f, p.i.join(' '), p.m.join(' '), P?.chain.join(' ') || '')].filter(Boolean));
+}
+
+/** One question on what was just read. */
+export function checkQuestion(p, r = Math.random) {
+  const others = shuffle(r, allPlans().filter((o) => o !== p && o.sysKey !== p.sysKey && !similar(o.name, p.name, 0.4)));
+  const kinds = [
+    ['Which nursing intervention belongs in this plan?', pick(r, p.i), others.map((o) => pick(r, o.i))],
+    ['Which first-line management belongs in this plan?', pick(r, p.m), others.map((o) => pick(r, o.m))],
+    ['Which teaching point is part of this plan?', pick(r, p.ed), others.map((o) => pick(r, o.ed))],
+    p.e.length && (() => { const [ev, a] = pick(r, p.e); return [`The patient: ${ev.charAt(0).toLowerCase() + ev.slice(1)}. What do you do?`, a, others.map((o) => o.e[0]?.[1])]; })(),
+    ['Which presentation fits this condition?', p.f, others.map((o) => o.f)],
+  ].filter((k) => k && k[1]);
+  const [stem, correct, pool] = pick(r, kinds);
+  const wrong = [...new Set(pool.filter((x) => x && x !== correct && !similar(x, correct, 0.34)))].slice(0, 3);
+  return { stem: `${p.name} — ${stem}`, correct, wrong, rat: `From the ${p.name} plan: ${correct}.` };
+}
+
+// ------------------------------------------------------------- did you know?
+export function didYouKnow(r = Math.random) {
+  const k = Math.floor(r() * 6);
+  if (k === 0) { const [t, d] = pick(r, GLOSSARY); return `“${t}” means: ${d}`; }
+  if (k === 1) { const d = pick(r, DRUGS.filter((x) => x.ant)); return `The antidote or reversal for ${d.n} is ${d.ant}.`; }
+  if (k === 2) { const d = pick(r, DRUGS.filter((x) => x.teach)); return `${d.n} (${d.c}): ${d.teach}.`; }
+  if (k === 3) { const p = pick(r, allPlans().filter((x) => x.patho)); return `${p.name}: ${p.patho.signs}`; }
+  if (k === 4) { const n = pick(r, Object.keys(NORMS)); return `The normal range for ${n} is ${NORMS[n]}.`; }
+  const p = pick(r, allPlans().filter((x) => x.e.length)); const [ev, a] = pick(r, p.e);
+  return `In ${p.name}, if the patient ${ev.charAt(0).toLowerCase() + ev.slice(1)} → ${a}.`;
+}
+export const dykBox = (r) => h('div.dyk', h('b', '💡 Did you know? '), didYouKnow(r));

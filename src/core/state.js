@@ -90,6 +90,7 @@ export class Store {
       if (!correct && i < 0) { m.push(q.id); if (m.length > 600) m.shift(); }
       if (correct && i >= 0) m.splice(i, 1);
     }
+    this.emit('answer', { q, correct });
     const xp = Math.round((correct ? 6 + q.d * 5 : partial * (4 + q.d * 2)) * (1 + Math.min(st.streak, 10) * 0.03));
     this.addXP(xp);
     return xp;

@@ -10,6 +10,8 @@ export class Player {
     this.engine = engine; this.reg = reg; this.char = character; this.audio = audio;
     this.position = character.root.position;
     this.yaw = Math.PI; this.pitch = 0.22; this.dist = 4.2;
+    // drone camera: always looks down from above; height in metres (wheel / pinch zoom)
+    this.droneH = 15;
     this.camYaw = Math.PI;
     this.keys = {}; this.enabled = true; this.radius = 0.28;
     this.vel = new THREE.Vector3();
@@ -19,7 +21,11 @@ export class Player {
     this.camPos = new THREE.Vector3(); this.camLook = new THREE.Vector3();
     this.joy = { x: 0, y: 0 };
     const dom = engine.renderer.domElement;
-    addEventListener('keydown', (e) => { this.keys[e.code] = true; });
+    addEventListener('keydown', (e) => {
+      this.keys[e.code] = true;
+      // movement keys while walking is paused (and nothing is being typed or answered): say why
+      if (!e.repeat && (!this.enabled || this.focus) && /^(KeyW|KeyS|Arrow(Up|Down|Left|Right))$/.test(e.code) && !e.target.closest?.('input,textarea') && !document.body.classList.contains('in-enc')) this.onBlocked?.();
+    });
     addEventListener('keyup', (e) => { this.keys[e.code] = false; });
     addEventListener('blur', () => { this.keys = {}; });
     dom.addEventListener('click', () => { if (this.enabled && !this.focus && !matchMedia('(pointer: coarse)').matches) dom.requestPointerLock?.(); });
@@ -35,7 +41,7 @@ export class Player {
     dom.addEventListener('mousedown', (e) => { if (e.button === 2) { this.dragging = true; this.dragX = e.clientX; this.dragY = e.clientY; } });
     addEventListener('mouseup', () => { this.dragging = false; });
     dom.addEventListener('contextmenu', (e) => e.preventDefault());
-    dom.addEventListener('wheel', (e) => { this.dist = THREE.MathUtils.clamp(this.dist + e.deltaY * 0.004, 1.6, 9); }, { passive: true });
+    dom.addEventListener('wheel', (e) => { this.droneH = THREE.MathUtils.clamp(this.droneH + e.deltaY * 0.01, 9, 30); }, { passive: true });
     this.setupTouch(dom);
   }
 
@@ -48,6 +54,7 @@ export class Player {
     dom.style.touchAction = 'none';
     const draw = () => this.onJoy?.(stickId === null ? null : { x: sx, y: sy }, this.joy);
     dom.addEventListener('touchstart', (e) => {
+      if (!this.enabled || this.focus) this.onBlocked?.();
       for (const t0 of e.changedTouches) { const p = pointXY(t0);
         if (p.x < viewW() * 0.45 && stickId === null) { stickId = t0.identifier; sx = p.x; sy = p.y; this.joy.x = this.joy.y = 0; draw(); }
         else if (lookId === null) { lookId = t0.identifier; lx = p.x; ly = p.y; }
@@ -63,7 +70,8 @@ export class Player {
           }
           const dead = m < 0.12 ? 0 : 1; this.joy.x = dx * dead; this.joy.y = dy * dead; draw();
         }
-        if (t0.identifier === lookId) { this.camYaw -= (p.x - lx) * 0.006; this.pitch = THREE.MathUtils.clamp(this.pitch + (p.y - ly) * 0.004, -0.35, 1.1); lx = p.x; ly = p.y; }
+        // right side: drag sideways to turn the view, up/down to zoom the drone
+        if (t0.identifier === lookId) { this.camYaw -= (p.x - lx) * 0.006; this.droneH = THREE.MathUtils.clamp(this.droneH + (p.y - ly) * 0.04, 9, 30); lx = p.x; ly = p.y; }
       }
       if (e.cancelable) e.preventDefault();
     }, { passive: false });
@@ -144,7 +152,21 @@ export class Player {
   updateCamera(dt) {
     const cam = this.engine.camera;
     let pos, look;
-    if (this.focus) {
+    if (this.drone !== false) {
+      // Drone view: always from the top, fairly far up, tilted only slightly so
+      // "up" on screen is the way the nurse walks. Indoors, everything above
+      // head height on this storey is cut away (walls, ceilings, upper floors)
+      // so the rooms read like a plan; outdoors the tops of tall buildings are cut.
+      const f = this.focus;
+      look = f ? f.look.clone() : new THREE.Vector3(this.position.x, this.position.y + 0.9, this.position.z);
+      const H = f ? 7.5 : this.droneH * (this.indoor ? 0.9 : 1.15);
+      const back = H * 0.2; // ~79° from horizontal
+      const yaw = f ? Math.atan2(f.look.x - f.pos.x, f.look.z - f.pos.z) : this.camYaw;
+      pos = new THREE.Vector3(look.x - Math.sin(yaw) * back, look.y + H, look.z - Math.cos(yaw) * back);
+      const cut = this.indoor || f ? this.position.y + 2.7 : this.position.y + 14;
+      if (!this._clip) { this._clip = new THREE.Plane(new THREE.Vector3(0, -1, 0), cut); this.engine.renderer.clippingPlanes = [this._clip]; }
+      this._clip.constant += (cut - this._clip.constant) * (this.snapCamera ? 1 : Math.min(1, dt * 6));
+    } else if (this.focus) {
       pos = this.focus.pos; look = this.focus.look;
     } else {
       look = new THREE.Vector3(this.position.x, this.position.y + 1.55, this.position.z);

@@ -16,9 +16,11 @@ import { audio } from '../core/audio.js';
 import { CLOCK_SPEEDS } from '../core/state.js';
 import { autoQuality, describeNetwork } from '../core/netquality.js';
 import { renderDaily } from './daily.js';
+import { renderMastery } from './masteryTab.js';
+import { summary as masterySummary } from '../sim/mastery.js';
 import { applyAccess } from './access.js';
 
-const TABS = [['career', '🎖️', 'Career'], ['today', '🗓️', 'Today’s condition'], ['patients', '🛏️', 'Patients'], ['practice', '📚', 'Practice'], ['library', '📖', 'Clinical Library'], ['stats', '📊', 'Statistics'], ['settings', '⚙️', 'Settings']];
+const TABS = [['career', '🎖️', 'Career'], ['today', '🗓️', 'Today’s condition'], ['mastery', '🏅', 'Mastery'], ['patients', '🛏️', 'Patients'], ['practice', '📚', 'Practice'], ['library', '📖', 'Clinical Library'], ['stats', '📊', 'Statistics'], ['settings', '⚙️', 'Settings']];
 
 export function openTablet(game, tab = 'career') {
   const m = modal({ title: 'Clinical Tablet', icon: '📱', cls: 'wide' });
@@ -31,7 +33,7 @@ export function openTablet(game, tab = 'career') {
   const show = (id) => {
     audio.click(); [...tabs.querySelectorAll('.t')].forEach((t) => t.classList.toggle('on', t.dataset.id === id));
     body.innerHTML = ''; body.scrollTop = 0;
-    ({ career, today: (g, b) => renderDaily(g, b), patients, practice, library, stats, settings })[id](game, body, m);
+    ({ career, today: (g, b) => renderDaily(g, b), mastery: (g, b) => renderMastery(g, b), patients, practice, library, stats, settings })[id](game, body, m);
   };
   for (const [id, ic, label] of TABS) { const t = h('button.t', { 'data-id': id, onclick: () => show(id) }, h('span', ic), label); tabs.append(t); }
   show(tab);
@@ -43,6 +45,7 @@ function career(g, body, m) {
   const S = g.store.state; const R = NURSE_RANKS[S.rank]; const prog = rankProgress(S); const lvl = levelOf(S.xp);
   const country = S.profile.country === 'Other' ? 'USA' : S.profile.country;
   body.append(h('div.row', h('div.grow', h('div.small.mute', 'CURRENT RANK'), h('h2', R.title), h('div.small', { style: { color: 'var(--accent)' } }, `${(CAREERS.find((c) => c.id === S.career) || CAREERS[0]).name} · ${R.band} · Knowledge level ${lvl.level} · ${S.xp.toLocaleString()} XP`))),
+    (() => { const ms = masterySummary(S); return h('div.card', { style: { marginTop: '12px', cursor: 'pointer' }, onclick: () => m.box.querySelector('.t[data-id="mastery"]')?.click() }, h('div.row', h('b', '🏅 Goal: master every care plan'), h('span.grow'), h('span', `${ms.mastered} / ${ms.total} mastered`)), h('div.bar', { style: { marginTop: '6px' } }, h('i', { style: { width: `${(ms.mastered / ms.total) * 100}%` } })), h('div.small.mute', { style: { marginTop: '4px' } }, `Overall ${ms.overall}% · read a plan after every successful care, or open the Mastery tab.`)); })(),
     h('div.card', { style: { margin: '14px 0' } }, h('div.kv', h('dt', 'Real-world equivalent'), h('dd', `${R.equiv[country] || R.equiv.USA} (${country})`), h('dt', 'Scope'), h('dd', R.scope), h('dt', 'Real timeline'), h('dd', R.real))));
   if (prog.next) {
     body.append(h('h3', `Next: ${prog.next.title}`), h('p.small.mute', prog.next.real));
