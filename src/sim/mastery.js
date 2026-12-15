@@ -123,3 +123,39 @@ export function didYouKnow(r = Math.random) {
   return `In ${p.name}, if the patient ${ev.charAt(0).toLowerCase() + ev.slice(1)} → ${a}.`;
 }
 export const dykBox = (r) => h('div.dyk', h('b', '💡 Did you know? '), didYouKnow(r));
+
+// ---------------------------------------------- simplified knowledge helpers
+import { matchers as glossMatchers } from '../data/glossary.js';
+/** Retell a rationale in simple words: hard terms get their plain meaning in
+ *  brackets, and only the first two sentences are kept. Null when nothing to add. */
+export function simpleWords(text) {
+  if (!text) return null;
+  let t = (String(text).match(/[^.!?]+[.!?]*/g) || [String(text)]).slice(0, 2).join(' ').trim();
+  let n = 0;
+  for (const m of glossMatchers()) {
+    if (n >= 3) break;
+    const mm = m.re.exec(t); if (!mm) continue;
+    const plain = m.def.split(/[.(;]/)[0].trim().replace(/^\w/, (c) => c.toLowerCase());
+    if (!plain || plain.length > 70) continue;
+    const at = mm.index + mm[1].length; const word = mm[2];
+    t = `${t.slice(0, at)}${word} (${plain})${t.slice(at + word.length)}`; n++;
+  }
+  return n ? t : null;
+}
+export const simpleBox = (...texts) => { const s = simpleWords(texts.filter(Boolean).join(' ')); return s ? h('div.simple', h('b', '🧠 In simple words: '), s) : null; };
+
+/** A "Did you know?" about this condition (most of the time), else a general one. */
+export function didYouKnowAbout(c, r = Math.random) {
+  const P = c && PATHO[c.id];
+  if (!c || r() < 0.3) return didYouKnow(r);
+  const k = Math.floor(r() * 6);
+  if (k === 0 && P) return `${c.name}, step by step: ${P.chain.slice(0, 3).join(' → ')}.`;
+  if (k === 1 && P) return `Why the signs appear in ${c.name.toLowerCase().split(' (')[0]}: ${P.signs}`;
+  if (k === 2 && c.comps?.length) { const x = pick(r, c.comps); return `In ${c.name.toLowerCase().split(' (')[0]}, watch for ${x[0].toLowerCase()}. If it happens: ${x[2] || 'act and escalate'}.`; }
+  if (k === 3 && c.teach?.length) return `A key teaching point for ${c.name.toLowerCase().split(' (')[0]}: ${pick(r, c.teach)}.`;
+  if (k === 4 && P) return `What it means for nursing care: ${P.care}`;
+  const d = c.orders?.length && DRUGS.find((x) => x.n.toLowerCase().startsWith(pick(r, c.orders)[0].toLowerCase().split(' ')[0]));
+  if (d) return `${d.n} is given here because it is a ${d.c.toLowerCase()}. Watch for: ${d.ae}.`;
+  return didYouKnow(r);
+}
+export const dykAbout = (c, r) => h('div.dyk', h('b', '💡 Did you know? '), didYouKnowAbout(c, r));

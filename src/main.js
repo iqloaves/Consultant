@@ -18,6 +18,7 @@ import { openTablet } from './ui/tablet.js';
 import { runQuiz } from './ui/quiz.js';
 import { renderDaily, conditionOfDay } from './ui/daily.js';
 import { applyAccess } from './ui/access.js';
+import { bankWait, watchNetwork } from './ui/netwait.js';
 import { didYouKnow, fromAnswer as masteryFromAnswer, summary as masterySummary } from './sim/mastery.js';
 import { getBank, selectItems, MODULES, DIFF, setScope, setDiffMix, inScope, PATHWAY_SCOPE, buildBankInBackground, bankTotalHint } from './data/questions/bank.js';
 import { CaseManager, condById } from './sim/cases.js';
@@ -70,6 +71,7 @@ class Game {
     // the question bank finishes building in the background while the menu shows,
     // then newly painted scenery is saved so the next load is quicker
     buildBankInBackground();
+    watchNetwork();
     setTimeout(() => { this.texSave = saveTextureCache(); }, 4000);
     if (params.get('autostart') === '1') return this.quickStart();
     mainMenu({ hasSave: !!saved, bankTotal: bankTotalHint(), onContinue: () => this.startGame(false), onNew: () => this.newCareer(), onSettings: () => this.settingsQuick() });
@@ -366,19 +368,20 @@ class Game {
       toast(`☀️ Day ${S.day}. Energy restored.`, 'good'); store.save();
     });
   }
-  quizCondition(c) { overlays.closeAll(); this.runModule(null, { items: selectItems({ cond: c.id, n: 6, seed: 'cod' + Date.now() }), title: `Today’s condition: ${c.name}` }); }
+  async quizCondition(c) { overlays.closeAll(); await bankWait(); this.runModule(null, { items: selectItems({ cond: c.id, n: 6, seed: 'cod' + Date.now() }), title: `Today’s condition: ${c.name}` }); }
   openDaily() { const m = modal({ title: 'Condition of the day', icon: '🗓️' }); renderDaily(this, m.body); m.foot.append(h('button.btn', { onclick: () => m.close() }, 'Close')); }
   eat() { const S = store.state; store.advance(30); S.energy = Math.min(100, S.energy + 35); audio.notify(); toast('🍲 You cooked and ate a healthy meal. +35 energy.', 'good'); }
   async documentary() {
     const r = mulberry(Date.now() % 1e6); const c = pick(r, ALL_CONDITIONS);
     const m = modal({ title: `Documentary: ${c.name}`, icon: '📺' });
     m.body.append(h('p', { style: { lineHeight: 1.7 } }, `Tonight’s programme follows a patient with ${c.name}. “${c.cc}” The team notices ${c.clue}. ${c.timeline}`), h('div.explain', h('b', 'Key management: '), c.mx.slice(0, 3).join('; ')));
-    m.foot.append(h('button.btn.primary', { onclick: () => { m.close(); store.advance(45); store.state.energy = Math.min(100, store.state.energy + 10); this.runModule(null, { items: selectItems({ cond: c.id, n: 4, seed: 'doc' + Date.now() }), title: `Quick quiz: ${c.name}` }); } }, 'Quiz me on it'));
+    m.foot.append(h('button.btn.primary', { onclick: async () => { m.close(); await bankWait(); store.advance(45); store.state.energy = Math.min(100, store.state.energy + 10); this.runModule(null, { items: selectItems({ cond: c.id, n: 4, seed: 'doc' + Date.now() }), title: `Quick quiz: ${c.name}` }); } }, 'Quiz me on it'));
   }
 
 
   // ------------------------------------------------- multidisciplinary team
-  mdtTalk(r) {
+  async mdtTalk(r) {
+    await bankWait();
     const n = this.world.npcs.find((x) => x.name === r.name); if (n && !n.static) n.wait = 8;
     const { items } = getBank(); const rr = mulberry(Date.now() % 1e7);
     const pool = items.filter((q) => inScope(q) && q.type !== 'case' && (r.re ? r.re.test(`${q.sub || ''} ${q.stem}`) : r.cats.includes(q.cat)));
@@ -398,6 +401,7 @@ class Game {
   // --------------------------------------------------------------- practice
   async runModule(id, o = {}) {
     if (overlays.open) return;
+    await bankWait();
     const S = store.state; const mod = MODULES.find((x) => x.id === id) || { name: o.title || 'Practice', n: o.items?.length || 10 };
     const seed = `${S.created}:${S.day}:${S.minutes}:${this.sessionN++}`;
     const numeric = !S.settings.quickNumeric;
@@ -414,19 +418,22 @@ class Game {
     if (o.shift && S.onShift && res.answered >= 5) { S.shiftTasks++; toast('Counted as shift work.', 'good'); }
     this.checkRank(); store.save();
   }
-  customSession(cats, diffs, n) {
+  async customSession(cats, diffs, n) {
+    await bankWait();
     const weights = [0, ...[1, 2, 3, 4].map((d) => (diffs.includes(d) ? 1 : 0))];
     const items = selectItems({ cats: cats.length ? cats : null, n, seed: `${Date.now()}`, seen: store.seenSet, weights }).filter((q) => diffs.includes(q.d));
     const more = items.length < n ? selectItems({ cats: cats.length ? cats : null, n: n * 3, seed: `${Date.now()}b`, seen: store.seenSet, weights }).filter((q) => diffs.includes(q.d) && !items.includes(q)) : [];
     this.runModule(null, { items: [...items, ...more].slice(0, n), title: 'Custom session' });
   }
-  caseRoulette() {
+  async caseRoulette() {
+    await bankWait();
     const { items } = getBank(); const r = mulberry(Date.now() % 1e7);
     const vign = shuffle(r, items.filter((q) => inScope(q) && q.sub === 'Most likely diagnosis')).slice(0, 6);
     const cs = shuffle(r, items.filter((q) => inScope(q) && q.type === 'case')).slice(0, 1);
     this.runModule(null, { items: shuffle(r, [...vign, ...cs]), title: '🎲 Case Roulette — what is most likely?' });
   }
-  reviewMissed() {
+  async reviewMissed() {
+    await bankWait();
     const { byId } = getBank(); const ids = store.state.missed.slice(-25);
     const items = ids.map((i) => byId.get(i)).filter(Boolean);
     if (!items.length) return toast('Nothing to review — great work!', 'good');
@@ -435,6 +442,7 @@ class Game {
 
   // ------------------------------------------------------------- promotion
   async promotionExam() {
+    await bankWait();
     const S = store.state; const prog = rankProgress(S); if (!prog.ready) return toast('Promotion requirements not yet met.', 'warn');
     const ex = prog.next.req.exam;
     const res = await runQuiz({
@@ -574,7 +582,7 @@ class Game {
       if (slow > 0.25) {
         slow = 0;
         const z = W.zoneAt(P.position); P.indoor = !!(z && z.indoor !== false);
-        W.cullCharacters(P.position, P, CULL_FAR[E.qualityName] ?? 40);
+        W.cullCharacters(E.camera.position, P, CULL_FAR[E.qualityName] ?? 40);
         this.hud.setZone(z?.name || 'Lakeview City');
         E.setTimeOfDay(S.minutes / 60, P.indoor);
         audio.setAmbience?.(z?.home ? 'home' : z?.building === 'hospital' ? 'hospital' : 'city');

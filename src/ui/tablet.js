@@ -3,7 +3,8 @@
 import { h, modal, toast, confirmBox } from './dom.js';
 import { NURSE_RANKS, DOCTOR_RANKS, rankProgress } from '../core/ranks.js';
 import { CAREERS } from '../core/careers.js';
-import { MODULES, CATEGORIES, DIFF, getBank, DIFF_MIXES, setDiffMix } from '../data/questions/bank.js';
+import { MODULES, CATEGORIES, DIFF, getBank, DIFF_MIXES, setDiffMix, bankReady } from '../data/questions/bank.js';
+import { bankWait } from './netwait.js';
 import { DRUGS, SYSTEM_NAMES } from '../data/drugs.js';
 import { LABS, RHYTHMS } from '../data/labs.js';
 import { PROCEDURES } from '../data/procedures.js';
@@ -84,6 +85,7 @@ function notes(p, c) {
 
 // ---------------------------------------------------------------- practice
 function practice(g, body, m) {
+  if (!bankReady()) { body.append(h('div.card', '⏳ Please wait — the question bank is still loading…')); bankWait().then(() => { if (body.isConnected) { body.innerHTML = ''; practice(g, body, m); } }); return; }
   const { stats } = getBank();
   body.append(h('h2', 'Practice modules'), h('p.small.mute', `${stats.total.toLocaleString()} questions · Beginner ${stats.byDiff[1]} · Intermediate ${stats.byDiff[2]} · Advanced ${stats.byDiff[3]} · Expert ${stats.byDiff[4]}.`));
   body.append(mixPicker(g));
