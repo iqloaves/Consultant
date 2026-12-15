@@ -16,6 +16,7 @@ import * as MG from './minigames.js';
 import { termsBox } from '../ui/terms.js';
 import { WARD_EVENTS } from '../data/wardEvents.js';
 import { PATHO } from '../data/patho.js';
+import { nextReading, readingEl, checkQuestion, gain, GAIN, pct, entry, summary, planForCond, dykBox, MASTER_READS } from './mastery.js';
 
 const NORMAL = { hr: [60, 100], sbp: [95, 150], rr: [12, 20], t: [36, 37.9], spo2: [94, 100] };
 const ageText = (p) => (p.age === 0 ? 'Newborn' : p.age < 1 ? 'Infant' : `${p.age} y`);
@@ -55,17 +56,57 @@ export class Encounters {
     try {
       const flow = { admit: () => this.admission(), review: () => this.review(), meds: () => this.meds(), proc: () => this.procedure(), comp: () => this.complication(), discharge: () => this.discharge() }[taskId];
       quality = await flow();
+      // successful care earns mastery of the plan, then a short reading to progress
+      if (quality >= 0.6) await this.reading(quality);
     } catch (e) { console.error(e); }
-    // --- wrap up ---
+    // --- wrap up --- (the encounter ends before the panel closes, so the
+    // overlay listener sees nothing in progress and hands movement back)
     if (pch) pch.talking = false;
-    ch.setPose('idle'); pl.focus = null; pl.enabled = true; document.body.classList.remove('in-enc');
-    this.close(); this.active = null; this.keys(false);
+    this.active = null; this.keys(false);
+    ch.setPose('idle'); pl.focus = null; document.body.classList.remove('in-enc');
+    this.close(); pl.enabled = !overlays.open;
     if (taskId !== 'discharge') {
       const delta = g.cases.complete(p, taskId, quality, !!opts.extra);
       toast(`${p.name}: ${taskId === 'comp' ? (quality >= 0.6 ? 'stabilised' : 'still unstable — reassess') : opts.extra ? 'extra care round done' : 'care delivered'} · recovery ${Math.round(p.progress)}%${delta > 0 ? ` (+${Math.round(delta)})` : ''}`, quality >= 0.7 ? 'good' : 'warn');
       if (p.status === 'ready') toast(`${p.name} meets discharge criteria — complete discharge teaching.`, 'good', 4500);
     }
     g.afterEncounter?.(p, taskId, quality);
+  }
+
+  /** Read to progress: after every successful care, a plan to read through
+   *  (this patient's own until it is well known, then others), a "did you
+   *  know?", and one question on it. Builds mastery of every plan in the game. */
+  async reading(quality) {
+    const { c } = this.active; const r = this.r; const S = this.g.store.state;
+    const own = planForCond(c.id); if (own) gain(S, own.key, GAIN.care, 'care');
+    const plan = nextReading(S, c.id, r); if (!plan) return;
+    this.setSteps(2, 0); this.clear();
+    const body = this.ui.body;
+    body.append(h('h3', `📖 Read to progress — ${plan.name}`),
+      h('div.small.mute', `Care ${quality >= 0.9 ? 'excellent' : 'done well'}. Read this plan through to earn mastery (${pct(S, plan.key)}% mastered · ${entry(S, plan.key).reads}/${MASTER_READS} readings), then answer one question on it.`),
+      dykBox(r), readingEl(plan));
+    const btn = h('button.btn.primary', { disabled: true }, 'Keep reading…');
+    this.ui.foot.innerHTML = ''; this.ui.foot.append(btn);
+    const t0 = performance.now(); const MIN = 6000;
+    await new Promise((res) => {
+      const iv = setInterval(() => {
+        const end = body.scrollTop + body.clientHeight >= body.scrollHeight - 60;
+        const left = Math.ceil((MIN - (performance.now() - t0)) / 1000);
+        const ready = end && left <= 0;
+        btn.disabled = !ready;
+        btn.textContent = ready ? '✓ I have read it' : !end ? 'Scroll to the end to finish reading ↓' : `Keep reading… ${left}s`;
+      }, 250);
+      btn.onclick = () => { clearInterval(iv); res(); };
+    });
+    audio.pageTurn();
+    const g1 = gain(S, plan.key, GAIN.read, 'read');
+    this.setSteps(2, 1); this.clear();
+    const q = checkQuestion(plan, r);
+    const sc = await this.ask({ stem: q.stem, correct: q.correct, wrong: q.wrong, rat: q.rat, d: 2, cat: 'Conditions & Care Plans' });
+    const g2 = sc >= 1 ? gain(S, plan.key, GAIN.check, 'check') : g1;
+    const sum = summary(S);
+    toast(g2.mastered || g1.mastered ? `🏅 Plan mastered: ${plan.name}! ${sum.mastered}/${sum.total} plans mastered.` : `📘 ${plan.name}: ${pct(S, plan.key)}% mastered · ${sum.mastered}/${sum.total} plans mastered`, 'good', 5000);
+    this.g.store.addXP(10 + (sc >= 1 ? 10 : 0));
   }
 
   // ----------------------------------------------------------------- helpers
@@ -293,110 +334,145 @@ export class Encounters {
   }
 
   // ------------------------------------------------------------- medications
+  /** A medication round: every medicine due now for this patient (the
+   *  condition's prescriptions plus a regular medicine when the chart would
+   *  otherwise hold one drug), each checked and given or withheld. */
   async meds(inAdmission = false) {
-    const { p, c } = this.active; const r = this.r;
+    const { p, c } = this.active; const r = this.r; const st = this.g.store.state.stats;
     const orders = c.orders.filter((o) => findDrug(o[0]));
     if (!orders.length) return 1;
-    // a different prescription each round where possible
-    const fresh = orders.filter((o) => o[0] !== p.lastMed);
-    const order = inAdmission ? orders[0] : pick(r, fresh.length ? fresh : orders); p.lastMed = order[0];
-    const d = findDrug(order[0]);
-    // choose a trap (or none)
-    const traps = [];
-    const allergyMatch = p.allergy && (d.n.toLowerCase().includes(p.allergy.toLowerCase().slice(0, 5)) || (p.allergy === 'Penicillin' && /cillin|penem|amoxiclav/i.test(d.n)) || (p.allergy === 'NSAIDs' && /NSAID/i.test(d.c)) || (p.allergy === 'Morphine' && /morphine/i.test(d.n)) || (p.allergy === 'Sulfonamides' && /sulfa|trimoxazole/i.test(d.n)));
-    if (allergyMatch) traps.push('allergy');
-    const roll = r();
-    const ints = (d.int || []).filter(([x]) => findDrug(x));
-    if (!traps.length && roll < 0.5) {
-      const t = pick(r, ints.length ? ['dose', 'id', 'hold', 'route', 'interaction', 'interaction'] : ['dose', 'id', 'hold', 'route', 'hold']);
-      traps.push(t);
-    }
-    const trap = traps[0] || null;
-    // the patient's current regular medicines (always shown — the nurse must read them every time)
     const interacts = (a, b) => (a.int || []).some(([x]) => x.toLowerCase() === b.n.toLowerCase()) || (b.int || []).some(([x]) => x.toLowerCase() === a.n.toLowerCase());
-    const LONG_TERM = p.age < 16 ? ['Paracetamol', 'Salbutamol', 'Folic acid', 'Ferrous sulfate'] : ['Amlodipine', 'Metformin', 'Atorvastatin', 'Omeprazole', 'Levothyroxine', 'Paracetamol', 'Salbutamol', 'Folic acid', 'Lisinopril', 'Losartan', 'Ferrous sulfate', 'Allopurinol', 'Sertraline', 'Tiotropium'];
-    const benign = shuffle(r, LONG_TERM.map(findDrug).filter((x) => x && x !== d && !interacts(d, x))).slice(0, p.age < 16 ? 1 : 2).map((x) => x.n);
-    const ix = trap === 'interaction' ? pick(r, ints) : null;
-    const current = ix ? shuffle(r, [ix[0], benign[0]]) : benign;
-    // render med card
+    // a different set of prescriptions each round where possible
+    const fresh = [...shuffle(r, orders.filter((o) => o[0] !== p.lastMed)), ...orders.filter((o) => o[0] === p.lastMed)];
+    const want = inAdmission ? Math.min(2, orders.length) : Math.min(orders.length, 2 + (r() < 0.45 ? 1 : 0));
+    const due = (inAdmission ? orders : fresh).slice(0, want).map((o) => ({ o, d: findDrug(o[0]), regular: false }));
+    p.lastMed = due[0].o[0];
+    // one drug only when that is all the patient needs (newborns); otherwise a
+    // regular medicine is also due on the same round
+    const REG = p.age < 1 ? [] : p.age < 16 ? [['Paracetamol', '15 mg/kg', 'PO', '6-hourly (regular)'], ['Ferrous sulfate', '3 mg/kg', 'PO', 'daily (regular)']]
+      : [['Amlodipine', '5 mg', 'PO', 'daily (regular)'], ['Metformin', '500 mg', 'PO', 'twice daily (regular)'], ['Atorvastatin', '20 mg', 'PO', 'at night (regular)'], ['Omeprazole', '20 mg', 'PO', 'daily (regular)'], ['Levothyroxine', '50 mcg', 'PO', 'daily before breakfast (regular)'], ['Paracetamol', '1 g', 'PO', '6-hourly (regular)'], ['Folic acid', '5 mg', 'PO', 'daily (regular)'], ['Lisinopril', '10 mg', 'PO', 'daily (regular)'], ['Allopurinol', '100 mg', 'PO', 'daily (regular)'], ['Sertraline', '50 mg', 'PO', 'daily (regular)'], ['Ferrous sulfate', '200 mg', 'PO', 'daily (regular)']];
+    const regOk = shuffle(r, REG.map((o) => ({ o, d: findDrug(o[0]), regular: true })).filter((x) => x.d && !due.some((y) => y.d === x.d || interacts(y.d, x.d))));
+    if (due.length < 2 && regOk.length && !inAdmission) due.push(regOk.shift());
+    // other regular medicines on the chart (not due now) — read them every time
+    const LONG_TERM = p.age < 16 ? ['Salbutamol', 'Folic acid'] : ['Amlodipine', 'Metformin', 'Atorvastatin', 'Omeprazole', 'Levothyroxine', 'Salbutamol', 'Losartan', 'Tiotropium', 'Allopurinol'];
+    const current = shuffle(r, LONG_TERM.map(findDrug).filter((x) => x && !due.some((y) => y.d === x || interacts(y.d, x)))).slice(0, p.age < 1 ? 0 : p.age < 16 ? 1 : 2).map((x) => x.n);
+    // safety traps: an allergy always counts; otherwise sometimes one (rarely two) unsafe orders
+    const allergyMatch = (d) => p.allergy && (d.n.toLowerCase().includes(p.allergy.toLowerCase().slice(0, 5)) || (p.allergy === 'Penicillin' && /cillin|penem|amoxiclav/i.test(d.n)) || (p.allergy === 'NSAIDs' && /NSAID/i.test(d.c)) || (p.allergy === 'Morphine' && /morphine/i.test(d.n)) || (p.allergy === 'Sulfonamides' && /sulfa|trimoxazole/i.test(d.n)));
+    for (const x of due) if (allergyMatch(x.d)) x.trap = 'allergy';
+    const roundId = !due.some((x) => x.trap) && r() < 0.1; // wrong wristband: nothing may be given
+    if (!roundId && !due.some((x) => x.trap)) {
+      const nT = r() < 0.55 ? (r() < 0.25 && due.length > 2 ? 2 : 1) : 0;
+      for (const x of shuffle(r, due).slice(0, nT)) {
+        const ints = (x.d.int || []).filter(([y]) => findDrug(y) && !due.some((z) => z.d.n.toLowerCase() === y.toLowerCase()));
+        x.trap = pick(r, ints.length ? ['dose', 'hold', 'route', 'interaction', 'interaction'] : ['dose', 'hold', 'route']);
+        if (x.trap === 'interaction') { x.ix = pick(r, ints); current.push(x.ix[0]); }
+      }
+    }
+    for (const x of due) {
+      x.dose = x.trap === 'dose' ? tenfold(x.o[1]) : x.o[1]; x.route = x.trap === 'route' ? wrongRoute(x.o[2]) : x.o[2];
+      x.hold = x.trap === 'hold' ? holdFinding(x.d, r) : null;
+      x.reason = { allergy: `Documented allergy to ${p.allergy} — ${x.d.n} may cause a reaction`, dose: `The prescribed dose of ${x.d.n} is about ten times the usual dose (possible decimal-point error)`, hold: x.hold?.reason, route: `The route is not appropriate for ${x.d.n}`, interaction: x.ix ? `Serious interaction: ${x.d.n} with ${x.ix[0]} (${x.ix[1]}) — clarify with the prescriber or pharmacist first` : '' }[x.trap] || '';
+    }
+    // ---- the chart
     const N = inAdmission ? null : 4;
     if (N) this.setSteps(N, 0);
-    this.clear(); this.tick(4);
-    const doseShown = trap === 'dose' ? tenfold(order[1]) : order[1];
-    const routeShown = trap === 'route' ? wrongRoute(order[2]) : order[2];
-    const idShown = trap === 'id' ? `${p.name.split(' ')[0]} ${pick(r, ['Adeyemi', 'Okoro', 'Smith', 'Mensah'])}` : p.name;
-    const holdV = trap === 'hold' ? holdFinding(d, r) : null;
-    this.ui.body.append(h('h3', 'Medication administration'), h('div.small.mute', 'Check the prescription against the patient, the wristband and the drug. Look for anything unsafe.'),
-      h('div.medcard', h('div.mh', h('span', 'PRESCRIPTION'), h('span', order[3])), h('div.mb', h('div', h('b', d.n), ` ${doseShown} ${routeShown}`), h('div.mute', `Indication: ${c.name}`), h('div.mute', `Prescriber: Dr ${pick(r, ['Okafor', 'Adeyemi', 'Musa', 'Chen'])} · signed`))),
+    this.clear(); this.tick(3 + due.length * 2);
+    const idShown = roundId ? `${p.name.split(' ')[0]} ${pick(r, ['Adeyemi', 'Okoro', 'Smith', 'Mensah'])}` : p.name;
+    const choice = new Map();
+    const sign = h('button.btn.primary', { disabled: true }, `Sign the round (0/${due.length})`);
+    const upd = () => { sign.disabled = choice.size < due.length; sign.textContent = `Sign the round (${choice.size}/${due.length})`; };
+    const rows = due.map((x, i) => {
+      const give = h('button.btn.small', 'Give'); const hold = h('button.btn.small.danger', 'Withhold');
+      const set = (v) => { audio.click(); choice.set(i, v); give.classList.toggle('primary', v === 'give'); hold.classList.toggle('on', v === 'hold'); card.classList.toggle('mc-give', v === 'give'); card.classList.toggle('mc-hold', v === 'hold'); upd(); };
+      give.onclick = () => set('give'); hold.onclick = () => set('hold');
+      const card = h('div.medcard', h('div.mh', h('span', `${i + 1}. ${x.d.n}${x.regular ? ' · regular' : ''}`), h('span', x.o[3])),
+        h('div.mb', h('div', h('b', x.d.n), ` ${x.dose} ${x.route}`), h('div.mute', `Indication: ${x.regular ? 'long-term medicine' : c.name} · usual dose ${x.d.dose} (${x.d.route})`),
+          x.hold ? h('div', h('b', 'Latest check: '), x.hold.text) : null, h('div.row', { style: { gap: '8px', marginTop: '6px' } }, give, hold)));
+      return card;
+    });
+    this.ui.body.append(h('h3', `Medication round — ${due.length} medicine${due.length > 1 ? 's' : ''} due`), h('div.small.mute', 'Check each prescription against the wristband, allergies, the latest checks and the other medicines. Give what is safe; withhold anything unsafe.'),
       h('div.medcard', h('div.mh', { style: { background: 'rgba(255,255,255,.08)' } }, h('span', 'PATIENT WRISTBAND')), h('div.mb', h('div', h('b', idShown), ` · Hosp. no. ${100000 + p.pid * 37}`), h('div', p.allergy ? h('span.allergy', `ALLERGY: ${p.allergy}`) : 'Allergies: none known'))),
-      h('div.found', h('b', 'Current regular medicines: '), current.join(', ') || 'none'),
-      holdV ? h('div.found', h('b', 'Latest check: '), holdV.text) : h('div.found', h('b', 'Latest observations: '), vitalsText(p.vit)),
-      h('div.small.mute', `Usual dose reference: ${d.dose} · ${d.route}`));
-    // decision
-    const decision = await new Promise((res) => { this.ui.foot.innerHTML = ''; this.ui.foot.append(h('button.btn.danger', { onclick: () => res('hold') }, 'Withhold & clarify'), h('button.btn.primary', { onclick: () => res('give') }, 'Administer')); });
-    let quality = 0; const st = this.g.store.state.stats;
-    const reasons = { allergy: `Documented allergy to ${p.allergy} — this drug may cause a reaction`, dose: 'The prescribed dose is about ten times the usual dose (possible decimal-point error)', id: 'The wristband name does not match the prescription — wrong-patient risk', hold: holdV ? holdV.reason : '', route: `The route is not appropriate for ${d.n}`, interaction: ix ? `Serious interaction: ${d.n} with ${ix[0]} (${ix[1]}) — clarify with the prescriber/pharmacist before giving` : '' };
-    if (trap) {
-      if (decision === 'hold') {
-        this.clear();
-        const ok = await this.ask({ stem: 'Why are you withholding this dose?', correct: reasons[trap], wrong: shuffle(r, Object.entries(reasons).filter(([k, v]) => k !== trap && v).map(([, v]) => v).concat(['The patient might prefer a different time'])).slice(0, 3), d: 3, cat: 'Fundamentals & Safety', rat: `Error caught: ${reasons[trap]}. Withhold, inform the prescriber, document, and complete an incident report if it reached the patient's chart.` });
-        quality = 0.5 + ok * 0.5; st.errorsCaught++;
-        toast('🛡️ Medication error intercepted', 'good');
-      } else {
-        audio.wrong(); st.errorsMissed++; this.record(false, 3, 'Fundamentals & Safety');
-        this.clear(); this.ui.body.append(h('div.rationale.bad', h('b', '⚠ Unsafe administration'), `You missed: ${reasons[trap]}. In practice: stop, assess the patient, inform the prescriber, monitor closely and complete an incident report (duty of candour).`));
-        await this.next('Understood'); quality = 0;
-      }
-      if (decision === 'hold' || quality === 0) { if (N) this.setSteps(N, 3); await this.drugLesson(d, true); return quality; }
-    } else if (decision === 'hold') {
-      this.clear(); this.record(false, 2, 'Fundamentals & Safety');
-      this.ui.body.append(h('div.rationale.bad', h('b', 'This order was safe'), `Everything checked out: correct patient, ${d.n} ${order[1]} ${order[2]}, no allergy conflict and observations within safe parameters. Withholding without reason delays treatment. Check: ${d.pre}.`));
-      await this.next('Continue'); quality = 0.3;
-    } else quality = 1;
-    // rights & pre-administration check
-    if (N) this.setSteps(N, 1);
-    this.clear();
-    const preWrong = distract(r, DRUGS.filter((x) => x !== d && x.c !== d.c).map((x) => x.pre), [d.pre], 3, 0.3) || [];
-    const pre = await this.ask({ stem: `Before giving ${d.n}, which specific check is required?`, correct: d.pre, wrong: preWrong, d: 2, cat: 'Pharmacology', rat: `${d.pre}. Reason: ${d.ae}.` });
-    // calculation for parenteral/weight-based drugs
-    let calc = 1;
-    const m = /([\d.]+)\s*(mg|mcg|g|units)\b/i.exec(order[1]);
-    if (m && /IV|IM|SC|inj/i.test(order[2])) {
-      if (N) this.setSteps(N, 2);
-      this.clear();
-      const dose = +m[1]; const unit = m[2]; const vol = pick(r, [1, 2, 5, 10]); const factor = pick(r, [1, 2, 2.5, 4, 5]); const avail = +(dose * factor).toPrecision(4); const ans = vol / factor;
-      const box = h('div', h('h3', 'Prepare the dose'), h('p', `Available: ${fmtNum(avail, 3)} ${unit} in ${vol} mL. Prescribed: ${fmtNum(dose, 3)} ${unit}. How many mL will you draw up?`));
-      const inp = h('input.input', { inputmode: 'decimal', placeholder: 'mL', style: { maxWidth: '160px', fontSize: '20px' } });
-      box.append(h('div.numrow', inp, h('b', 'mL'))); this.ui.body.append(box); setTimeout(() => inp.focus(), 50);
-      calc = await new Promise((res) => {
-        const go = () => { const v = parseFloat(inp.value); const ok = Math.abs(v - ans) <= Math.max(0.05, ans * 0.01); ok ? audio.correct() : audio.wrong(); const xp = this.record(ok, 2, 'Dosage Calculation'); box.append(h(`div.rationale${ok ? '' : '.bad'}`, h('b', ok ? `✓ Correct +${xp} XP` : '✗ Incorrect'), `(${fmtNum(dose, 3)} ÷ ${fmtNum(avail, 3)}) × ${vol} mL = ${fmtNum(ans, 2)} mL.`)); this.ui.foot.innerHTML = ''; this.ui.foot.append(h('button.btn.primary', { onclick: () => res(ok ? 1 : 0) }, 'Continue')); };
-        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
-        this.ui.foot.innerHTML = ''; this.ui.foot.append(h('button.btn.primary', { onclick: go }, 'Check'));
-      });
+      h('div.found', h('b', 'Other regular medicines (not due now): '), current.join(', ') || 'none'),
+      h('div.found', h('b', 'Latest observations: '), vitalsText(p.vit)), ...rows,
+      h('div.small.mute', `Prescriber: Dr ${pick(r, ['Okafor', 'Adeyemi', 'Musa', 'Chen'])} · signed`));
+    this.ui.foot.innerHTML = ''; this.ui.foot.append(sign);
+    await new Promise((res) => { sign.onclick = res; });
+    // ---- evaluate each decision
+    const scores = []; const caught = []; const missed = [];
+    for (const [i, x] of due.entries()) {
+      const v = choice.get(i); const unsafe = roundId || !!x.trap;
+      if (unsafe && v === 'hold') caught.push(x);
+      else if (unsafe) { missed.push(x); st.errorsMissed++; this.record(false, 3, 'Fundamentals & Safety'); scores.push(0); }
+      else if (v === 'hold') { this.record(false, 2, 'Fundamentals & Safety'); scores.push(0.3); x.needless = true; }
+      else scores.push(1);
     }
-    // administer — acted out
-    if (N) this.setSteps(N, 3);
-    this.clear(); this.ui.body.append(h('h3', `Administering ${d.n}`), h('div.small.mute', 'Explain to the patient, final identity check, administer, stay with the patient and observe.'));
-    this.say(`This is ${d.n} for your ${c.name.toLowerCase().split(' (')[0]}. ${d.teach}.`, 'nurse');
-    await this.act('procedure', 1800);
-    this.say(pick(r, ['Thank you, nurse.', 'Okay. Will it make me drowsy?', 'Thank you for explaining.']));
-    await this.next('Sign the chart');
-    audio.pageTurn();
-    // know your drug: a full drug card, then a question on it
-    const learn = await this.drugLesson(d, inAdmission);
-    return learn == null ? (quality + pre + calc) / 3 : (quality + pre + calc + learn) / 4;
+    if (missed.length || due.some((x) => x.needless)) {
+      this.clear();
+      if (missed.length) { audio.wrong(); this.ui.body.append(h('div.rationale.bad', h('b', '⚠ Unsafe administration'), ...missed.map((x) => h('div', `• ${x.d.n}: ${roundId ? 'the wristband name does not match the chart — wrong-patient risk' : x.reason}.`)), h('div', 'In practice: stop, assess the patient, inform the prescriber, monitor closely and complete an incident report (duty of candour).'))); }
+      for (const x of due.filter((y) => y.needless)) this.ui.body.append(h('div.rationale.bad', h('b', `${x.d.n} was safe to give`), `Right patient, ${x.d.n} ${x.o[1]} ${x.o[2]}, no allergy, no interaction and safe observations. Withholding without a reason delays treatment. Check: ${x.d.pre}.`));
+      await this.next('Understood');
+    }
+    if (roundId && caught.length === due.length) {
+      this.clear();
+      const ok = await this.ask({ stem: 'Why are you withholding every medicine on this round?', correct: 'The wristband name does not match the prescription chart — wrong-patient risk', wrong: ['The patient might prefer them later', 'The medicines are not on the formulary', 'The observations are outside safe limits'], d: 3, cat: 'Fundamentals & Safety', rat: 'Identity is checked with two identifiers before every medicine. A mismatch stops the whole round until it is resolved.' });
+      scores.push(...due.map(() => 0.5 + ok * 0.5)); st.errorsCaught++; toast('🛡️ Wrong-patient error intercepted', 'good');
+    } else for (const x of caught) {
+      this.clear();
+      const pool = shuffle(r, [`The patient may prefer to take ${x.d.n} later`, `${x.d.n} must always be given with food`, 'The prescription is in a different colour of ink', 'The next dose of another medicine is due soon', 'The observations are within normal limits'].filter((t) => t !== x.reason)).slice(0, 3);
+      const ok = await this.ask({ stem: `Why are you withholding ${x.d.n}?`, correct: x.reason, wrong: pool, d: 3, cat: 'Fundamentals & Safety', rat: `Error caught: ${x.reason}. Withhold, inform the prescriber, document, and complete an incident report if it reached the chart.` });
+      scores.push(0.5 + ok * 0.5); st.errorsCaught++; toast(`🛡️ Medication error intercepted — ${x.d.n}`, 'good');
+    }
+    const given = due.filter((x, i) => choice.get(i) === 'give' && !x.trap && !roundId);
+    if (given.length) {
+      // pre-administration check for one of the medicines given
+      if (N) this.setSteps(N, 1);
+      this.clear();
+      const g1 = pick(r, given);
+      const preWrong = distract(r, DRUGS.filter((x) => x !== g1.d && x.c !== g1.d.c).map((x) => x.pre), [g1.d.pre], 3, 0.3) || [];
+      scores.push(await this.ask({ stem: `Before giving ${g1.d.n}, which specific check is required?`, correct: g1.d.pre, wrong: preWrong, d: 2, cat: 'Pharmacology', rat: `${g1.d.pre}. Reason: ${g1.d.ae}.` }));
+      // calculation for the first parenteral medicine
+      const inj = given.find((x) => /([\d.]+)\s*(mg|mcg|g|units)\b/i.test(x.o[1]) && /IV|IM|SC|inj/i.test(x.o[2]));
+      if (inj) {
+        if (N) this.setSteps(N, 2);
+        this.clear();
+        const m = /([\d.]+)\s*(mg|mcg|g|units)\b/i.exec(inj.o[1]);
+        const dose = +m[1]; const unit = m[2]; const vol = pick(r, [1, 2, 5, 10]); const factor = pick(r, [1, 2, 2.5, 4, 5]); const avail = +(dose * factor).toPrecision(4); const ans = vol / factor;
+        const box = h('div', h('h3', `Prepare the dose — ${inj.d.n}`), h('p', `Available: ${fmtNum(avail, 3)} ${unit} in ${vol} mL. Prescribed: ${fmtNum(dose, 3)} ${unit}. How many mL will you draw up?`));
+        const inp = h('input.input', { inputmode: 'decimal', placeholder: 'mL', style: { maxWidth: '160px', fontSize: '20px' } });
+        box.append(h('div.numrow', inp, h('b', 'mL'))); this.ui.body.append(box); setTimeout(() => inp.focus(), 50);
+        scores.push(await new Promise((res) => {
+          const go = () => { const v = parseFloat(inp.value); const ok = Math.abs(v - ans) <= Math.max(0.05, ans * 0.01); ok ? audio.correct() : audio.wrong(); const xp = this.record(ok, 2, 'Dosage Calculation'); box.append(h(`div.rationale${ok ? '' : '.bad'}`, h('b', ok ? `✓ Correct +${xp} XP` : '✗ Incorrect'), `(${fmtNum(dose, 3)} ÷ ${fmtNum(avail, 3)}) × ${vol} mL = ${fmtNum(ans, 2)} mL.`)); this.ui.foot.innerHTML = ''; this.ui.foot.append(h('button.btn.primary', { onclick: () => res(ok ? 1 : 0) }, 'Continue')); };
+          inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+          this.ui.foot.innerHTML = ''; this.ui.foot.append(h('button.btn.primary', { onclick: go }, 'Check'));
+        }));
+      }
+      // administer — acted out
+      if (N) this.setSteps(N, 3);
+      this.clear(); this.ui.body.append(h('h3', `Administering ${given.map((x) => x.d.n).join(', ')}`), h('div.small.mute', 'Explain each medicine, final identity check, administer, stay with the patient and observe.'));
+      for (const x of given) this.say(`This is ${x.d.n}${x.regular ? ', your usual medicine' : ` for your ${c.name.toLowerCase().split(' (')[0]}`}. ${x.d.teach}.`, 'nurse');
+      await this.act('procedure', 1500 + given.length * 300);
+      this.say(pick(r, ['Thank you, nurse.', 'Okay. Will any of these make me drowsy?', 'Thank you for explaining.', 'That is a lot of tablets — what is each one for again?']));
+      await this.next('Sign the chart');
+      audio.pageTurn();
+    }
+    // know your drugs: a card for every medicine on the round, then a question
+    const learn = await this.drugLesson(due.map((x) => x.d), inAdmission || !given.length);
+    if (learn != null) scores.push(learn);
+    return scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
   }
 
   /** A drug card covering class, use, dose, route, checks, monitoring, side
    *  effects, contraindications, interactions and teaching, then a question. */
-  async drugLesson(d, brief = false) {
-    const r = this.r; this.clear();
+  async drugLesson(ds, brief = false) {
+    const r = this.r; this.clear(); ds = Array.isArray(ds) ? ds : [ds];
     const row = (k, v) => (v ? h('div.found', h('b', k + ': '), v) : null);
-    this.ui.body.append(...[h('h3', `💊 Know your drug — ${d.n}`), d.ha ? h('div.allergy', { style: { display: 'inline-block', marginBottom: '6px' } }, 'HIGH-ALERT MEDICINE — independent double check') : null,
+    this.ui.body.append(h('h3', ds.length > 1 ? `💊 Know your drugs — ${ds.length} on this round` : `💊 Know your drug — ${ds[0].n}`));
+    for (const d of ds) this.ui.body.append(...[ds.length > 1 ? h('h4', { style: { margin: '14px 0 4px' } }, d.n) : null, d.ha ? h('div.allergy', { style: { display: 'inline-block', marginBottom: '6px' } }, 'HIGH-ALERT MEDICINE — independent double check') : null,
       row('Class', d.c), row('Used for', d.ind), row('Usual dose', d.dose), row('Route', d.route), row('Check before giving', d.pre), row('Monitor', d.mon),
       row('Side effects', d.ae), row('Do not give / caution', d.ci),
       d.int?.length ? h('div.found', h('b', 'Interactions: '), d.int.map(([x, why]) => `${x} — ${why}`).join('; ')) : null,
       row('Teach the patient', d.teach), termsBox(d.c, d.ind, d.ae, d.ci, d.mon)].filter(Boolean));
+    const d = pick(r, ds);
     if (brief) { await this.next('Continue'); return null; }
     await this.next('Test yourself');
     this.clear();

@@ -18,6 +18,7 @@ import { openTablet } from './ui/tablet.js';
 import { runQuiz } from './ui/quiz.js';
 import { renderDaily, conditionOfDay } from './ui/daily.js';
 import { applyAccess } from './ui/access.js';
+import { didYouKnow, fromAnswer as masteryFromAnswer, summary as masterySummary } from './sim/mastery.js';
 import { getBank, selectItems, MODULES, DIFF, setScope, setDiffMix, inScope, PATHWAY_SCOPE, buildBankInBackground, bankTotalHint } from './data/questions/bank.js';
 import { CaseManager, condById } from './sim/cases.js';
 import { Encounters } from './sim/encounter.js';
@@ -123,6 +124,16 @@ class Game {
     this.enc = new Encounters(this);
     this.hud = new HUD(this);
     if (this.player) this.player.onJoy = (o, j) => this.hud.drawJoy(o, j);
+    // if the stick or the movement keys are used while walking is paused, say why
+    this.player.onBlocked = () => {
+      if (!this.started || this.menuCam) return;
+      const now = performance.now(); if (now - (this._blockT || 0) < 3500) return; this._blockT = now;
+      const why = this.enc.active ? 'you are at the bedside — finish the steps in the care panel, and you can walk again as soon as it closes'
+        : this._procBusy ? 'a procedure is being carried out — it finishes in a moment'
+        : overlays.open ? 'a window is open — close it (✕, Esc or the button at the bottom) to walk again'
+        : null;
+      if (why) toast(`🕹️ Movement paused: ${why}.`, 'info', 4000);
+    };
     this.menuCam = false; this.player.enabled = true;
     this.cases.placeAll();
     // spawn
@@ -133,7 +144,7 @@ class Game {
     if (params.get('t')) S.minutes = +params.get('t') * 60;
     this.bindKeys();
     store.on((type, data) => this.onEvent(type, data));
-    onOverlayChange((n) => { this.player.enabled = n === 0 && !this.enc.active; if (n) this.hud.setPrompt(null); });
+    onOverlayChange((n) => { this.player.enabled = n === 0 && !this.enc.active && !this._procBusy; if (n) this.hud.setPrompt(null); });
     setInterval(() => this.autosave(), 45000);
     addEventListener('visibilitychange', () => document.hidden && this.autosave());
     addEventListener('beforeunload', () => this.autosave());
@@ -325,10 +336,10 @@ class Game {
   skillsLab() {
     const m = modal({ title: 'Skills Lab — Simulation Manikin', icon: '🧑‍⚕️', cls: 'narrow' });
     const go = async (id) => {
-      m.close(); const proc = PROCEDURES[id]; const ch = this.player.char; ch.setPose(proc.pose); this.player.enabled = false;
+      m.close(); const proc = PROCEDURES[id]; const ch = this.player.char; ch.setPose(proc.pose); this.player.enabled = false; this._procBusy = true;
       const map = { bp: () => MG.bpGame({ sbp: 100 + Math.round(Math.random() * 70), dbp: 60 + Math.round(Math.random() * 30) }), ecg: MG.ecgGame, cannula: MG.cannulaGame, inject: () => MG.injectGame(Math.random() < 0.5 ? 'IM' : 'SC'), cpr: MG.cprGame, o2: () => MG.o2Game(pick(Math.random, ['copd', 'severe', 'mild', 'child'])), glucose: () => MG.glucoseGame(), count: MG.gcsGame };
       const res = await (map[proc.game] || (() => MG.stepsGame(proc)))();
-      ch.setPose('idle'); this.player.enabled = true;
+      ch.setPose('idle'); this._procBusy = false; this.player.enabled = !overlays.open;
       store.addProcedure(id); store.recordAnswer({ id: null, d: 2, cat: 'Clinical Skills Stations' }, res.quality >= 0.7, res.quality); store.advance(proc.mins);
       toast(`${proc.name}: ${Math.round(res.quality * 100)}%${res.notes?.[0] ? ' — ' + res.notes[0] : ''}`, res.quality >= 0.7 ? 'good' : 'warn', 5000);
     };
@@ -446,7 +457,8 @@ class Game {
   checkRank() { const p = rankProgress(store.state); if (p.ready && !this._readyNotified) { this._readyNotified = true; toast(`🎖️ Promotion exam unlocked: ${p.next.short}. Go to the Exam Terminals.`, 'good', 7000); audio.levelUp(); } if (!p.ready) this._readyNotified = false; }
 
   // ---------------------------------------------------------------- events
-  onEvent(type) {
+  onEvent(type, data) {
+    if (type === 'answer') { masteryFromAnswer(store.state, data.q, data.correct); return; }
     if (type === 'newday') {
       const ev = this.cases.newDay();
       for (const e of ev) {
@@ -539,7 +551,7 @@ class Game {
     if (hr >= 21 || hr < 5) return ['Evening', 'Go home and sleep (Apartment 3B, Harmony Court).'];
     const prog = rankProgress(S);
     if (prog.ready) return ['Promotion', 'Requirements met — take the promotion exam at the Exam Terminals (Skills Lab).'];
-    return ['Today', 'Go to Unity Teaching Hospital and clock in at the Staff Locker (west of the lobby). Or study at home / the City Medical Library.'];
+    { const ms = masterySummary(store.state); return ['Today', `Go to Unity Teaching Hospital and clock in at the Staff Locker (west of the lobby). Or study at home / the City Medical Library. Goal: master every care plan — ${ms.mastered}/${ms.total} mastered.`]; }
   }
 
   // ------------------------------------------------------------------ loop
@@ -562,7 +574,7 @@ class Game {
       if (slow > 0.25) {
         slow = 0;
         const z = W.zoneAt(P.position); P.indoor = !!(z && z.indoor !== false);
-        W.cullCharacters(E.camera.position, P, CULL_FAR[E.qualityName] ?? 40);
+        W.cullCharacters(P.position, P, CULL_FAR[E.qualityName] ?? 40);
         this.hud.setZone(z?.name || 'Lakeview City');
         E.setTimeOfDay(S.minutes / 60, P.indoor);
         audio.setAmbience?.(z?.home ? 'home' : z?.building === 'hospital' ? 'hospital' : 'city');
@@ -575,6 +587,8 @@ class Game {
         // timed medication rounds call the nurse: 08:00, 12:00, 18:00 and 22:00
         if (S.onShift) { const hrNow = Math.floor(S.minutes / 60); const key = `${S.day}:${hrNow}`; if ([8, 12, 18, 22].includes(hrNow) && S.lastMedRound !== key) { S.lastMedRound = key; const due = this.cases.medRound(`${String(hrNow).padStart(2, '0')}:00`); if (due.length) { audio.notify(); toast(`💊 ${String(hrNow).padStart(2, '0')}:00 medication round — ${due.length} patient(s) need their medicines: ${due.map((p) => `${p.name} (${this.cases.slot(p.slotId)?.label})`).join(', ')}.`, 'warn', 8000); } } }
         if (this.shiftDue()) { if (!this._dueAt || S.day * 1440 + S.minutes - this._dueAt >= 120) { this._dueAt = S.day * 1440 + S.minutes; toast(`🏠 Your shift is due to end (${Math.floor(this.shiftMins() / 60)} h worked). Clock out at the Staff Locker and go home to rest — or keep caring a little longer.`, 'warn', 7000); } } else this._dueAt = 0;
+        // now and then while walking about: a "Did you know?"
+        if (!overlays.open && !this.enc.active && (this._dyk = (this._dyk || 0) + 0.25) > 210) { this._dyk = 0; toast(`💡 Did you know? ${didYouKnow()}`, 'info', 9000); }
         if (S.energy <= 0 && !this._tired) { this._tired = true; toast('😴 You are exhausted — eat and sleep soon.', 'warn', 6000); } if (S.energy > 20) this._tired = false;
       }
       const markers = [];
