@@ -182,7 +182,7 @@ export class World {
       const wp = ch.root.getWorldPosition(_cv);
       const d = wp.distanceTo(cam);
       const otherFloor = player.indoor && Math.abs(wp.y - pp.y) > 2.6;
-      ch.setCulled(otherFloor || d > far);
+      ch.setCulled(otherFloor || d > far || d < 0.9); // never let a passer-by's head fill the camera
       ch.setDetail(d < 11);
     }
   }

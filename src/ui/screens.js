@@ -20,6 +20,7 @@ const TIPS = [
 ];
 
 export function loadingScreen() {
+  document.getElementById('boot')?.remove();
   const bar = h('i', { style: { width: '0%' } }); const label = h('div.small.mute', 'Preparing…'); const tip = h('div.loadtip', TIPS[Math.floor(Math.random() * TIPS.length)]);
   const el = h('div.screen.loading', h('div.logo', h('div.cross'), h('h1', 'Become A ', h('span', 'Consultant'))), h('div.loadbar', h('div.bar', { style: { height: '8px' } }, bar)), label, tip);
   document.getElementById('ui').append(el);

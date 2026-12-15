@@ -9,9 +9,8 @@ export class Player {
   constructor(engine, reg, character, audio) {
     this.engine = engine; this.reg = reg; this.char = character; this.audio = audio;
     this.position = character.root.position;
-    this.yaw = Math.PI; this.pitch = 0.22; this.dist = 4.2;
-    // drone camera: always looks down from above; height in metres (wheel / pinch zoom)
-    this.droneH = 15;
+    // over-the-shoulder camera: a little above and behind the nurse's shoulder
+    this.yaw = Math.PI; this.pitch = 0.34; this.dist = 3.3;
     this.camYaw = Math.PI;
     this.keys = {}; this.enabled = true; this.radius = 0.28;
     this.vel = new THREE.Vector3();
@@ -41,7 +40,7 @@ export class Player {
     dom.addEventListener('mousedown', (e) => { if (e.button === 2) { this.dragging = true; this.dragX = e.clientX; this.dragY = e.clientY; } });
     addEventListener('mouseup', () => { this.dragging = false; });
     dom.addEventListener('contextmenu', (e) => e.preventDefault());
-    dom.addEventListener('wheel', (e) => { this.droneH = THREE.MathUtils.clamp(this.droneH + e.deltaY * 0.01, 9, 30); }, { passive: true });
+    dom.addEventListener('wheel', (e) => { this.dist = THREE.MathUtils.clamp(this.dist + e.deltaY * 0.004, 1.8, 7); }, { passive: true });
     this.setupTouch(dom);
   }
 
@@ -70,8 +69,8 @@ export class Player {
           }
           const dead = m < 0.12 ? 0 : 1; this.joy.x = dx * dead; this.joy.y = dy * dead; draw();
         }
-        // right side: drag sideways to turn the view, up/down to zoom the drone
-        if (t0.identifier === lookId) { this.camYaw -= (p.x - lx) * 0.006; this.droneH = THREE.MathUtils.clamp(this.droneH + (p.y - ly) * 0.04, 9, 30); lx = p.x; ly = p.y; }
+        // right side: drag to look around (sideways turns, up/down tilts)
+        if (t0.identifier === lookId) { this.camYaw -= (p.x - lx) * 0.006; this.pitch = THREE.MathUtils.clamp(this.pitch + (p.y - ly) * 0.004, -0.2, 1.0); lx = p.x; ly = p.y; }
       }
       if (e.cancelable) e.preventDefault();
     }, { passive: false });
@@ -152,25 +151,11 @@ export class Player {
   updateCamera(dt) {
     const cam = this.engine.camera;
     let pos, look;
-    if (this.drone !== false) {
-      // Drone view: always from the top, fairly far up, tilted only slightly so
-      // "up" on screen is the way the nurse walks. Indoors, everything above
-      // head height on this storey is cut away (walls, ceilings, upper floors)
-      // so the rooms read like a plan; outdoors the tops of tall buildings are cut.
-      const f = this.focus;
-      look = f ? f.look.clone() : new THREE.Vector3(this.position.x, this.position.y + 0.9, this.position.z);
-      const H = f ? 7.5 : this.droneH * (this.indoor ? 0.9 : 1.15);
-      const back = H * 0.2; // ~79° from horizontal
-      const yaw = f ? Math.atan2(f.look.x - f.pos.x, f.look.z - f.pos.z) : this.camYaw;
-      pos = new THREE.Vector3(look.x - Math.sin(yaw) * back, look.y + H, look.z - Math.cos(yaw) * back);
-      const cut = this.indoor || f ? this.position.y + 2.7 : this.position.y + 14;
-      if (!this._clip) { this._clip = new THREE.Plane(new THREE.Vector3(0, -1, 0), cut); this.engine.renderer.clippingPlanes = [this._clip]; }
-      this._clip.constant += (cut - this._clip.constant) * (this.snapCamera ? 1 : Math.min(1, dt * 6));
-    } else if (this.focus) {
+    if (this.focus) {
       pos = this.focus.pos; look = this.focus.look;
     } else {
       look = new THREE.Vector3(this.position.x, this.position.y + 1.55, this.position.z);
-      const d = this.indoor ? Math.min(this.dist, 3.4) : this.dist;
+      const d = this.indoor ? Math.min(this.dist, 3.0) : this.dist;
       const dir = new THREE.Vector3(-Math.sin(this.camYaw) * Math.cos(this.pitch), Math.sin(this.pitch), -Math.cos(this.camYaw) * Math.cos(this.pitch));
       // camera collision: march outwards
       let free = d;
@@ -183,7 +168,7 @@ export class Player {
       pos.y = Math.max(pos.y, this.position.y + 0.3);
       // shoulder offset
       const right = new THREE.Vector3(Math.cos(this.camYaw), 0, -Math.sin(this.camYaw));
-      pos.addScaledVector(right, -0.35 * Math.min(1, free / 2)); look.addScaledVector(right, -0.35 * Math.min(1, free / 2));
+      pos.addScaledVector(right, -0.55 * Math.min(1, free / 2)); look.addScaledVector(right, -0.4 * Math.min(1, free / 2));
     }
     const k = this.snapCamera ? 1 : Math.min(1, dt * (this.focus ? 3 : 14));
     this.camPos.lerp(pos, k); this.camLook.lerp(look, k);

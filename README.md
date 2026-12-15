@@ -79,6 +79,16 @@ URL options:
 - **Condition of the day** (Tablet → Today's condition): every game day brings one condition, which is four a day at the default clock. Each comes with its pathophysiology shown as a numbered chain of events, why the patient looks the way they do, what it means for nursing care, the key words, and a quiz. Reading it gives +15 XP once a day.
 - The bank includes **pathophysiology questions** for all 54 bedside conditions: the summary, the chain of events in order, "what happens next?", why the signs appear, and the nursing care that follows. It also has "what does this word mean?" questions for every glossary term.
 
+### Learning that flows
+- Bedside pages **slide in smoothly**, their parts appearing one after another (Calm mode turns this off).
+- **"Did you know?"** cards appear between steps at the bedside, mostly about the patient's own condition: its chain of events, why the signs appear, what to watch for and what to do, teaching points and why each medicine is given. Practice quizzes show one under every other rationale.
+- **"In simple words"** retells each rationale in plain language, with the meaning of hard words in brackets, before the "Key words explained" box.
+
+### Please wait (slow or lost network)
+- A **loading screen appears the moment the page arrives**, before the game has downloaded. If the network is slow it says so and asks you to wait. If you are offline it says the game will keep loading when you are back. After a long stall, or if the download fails, it offers **Try again**.
+- In the game, a banner says when you are **offline or on a very slow connection**. Progress is saved on the device and play continues.
+- If you open practice before the question bank has finished building, a **Please wait** card (with a "Did you know?") shows while it finishes, instead of the screen freezing.
+
 ### Mastery: read to progress
 - **The goal is to master every care plan in the game** (238: the 54 bedside conditions and the care-plan catalogue). Tablet → **Mastery** shows plans mastered, plans started and overall mastery, with a search and filters. The Career tab and the objective panel show the goal too.
 - **Read to progress:** after every successful care (60% or better), the bedside panel shows a plan to read: the patient's own plan until you know it well, then other unmastered plans, usually from the same body system. It covers key features, the pathophysiology chain, typical observations, confirming tests, nursing care, first-line management, "if this happens… do this", complications, teaching and key words. The button unlocks once you scroll to the end and have spent a few seconds on the page. One question on the plan follows.
@@ -146,7 +156,7 @@ The tablet's Clinical Library has a **Care Plans** tab: every condition's full p
 To grow the banks, see **[docs/EXPANDING_BANKS.md](docs/EXPANDING_BANKS.md)** ("expand banks" grows every bank together).
 
 ## Controls
-WASD move · Shift run · click to capture the mouse (move it sideways to turn) · mouse wheel raises or lowers the drone camera · **E** interact · **Tab** tablet · **P** patients · **Q** practice · **M** guide · **Esc** close. Touch: put your thumb anywhere on the left side and a joystick appears under it (push fully to run); the right side turns the view (drag sideways) and zooms the drone (drag up or down). The glowing **PRESS E / TAP** button at the bottom shows what you can use; click or tap it, or the round TAP button. In bedside questions, keys **1–8 / A–H** pick an answer and **Enter** confirms or continues. Settings has **Text size** (Normal, Large, Extra large) and **Calm mode**, which turns off pulsing and flashing; calm mode is also on automatically if your device asks for reduced motion.
+WASD move · Shift run · click to capture the mouse to look around · mouse wheel zoom · **E** interact · **Tab** tablet · **P** patients · **Q** practice · **M** guide · **Esc** close. Touch: put your thumb anywhere on the left side and a joystick appears under it (push fully to run); the right side looks around. The glowing **PRESS E / TAP** button at the bottom shows what you can use; click or tap it, or the round TAP button. In bedside questions, keys **1–8 / A–H** pick an answer and **Enter** confirms or continues. Settings has **Text size** (Normal, Large, Extra large) and **Calm mode**, which turns off pulsing and flashing; calm mode is also on automatically if your device asks for reduced motion.
 
 ## Code map
 ```
@@ -162,7 +172,7 @@ src/ui/      DOM kit, HUD/minimap, quiz runner, ECG renderer, tablet, screens
 - A **compass at the top of the screen** always points to where you should go next, with the place and the distance. A glowing **arrow at your feet** points the same way and a **beacon of light** marks the spot. When the destination is on another floor or in another building, it first sends you to the right elevator or entrance.
 - When you reach something you can use, a pulsing prompt says **Press E to use** (keyboard) or **TAP to use** (touch), and phones show a large **TAP** button.
 - The joystick on phones is labelled **MOVE**; drag on the right side to turn the view.
-- **Drone camera:** the view is always from the top, fairly high above the nurse. Indoors, everything above head height on your floor (walls, ceilings, upper floors) is cut away so rooms read like a plan. At the bedside the drone drops lower over the bed.
+- **Shoulder camera:** the camera follows just above and behind the nurse's shoulder, close enough to see what the nurse sees. At the bedside it frames the nurse and the patient from the nurse's side of the bed, choosing a spot with a clear view (walls, curtains and passers-by never block it).
 - **Movement is never left locked.** When care ends, you can walk again at once. If the stick or the movement keys do nothing, a note says why, for example that a bedside panel or another window is still open.
 
 - Outside, the pointer leads to whichever hospital entrance (main doors or the Emergency Department) makes the shorter walk. Inside, it leads to the nearest exit for where you are going.

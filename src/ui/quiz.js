@@ -4,11 +4,14 @@
 // computer-adaptive selection.
 import { orderer } from './orderer.js';
 import { termsBox } from './terms.js';
+import { simpleBox, dykBox } from '../sim/mastery.js';
 import { h, modal } from './dom.js';
 import { DIFF, STYLES, scoreAnswer, nextAdaptive, updateTheta, getBank } from '../data/questions/bank.js';
 import { drawStrip } from './ecg.js';
 import { audio } from '../core/audio.js';
 import { rngFor, shuffle } from '../data/questions/common.js';
+
+let dykN = 0; // a "Did you know?" under every other rationale
 
 const KEYS = 'ABCDEFGHIJ';
 
@@ -170,7 +173,7 @@ export function runQuiz(opts) {
           });
         }
         const ordText = q.type === 'order' ? h('ol', { style: { margin: '8px 0 0', paddingLeft: '18px' } }, q.opts.map((o) => h('li', o))) : null;
-        box.append(h(`div.rationale${res.correct ? '' : '.bad'}`, h('b', res.correct ? '✓ Correct' : res.partial > 0 ? `Partially correct (${Math.round(res.partial * 100)}%)` : '✗ Not quite'), q.rat, ordText), ...[termsBox(q.stem, q.rat, Array.isArray(q.ans) ? '' : q.opts?.[q.ans])].filter(Boolean));
+        box.append(h(`div.rationale${res.correct ? '' : '.bad'}`, h('b', res.correct ? '✓ Correct' : res.partial > 0 ? `Partially correct (${Math.round(res.partial * 100)}%)` : '✗ Not quite'), q.rat, ordText), ...[simpleBox(q.rat), termsBox(q.stem, q.rat, Array.isArray(q.ans) ? '' : q.opts?.[q.ans]), ++dykN % 2 ? dykBox() : null].filter(Boolean));
         setTimeout(() => box.lastChild.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 30);
       }
     }

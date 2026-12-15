@@ -145,7 +145,7 @@ export const GLOSSARY = [
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 let MATCHERS = null;
-function matchers() {
+export function matchers() {
   if (MATCHERS) return MATCHERS;
   MATCHERS = GLOSSARY.map(([term, def, alt = []]) => ({ term, def, re: new RegExp(`(^|[^A-Za-z])(${[term, ...alt].map(esc).join('|')})(?![A-Za-z])`, term.length <= 4 ? '' : 'i') }));
   return MATCHERS;

@@ -167,6 +167,9 @@ function finish() {
   bankWaiters.length = 0;
 }
 const bankWaiters = [];
+let hurry = false;
+/** Build the rest of the bank as fast as possible (a question is waiting). */
+export const hurryBank = () => { hurry = true; };
 export const bankReady = () => !!BANK;
 /** Last known size of the bank (for the menu before it has finished building). */
 export const bankTotalHint = () => { try { return +localStorage.getItem('bac_bank_total') || 101000; } catch { return 101000; } };
@@ -181,7 +184,10 @@ export function buildBankInBackground() {
   if (BANK) return Promise.resolve(BANK);
   return new Promise((resolve) => {
     bankWaiters.push(resolve);
-    const idle = window.requestIdleCallback || ((f) => setTimeout(() => f({ timeRemaining: () => 8 }), 16));
+    // normally only in idle time; when a question is waiting (hurryBank), in
+    // quick bursts so the "Please wait" card keeps animating
+    const slowIdle = window.requestIdleCallback || ((f) => setTimeout(() => f({ timeRemaining: () => 8 }), 16));
+    const idle = (f, o) => (hurry ? setTimeout(() => { const t0 = performance.now(); f({ timeRemaining: () => 60 - (performance.now() - t0) }); }, 0) : slowIdle(f, o));
     const run = (dl) => {
       if (BANK) return;
       do { if (stepI < STEPS.length) STEPS[stepI++](); else { finish(); return; } } while (dl.timeRemaining() > 6);

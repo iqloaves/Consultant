@@ -11,11 +11,13 @@ import { ALL_CONDITIONS, vitalsText } from '../data/questions/genClinical.js';
 import { findDrug, DRUGS } from '../data/drugs.js';
 import { PROCEDURES } from '../data/procedures.js';
 import { getBank } from '../data/questions/bank.js';
+import { bankWait } from '../ui/netwait.js';
 import { mulberry, shuffle, pick, distract, notGeneric, fmtNum } from '../data/questions/common.js';
 import * as MG from './minigames.js';
 import { termsBox } from '../ui/terms.js';
 import { WARD_EVENTS } from '../data/wardEvents.js';
 import { PATHO } from '../data/patho.js';
+import { simpleBox, dykAbout } from './mastery.js';
 import { nextReading, readingEl, checkQuestion, gain, GAIN, pct, entry, summary, planForCond, dykBox, MASTER_READS } from './mastery.js';
 
 const NORMAL = { hr: [60, 100], sbp: [95, 150], rr: [12, 20], t: [36, 37.9], spo2: [94, 100] };
@@ -36,13 +38,20 @@ export class Encounters {
     const pl = g.player; const ch = pl.char;
     const nurse = slot.nursePos.clone(); nurse.y = slot.y;
     pl.teleport(nurse, Math.atan2(slot.head.x - nurse.x, slot.head.z - nurse.z));
-    // frame from beyond the foot of the bed, slightly off-centre, so patient and nurse are both in shot
-    const camPos = slot.head.clone().addScaledVector(slot.fwd, 2.55).addScaledVector(slot.side, -0.3); camPos.y = slot.y + 2.0;
-    const look = slot.head.clone().addScaledVector(slot.fwd, 0.55).addScaledVector(slot.side, 0.45).setY(slot.y + 0.85);
-    // keep the camera inside the room: march out from the bedside and stop short of walls/glass
-    { const dir = camPos.clone().sub(look); const len = dir.length(); dir.normalize(); let free = len;
-      for (let d = 0.4; d <= len; d += 0.08) { if (pl.pointBlocked(look.clone().addScaledVector(dir, d))) { free = Math.max(0.9, d - 0.3); break; } }
-      camPos.copy(look).addScaledVector(dir, free); }
+    // shoulder-height view from the nurse's side of the bed, beyond its foot:
+    // the nurse's shoulder in the foreground, the patient in the middle. Several
+    // spots are tried; the first with a clear line of sight wins.
+    const sideSign = Math.sign(nurse.clone().sub(slot.head).dot(slot.side)) || 1;
+    const look = slot.head.clone().addScaledVector(slot.fwd, 0.5).addScaledVector(slot.side, 0.35 * sideSign).setY(slot.y + 0.9);
+    const clear = (cp) => { const dir = cp.clone().sub(look); const len = dir.length(); dir.normalize(); for (let d = 1.1; d <= len; d += 0.08) if (pl.pointBlocked(look.clone().addScaledVector(dir, d))) return d - 0.3; return len; };
+    let camPos = null; let best = null;
+    for (const [f, sd, y] of [[2.4, 0.95, 2.15], [2.1, 1.3, 2.2], [2.6, 0.4, 2.2], [1.6, 1.6, 2.3], [2.3, -0.6, 2.2], [1.4, 1.1, 2.5]]) {
+      const cp = slot.head.clone().addScaledVector(slot.fwd, f).addScaledVector(slot.side, sd * sideSign); cp.y = slot.y + y;
+      const len = cp.distanceTo(look); const free = clear(cp);
+      if (free >= len - 0.01) { camPos = cp; break; }
+      if (!best || free / len > best[1]) best = [cp, free / len, free];
+    }
+    if (!camPos) { const dir = best[0].clone().sub(look).normalize(); camPos = look.clone().addScaledVector(dir, Math.max(1.2, best[2])); }
     pl.focus = { pos: camPos, look };
     pl.enabled = false; ch.setPose('talk'); document.body.classList.add('in-enc');
     const pch = slot.patient?.ch; if (pch) pch.talking = true;
@@ -111,9 +120,12 @@ export class Encounters {
 
   // ----------------------------------------------------------------- helpers
   setSteps(n, i) { const s = this.ui.steps; s.innerHTML = ''; for (let k = 0; k < n; k++) s.append(h(`i${k < i ? '.done' : k === i ? '.cur' : ''}`)); }
-  clear() { this.ui.body.innerHTML = ''; this.ui.foot.innerHTML = ''; this.ui.body.scrollTop = 0; }
+  // each new page slides in gently, its parts appearing one after another
+  clear() { const b = this.ui.body; b.innerHTML = ''; this.ui.foot.innerHTML = ''; b.scrollTop = 0; b.classList.remove('turn'); void b.offsetWidth; b.classList.add('turn'); this._dyk = false; }
+  /** a "Did you know?" between steps, about this patient's condition most of the time */
+  dyk() { if (this._dyk || !this.active) return; this._dyk = true; this.ui.body.append(dykAbout(this.active.c, this.r)); }
   say(text, who = 'patient') { this.ui.body.append(h(`div.speech${who === 'nurse' ? '.nurse' : ''}`, text)); }
-  next(label = 'Continue') { return new Promise((res) => { this.ui.foot.innerHTML = ''; const b = h('button.btn.primary', { onclick: () => { this.ui.foot.innerHTML = ''; res(); } }, label, h('span.kbd.k-enter', '↵')); this.ui.foot.append(b); setTimeout(() => b.focus({ preventScroll: true }), 30); }); }
+  next(label = 'Continue') { this.dyk(); return new Promise((res) => { this.ui.foot.innerHTML = ''; const b = h('button.btn.primary', { onclick: () => { this.ui.foot.innerHTML = ''; res(); } }, label, h('span.kbd.k-enter', '↵')); this.ui.foot.append(b); setTimeout(() => b.focus({ preventScroll: true }), 30); }); }
   /** Keyboard: 1–8 or A–H pick an option, Enter presses the main button. */
   keys(on) {
     if (this._keys) { removeEventListener('keydown', this._keys); this._keys = null; }
@@ -152,7 +164,8 @@ export class Encounters {
         const partial = Math.max(0, (plus - minus) / corr.length); const ok = plus === corr.length && minus === 0;
         ok ? audio.correct() : audio.wrong();
         const xp = this.record(ok, d, cat, partial);
-        box.append(h(`div.rationale${ok ? '' : '.bad'}`, h('b', ok ? `✓ Correct  +${xp} XP` : partial > 0 ? `Partially correct (${Math.round(partial * 100)}%)` : '✗ Not quite'), ok ? '' : h('div.ans-line', h('b', 'Answer: '), corr.join('; ')), h('div', rat)), ...[termsBox(stem, rat, corr.join(' '))].filter(Boolean));
+        box.append(h(`div.rationale${ok ? '' : '.bad'}`, h('b', ok ? `✓ Correct  +${xp} XP` : partial > 0 ? `Partially correct (${Math.round(partial * 100)}%)` : '✗ Not quite'), ok ? '' : h('div.ans-line', h('b', 'Answer: '), corr.join('; ')), h('div', rat)), ...[simpleBox(rat), termsBox(stem, rat, corr.join(' '))].filter(Boolean));
+        if (this.r() < 0.5) { this._dyk = false; this.dyk(); }
         setTimeout(() => box.lastChild.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 30);
         this.ui.foot.innerHTML = ''; this.ui.foot.append(h('button.btn.primary', { onclick: () => resolve(partial) }, 'Continue'));
       };
@@ -284,6 +297,7 @@ export class Encounters {
     await this.next('Ward-round questions');
     // bank items tied to this condition (unseen first)
     const seen = this.g.store.seenSet;
+    await bankWait();
     const pool = shuffle(r, getBank().items.filter((x) => x.cond === c.id && x.type === 'sba'));
     const picks = [...pool.filter((x) => !seen.has(x.id)), ...pool].slice(0, 2);
     for (let i = 0; i < picks.length; i++) {
