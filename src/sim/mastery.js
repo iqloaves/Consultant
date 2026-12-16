@@ -159,3 +159,54 @@ export function didYouKnowAbout(c, r = Math.random) {
   return didYouKnow(r);
 }
 export const dykAbout = (c, r) => h('div.dyk', h('b', '💡 Did you know? '), didYouKnowAbout(c, r));
+
+// ------------------------------------------------ about THIS patient only
+import { findDrug } from '../data/drugs.js';
+const short = (c) => c.name.toLowerCase().split(' (')[0];
+/** The medicines this patient is on (their condition's orders and their own
+ *  long-term medicines), as drug records. */
+export function patientDrugs(c, p) {
+  const out = [];
+  for (const o of c.orders || []) { const d = findDrug(o[0]); if (d && !out.includes(d)) out.push(d); }
+  for (const n of p?.chronic || []) { const d = findDrug(n); if (d && !out.includes(d)) out.push(d); }
+  return out;
+}
+/** A "Did you know?" strictly about this patient: their condition, its
+ *  complications, their medicines' cautions, their allergy and their teaching.
+ *  Never a general fact while you are at their bedside. */
+export function didYouKnowFor(c, p, r = Math.random) {
+  const P = PATHO[c.id]; const drugs = patientDrugs(c, p); const who = p?.name?.split(' ')[0] || 'this patient';
+  const facts = [];
+  if (P) facts.push(`${c.name}, step by step: ${P.chain.slice(0, 3).join(' → ')}.`, `Why ${who} has these signs: ${P.signs}`, `What it means for ${who}'s nursing care: ${P.care}`);
+  for (const x of c.comps || []) facts.push(`Watch ${who} for ${x[0].toLowerCase()}: ${x[1].replace(/^Day \d+:\s*/i, '')} If it happens: ${x[2]}.`);
+  for (const d of drugs) {
+    if (d.pre) facts.push(`${who} is on ${d.n}. Before every dose: ${d.pre}.`);
+    if (d.ae) facts.push(`${d.n} (${who}'s medicine) — watch for: ${d.ae}.`);
+    if (d.ant) facts.push(`If ${who} has too much ${d.n}, the antidote or reversal is ${d.ant}.`);
+    if (d.ci) facts.push(`Caution with ${d.n}: ${d.ci}.`);
+    for (const [x, why] of d.int || []) if (drugs.some((o) => o.n.toLowerCase() === String(x).toLowerCase())) facts.push(`${who} takes both ${d.n} and ${x}: ${why} — watch closely and check with the prescriber.`);
+  }
+  if (p?.allergy) facts.push(`${who} is allergic to ${p.allergy}. Check every new prescription against it, and know the signs of anaphylaxis: wheeze, swelling of the lips or tongue, falling BP, rash.`);
+  for (const t of c.teach || []) facts.push(`Before ${who} goes home, teach: ${t}.`);
+  for (const n of c.nursing || []) facts.push(`A key part of ${who}'s care for ${short(c)}: ${n}.`);
+  if (c.priority) facts.push(`The first priority in ${short(c)}: ${c.priority}.`);
+  if (c.timeline) facts.push(`The usual course of ${short(c)}: ${c.timeline}`);
+  return pick(r, facts) || `${c.name}: ${c.clue}.`;
+}
+export const dykFor = (c, p, r) => h('div.dyk', h('b', '💡 Did you know? '), didYouKnowFor(c, p, r));
+
+const STOP = new Set(['acute', 'chronic', 'with', 'and', 'the', 'of', 'in', 'disease', 'syndrome', 'left', 'right', 'lower', 'upper', 'severe', 'type', 'care', 'risk', 'for', 'to', 'a', 'an', 'due', 'related', 'post', 'pre', 'lobe', 'first', 'second', 'crisis', 'primary', 'major', 'injury', 'traumatic', 'ischaemic', 'ischaemia', 'haemorrhage', 'failure', 'infection', 'child', 'adult', 'newborn', 'neonatal', 'secondary', 'complicated', 'uncomplicated', 'from', 'without', 'state', 'acquired', 'community', 'induced', 'related', 'flame', 'tbsa', 'partial', 'total', 'deficiency', 'anaemia', 'cell', 'disorder', 'reaction', 'pulmonary', 'heart', 'stage', 'fever', 'bowel', 'infant', 'febrile', 'toxicity', 'ulcer', 'septic', 'ventricular', 'brain', 'episode']);
+const words = (s) => String(s).toLowerCase().replace(/\(.*?\)/g, ' ').split(/[^a-z]+/).filter((w) => w.length > 3 && !STOP.has(w));
+/** Care plans in the catalogue about the same problem as this condition. */
+export function relatedPlans(c) {
+  const own = planForCond(c.id); const ws = new Set(words(c.name));
+  return allPlans().filter((p) => p !== own && p.key.startsWith('c:') && (!own || p.sysKey === own.sysKey) && words(p.name).some((w) => ws.has(w)));
+}
+/** What to read after care at the bedside: this patient's own plan, or a
+ *  catalogue plan about the same problem — never something unrelated. */
+export function readingFor(S, c, r = Math.random) {
+  const own = planForCond(c.id);
+  if (own && !isMastered(S, own.key)) return own;
+  const rel = relatedPlans(c).filter((p) => !isMastered(S, p.key));
+  return rel.length ? pick(r, rel) : own;
+}

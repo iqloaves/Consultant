@@ -20,6 +20,10 @@ URL options:
 
 ## What's inside
 
+### Main menu
+- The menu counts what the game holds from the data itself, so the numbers never go stale: practice questions and unfolding case studies (updated the moment the bank finishes building), ward conditions, care plans to master, medicines, procedures, ranks and difficulty tiers.
+- With a saved career it also shows **your career at a glance**: name, rank and day, questions answered, accuracy, patients sent home, errors caught, plans mastered and shifts.
+
 ### Career pathways
 - **Nurse Plus** (open): everything a medical doctor studies plus all of nursing — basic medical sciences, pathology and microbiology, diagnosis, first-line therapeutics, surgery and specialties and coding, at every tier up to Expert. Promotion requires mastery of all 31 domains, and promotion exams weight the medical-doctor domains more heavily.
 - **Nurse Lite** (open): covers everything any licensure, board or promotion exam tests across 25 domains, without the deepest medical-school material (Expert-tier basic science, pathology, specialties, therapeutics and coding). Same ladder, same standard of proof.
@@ -43,7 +47,9 @@ URL options:
 - Procedural characters act out walking, typing, talking, reaching, procedures, CPR and waving. Patients lie in beds, cots and stretchers with live bedside monitors.
 
 ### Patient care, acted out
-- Patients with conditions picked at random (54 conditions across adult, maternal, paediatric, mental health and emergency care) are admitted into real beds. Each stays for a **realistic number of days**.
+- Patients with conditions picked at random (54 conditions across adult, maternal, paediatric, mental health and emergency care) are admitted into real beds. **Every patient is their own case**: a severity (mild, moderate or severe) sets how far their observations are from normal and how long they need in hospital, and each has their own weight, long-term medicines and allergy.
+- **Realistic discharge.** A patient goes home only once they have had the days their illness and severity need (within the condition's usual stay) and recovery is on target with no active complication. Extra care cannot turn a six-day stay into two days, even at 4 game days per real day. If a patient is **not improving**, the stay is extended with the reason (a complication still active, patchy care, or slower recovery than expected), a senior review is asked for, and the review teaches how to find the reason. If they still do not improve, or a complication is left untreated for two days, they are **moved to intensive care** (or a high-dependency team) and leave your list.
+- **Constant observations.** A patient's observations are set once per hospital day and are the same on the monitor, the chart, the medicine round and every question until the next day. Only a complication changes them, and then to the numbers its own description gives. Hold-parameter checks on the medicine round agree with the charted numbers, and the patient's long-term medicines, weight, date of birth and hospital number never change.
 - **Admission**:
   1. SBAR handover
   2. Choose your clerking questions
@@ -52,9 +58,10 @@ URL options:
   5. Choose investigations and read the results
   6. Management plan and priority
   7. First medication
-- **Daily reviews** combine trending observations, ward-round questions and plan decisions. A review often finds that **something has happened since the last check**: either a complication of the patient's own condition (you recognise it and act, with CPR if needed), or an everyday ward problem you must care for. Examples include phlebitis, a pressure injury, a fall, low glucose, new fever, urinary retention, delirium, wound bleeding and a drug reaction.
+- **Daily reviews** are a ward round for that one patient. They open with **today at a glance**: hospital day of the expected stay with a progress bar (on track, behind, or ready), each observation against yesterday with an arrow and better/worse, **👀 Watch out for today** (complications likely at this point in the stay, and cautions for the patient's own medicines) and **💡 Tips for today** (nursing care and what the illness means for it). A review may then find that something has happened since the last check: a complication of the patient's own condition, or a ward problem such as phlebitis, a fall, urinary retention or constipation. **Two ward-round questions are built from this patient** (their red-flag observation, their medicine's check, their complications, their priority, their test results), then the plan with a reason (continue, start discharge planning, escalate, or ask for a senior review when recovery has stalled), and a **ward-round summary**: expected home day, the next 24 hours, and what to escalate.
 - **Care never runs out.** Once a patient's planned care for the day is done, you can keep caring: extra bedside reviews, medication rounds and procedures (or "Surprise me"). Extra rounds count as shift work, give XP and raise recovery a little, so you can take a patient all the way to discharge. After a 12-hour shift, late at night, or when exhausted, the game advises you to clock out and go home; you may still carry on.
-- **Every shift is mixed.** Wards are picked at random (ICU, emergency, medical-surgical ward, maternity, paediatrics), and about half the patients are handed over from the last shift already admitted. A shift starts with reviews, medicines, procedures and the odd deterioration, not only clerking. Tasks come in a different order each day. When a patient is discharged, a new one arrives soon after.
+- **Every shift is a fresh allocation.** Each time you clock in, and each time you come back to the game, your patients are handed over to colleagues and a new random mix is allocated: wards (ICU, emergency, medical-surgical ward, maternity, paediatrics), illnesses, severities and points in the stay (new admissions, mid-stay handovers, some slower than expected, some due home today). Care you miss during a shift is covered by a colleague, but recovery is slower.
+- **Finish what you started.** If you leave the game in the middle of caring for a patient and come back the same day, that patient stays on your list and you must finish their care before anything else ("Finish what you started" takes you to the bedside). Come back on a later day and a colleague will have finished it for you.
 - **Medication rounds call you** at 08:00, 12:00, 18:00 and 22:00. Every admitted patient on medicines shows "Medicines due now", their call bell lights, and the guide takes you there.
 - **Clerking** stays on screen after your fifth question so you can read the answer. It then shows **"What the history tells you"**: the key points a full history captures and the difficult words explained. After you name the most likely diagnosis, **"Understanding …"** explains the pathology (what is wrong) and the pathophysiology (step by step), why the patient looks that way, what it means for nursing care, and the key words.
 - **Every visit is different.** Procedures are picked at random each visit from the condition's own skills plus everyday nursing skills, never the same one twice in a row. Medication rounds rotate through the prescriptions, conversations vary, and new admissions bring new faces and cases.
@@ -80,8 +87,14 @@ URL options:
 
 ### Learning that flows
 - Bedside pages **slide in smoothly**, their parts appearing one after another (Calm mode turns this off).
-- **"Did you know?"** cards appear between steps at the bedside, mostly about the patient's own condition: its chain of events, why the signs appear, what to watch for and what to do, teaching points and why each medicine is given. Practice quizzes show one under every other rationale.
+- **"Did you know?"** cards appear between steps at the bedside and are **only about that patient**: their condition's chain of events and signs, their complications and what to do, cautions for their own medicines (checks before each dose, side effects, antidotes, interactions between their medicines), their allergy and their discharge teaching. While on shift, the occasional tip while walking is about one of your own patients.
 - **"In simple words"** retells each rationale in plain language, with the meaning of hard words in brackets, before the "Key words explained" box.
+
+### Hold a word to ask (Gemini)
+- **Press and hold any word** in the game's text (a question, rationale, care plan, the care panel or a toast) and a small **✨ Ask Gemini** pop-up opens over the game, without leaving it. ✕, Esc or a tap outside closes it, and the care panel underneath stays where it was.
+- The word is filled in and can be edited into any question. Buttons: **Explain simply**, **Nursing care**, **Pictures**, **Draw a diagram** and **Add a photo** (take or choose a picture for Gemini to look at).
+- **Gemini is free with your own key**: open Google AI Studio, sign in with Google, press "Create API key" and paste it into the pop-up once. The key is kept only on that device and sent only to Google. Answers know what is on screen (for example, the patient's condition).
+- Without a key, the pop-up still gives the game's own definition, a short encyclopaedia summary and **pictures** (from Wikimedia Commons), plus an "Open in Google" link.
 
 ### Please wait (slow or lost network)
 - A **loading screen appears the moment the page arrives**, before the game has downloaded. If the network is slow it says so and asks you to wait. If you are offline it says the game will keep loading when you are back. After a long stall, or if the download fails, it offers **Try again**.
@@ -90,7 +103,7 @@ URL options:
 
 ### Mastery: read to progress
 - **The goal is to master every care plan in the game** (238: the 54 bedside conditions and the care-plan catalogue). Tablet → **Mastery** shows plans mastered, plans started and overall mastery, with a search and filters. The Career tab and the objective panel show the goal too.
-- **Read to progress:** after every successful care (60% or better), the bedside panel shows a plan to read: the patient's own plan until you know it well, then other unmastered plans, usually from the same body system. It covers key features, the pathophysiology chain, typical observations, confirming tests, nursing care, first-line management, "if this happens… do this", complications, teaching and key words. The button unlocks once you scroll to the end and have spent a few seconds on the page. One question on the plan follows.
+- **Read to progress:** after every successful care (60% or better), the bedside panel shows a plan to read: the patient's own plan until it is mastered, then a care plan about the same problem (for example, aspiration pneumonia after community-acquired pneumonia), never an unrelated one. Read it through (scroll to the end), then answer one question on it. Other plans can be read any time from the Mastery tab.
 - **How mastery grows:** reading a plan +20, its check question +15, caring well for a patient who has it +15, and each correct bank answer about it +3. A plan is mastered at 100% with at least two full readings. Any plan can also be read from the Mastery tab.
 - **Did you know?** A short fact (a key word explained, an antidote, drug teaching, why signs appear, a normal range or "if this happens, do this") appears on every reading, in the Mastery tab, and every few minutes while you walk about.
 
@@ -193,7 +206,7 @@ src/ui/      DOM kit, HUD/minimap, quiz runner, ECG renderer, tablet, screens
 
 ## Hosting and protection (Netlify)
 
-`netlify.toml` builds with `npm run build` and publishes `dist/`. It also sends security headers: a strict Content-Security-Policy, no framing by other sites, HSTS, `nosniff` and a locked-down Permissions-Policy.
+`netlify.toml` builds with `npm run build` and publishes `dist/`. It also sends security headers: a strict Content-Security-Policy (the only outside hosts allowed are Google's Gemini API for hold-a-word answers, and Wikipedia/Wikimedia for definitions and pictures), no framing by other sites, HSTS, `nosniff` and a locked-down Permissions-Policy.
 
 Copy deterrents:
 - The production build only runs on the hosts it was deployed to. Netlify's `URL` / `DEPLOY_PRIME_URL` are baked in at build time, along with that site's deploy previews; add custom domains with the `ALLOWED_HOSTS` environment variable (comma-separated). A copied build re-hosted elsewhere shows "not authorised" instead of the game.

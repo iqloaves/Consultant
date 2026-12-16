@@ -162,7 +162,7 @@ function finish() {
     stats.byCat[q.cat] = (stats.byCat[q.cat] || 0) + 1; stats.byDiff[q.d]++; stats.byType[q.type] = (stats.byType[q.type] || 0) + 1;
   }
   BANK = { items: list, byId, stats };
-  try { localStorage.setItem('bac_bank_total', String(list.length)); } catch { /* ignore */ }
+  try { localStorage.setItem('bac_bank_total', String(list.length)); localStorage.setItem('bac_bank_cases', String(stats.byType.case || 0)); } catch { /* ignore */ }
   for (const fn of bankWaiters) fn(BANK);
   bankWaiters.length = 0;
 }
@@ -173,6 +173,10 @@ export const hurryBank = () => { hurry = true; };
 export const bankReady = () => !!BANK;
 /** Last known size of the bank (for the menu before it has finished building). */
 export const bankTotalHint = () => { try { return +localStorage.getItem('bac_bank_total') || 101000; } catch { return 101000; } };
+/** Last known number of unfolding case studies in the bank. */
+export const bankCasesHint = () => { try { return +localStorage.getItem('bac_bank_cases') || 0; } catch { return 0; } };
+/** Called with the bank once it has finished building. */
+export const onBankReady = (fn) => (BANK ? fn(BANK) : bankWaiters.push(fn));
 export function getBank() {
   if (BANK) return BANK;
   while (stepI < STEPS.length) STEPS[stepI++]();

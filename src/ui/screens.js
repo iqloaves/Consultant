@@ -28,12 +28,21 @@ export function loadingScreen() {
   return { set(p, t) { bar.style.width = `${Math.round(p * 100)}%`; if (t) label.textContent = t; }, done() { clearInterval(ti); el.style.transition = 'opacity .6s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 650); } };
 }
 
-export function mainMenu({ hasSave, bankTotal, onContinue, onNew, onSettings }) {
+export function mainMenu({ hasSave, bankTotal, stats = {}, career = null, onBank, onContinue, onNew, onSettings }) {
   return new Promise(() => {
+    const fmt = (n) => (n >= 1000 ? `${(Math.floor(n / 100) * 100).toLocaleString()}+` : String(n));
+    const pill = (n, label) => { const b = h('b', fmt(n)); return [h('div', b, label), b]; };
+    const [qPill, qNum] = pill(bankTotal, 'practice questions');
+    const [cPill, cNum] = pill(stats.cases || 0, 'unfolding case studies');
+    if (!stats.cases) cPill.style.display = 'none';
+    // the real numbers appear as soon as the question bank has finished building
+    onBank?.((b) => { qNum.textContent = fmt(b.stats.total); const nc = b.stats.byType?.case || 0; if (nc) { cNum.textContent = fmt(nc); cPill.style.display = ''; } });
     const el = h('div.screen.dim', h('div.menu',
       h('div.hero', h('div.logo', h('div.cross'), h('h1', 'Become A ', h('span', 'Consultant'))),
         h('p', 'A 3D clinical career simulator. Start as a BNSc graduate on the Nurse Plus or Nurse Lite pathway and climb a unified international ladder to Nurse Consultant — by clerking real cases, catching medication errors, performing procedures and mastering an exam-grade question bank.'),
-        h('div.pill-stats', h('div', h('b', `${(Math.floor(bankTotal / 100) * 100).toLocaleString()}+`), 'practice questions'), h('div', h('b', NURSE_RANKS.length), 'unified ranks'), h('div', h('b', '54'), 'clinical cases'), h('div', h('b', '4'), 'difficulty tiers, interleaved')),
+        h('div.pill-stats', qPill, cPill, h('div', h('b', stats.conditions ?? 54), 'ward conditions (every patient different)'), h('div', h('b', stats.plans ?? '—'), 'care plans to master'), h('div', h('b', stats.drugs ?? '—'), 'medicines'), h('div', h('b', stats.procedures ?? '—'), 'procedures'), h('div', h('b', NURSE_RANKS.length), 'unified ranks'), h('div', h('b', '4'), 'difficulty tiers, interleaved')),
+        career ? h('div.career-card', h('div', h('b', career.name), h('span.mute', ` · ${career.rank} · day ${career.day}`)),
+          h('div.pill-stats.mini', ...career.rows.map(([k, v]) => h('div', h('b', v), k)))) : null,
         h('p.small', { style: { marginTop: '16px', color: 'var(--dim)' } }, 'For education and exam preparation. Not a substitute for clinical training, local protocols or current product information.')),
       h('div.panel', { style: { padding: '22px' } }, h('div.stack',
         hasSave ? h('button.btn.primary', { onclick: () => { audio.click(); el.remove(); onContinue(); } }, 'Continue career', h('span', '▶')) : null,
