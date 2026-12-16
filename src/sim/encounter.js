@@ -10,15 +10,13 @@ import { condById } from './cases.js';
 import { ALL_CONDITIONS, vitalsText } from '../data/questions/genClinical.js';
 import { findDrug, DRUGS } from '../data/drugs.js';
 import { PROCEDURES } from '../data/procedures.js';
-import { getBank } from '../data/questions/bank.js';
-import { bankWait } from '../ui/netwait.js';
 import { mulberry, shuffle, pick, distract, notGeneric, fmtNum } from '../data/questions/common.js';
 import * as MG from './minigames.js';
 import { termsBox } from '../ui/terms.js';
 import { WARD_EVENTS } from '../data/wardEvents.js';
 import { PATHO } from '../data/patho.js';
-import { simpleBox, dykAbout } from './mastery.js';
-import { nextReading, readingEl, checkQuestion, gain, GAIN, pct, entry, summary, planForCond, dykBox, MASTER_READS } from './mastery.js';
+import { simpleBox, dykFor, readingFor, patientDrugs } from './mastery.js';
+import { readingEl, checkQuestion, gain, GAIN, pct, entry, summary, planForCond, MASTER_READS } from './mastery.js';
 
 const NORMAL = { hr: [60, 100], sbp: [95, 150], rr: [12, 20], t: [36, 37.9], spo2: [94, 100] };
 const ageText = (p) => (p.age === 0 ? 'Newborn' : p.age < 1 ? 'Infant' : `${p.age} y`);
@@ -32,6 +30,8 @@ export class Encounters {
     const g = this.g; const c = condById(p.condId); const slot = g.cases.slot(p.slotId);
     if (!c || !slot) return;
     this.active = { p, c, slot, taskId };
+    // remembered in the save: come back the same day and you finish this care
+    const S0 = g.store.state; S0.attending = { pid: p.pid, task: taskId, day: S0.day, date: new Date().toDateString(), extra: !!opts.extra }; g.store.save();
     // every visit is different: the time of the visit feeds the randomness
     this.r = mulberry(p.seed + p.hday * 101 + taskId.length * 7 + g.store.state.minutes + (Date.now() % 100000));
     // --- stage the 3D scene ---
@@ -71,7 +71,7 @@ export class Encounters {
     // --- wrap up --- (the encounter ends before the panel closes, so the
     // overlay listener sees nothing in progress and hands movement back)
     if (pch) pch.talking = false;
-    this.active = null; this.keys(false);
+    this.active = null; this.keys(false); delete g.store.state.attending;
     ch.setPose('idle'); pl.focus = null; document.body.classList.remove('in-enc');
     this.close(); pl.enabled = !overlays.open;
     if (taskId !== 'discharge') {
@@ -80,6 +80,7 @@ export class Encounters {
       if (p.status === 'ready') toast(`${p.name} meets discharge criteria — complete discharge teaching.`, 'good', 4500);
     }
     g.afterEncounter?.(p, taskId, quality);
+    g.store.save(); // the finished care is saved at once, so it is never asked for again
   }
 
   /** Read to progress: after every successful care, a plan to read through
@@ -88,12 +89,12 @@ export class Encounters {
   async reading(quality) {
     const { c } = this.active; const r = this.r; const S = this.g.store.state;
     const own = planForCond(c.id); if (own) gain(S, own.key, GAIN.care, 'care');
-    const plan = nextReading(S, c.id, r); if (!plan) return;
+    const plan = readingFor(S, c, r); if (!plan) return;
     this.setSteps(2, 0); this.clear();
     const body = this.ui.body;
     body.append(h('h3', `📖 Read to progress — ${plan.name}`),
-      h('div.small.mute', `Care ${quality >= 0.9 ? 'excellent' : 'done well'}. Read this plan through to earn mastery (${pct(S, plan.key)}% mastered · ${entry(S, plan.key).reads}/${MASTER_READS} readings), then answer one question on it.`),
-      dykBox(r), readingEl(plan));
+      h('div.small.mute', `Care ${quality >= 0.9 ? 'excellent' : 'done well'}. ${plan.key === `w:${c.id}` ? `This is ${this.active.p.name.split(' ')[0]}'s own condition.` : `Related to ${this.active.p.name.split(' ')[0]}'s ${c.name.toLowerCase()}.`} Read this plan through to earn mastery (${pct(S, plan.key)}% mastered · ${entry(S, plan.key).reads}/${MASTER_READS} readings), then answer one question on it.`),
+      dykFor(c, this.active.p, r), readingEl(plan));
     const btn = h('button.btn.primary', { disabled: true }, 'Keep reading…');
     this.ui.foot.innerHTML = ''; this.ui.foot.append(btn);
     const t0 = performance.now(); const MIN = 6000;
@@ -122,14 +123,15 @@ export class Encounters {
   setSteps(n, i) { const s = this.ui.steps; s.innerHTML = ''; for (let k = 0; k < n; k++) s.append(h(`i${k < i ? '.done' : k === i ? '.cur' : ''}`)); }
   // each new page slides in gently, its parts appearing one after another
   clear() { const b = this.ui.body; b.innerHTML = ''; this.ui.foot.innerHTML = ''; b.scrollTop = 0; b.classList.remove('turn'); void b.offsetWidth; b.classList.add('turn'); this._dyk = false; }
-  /** a "Did you know?" between steps, about this patient's condition most of the time */
-  dyk() { if (this._dyk || !this.active) return; this._dyk = true; this.ui.body.append(dykAbout(this.active.c, this.r)); }
+  /** a "Did you know?" between steps — only ever about this patient: their
+   *  condition, its complications, their medicines' cautions and teaching */
+  dyk() { if (this._dyk || !this.active) return; this._dyk = true; this.ui.body.append(dykFor(this.active.c, this.active.p, this.r)); }
   say(text, who = 'patient') { this.ui.body.append(h(`div.speech${who === 'nurse' ? '.nurse' : ''}`, text)); }
   next(label = 'Continue') { this.dyk(); return new Promise((res) => { this.ui.foot.innerHTML = ''; const b = h('button.btn.primary', { onclick: () => { this.ui.foot.innerHTML = ''; res(); } }, label, h('span.kbd.k-enter', '↵')); this.ui.foot.append(b); setTimeout(() => b.focus({ preventScroll: true }), 30); }); }
   /** Keyboard: 1–8 or A–H pick an option, Enter presses the main button. */
   keys(on) {
     if (this._keys) { removeEventListener('keydown', this._keys); this._keys = null; }
-    if (on) { this._keys = (e) => { if (e.repeat || e.target.closest?.('input,textarea')) return; const k = e.key.toUpperCase(); const i = /^[1-8]$/.test(k) ? +k - 1 : 'ABCDEFGH'.indexOf(k.length === 1 ? k : '#'); const all = this.ui?.body.querySelectorAll('.opts'); const btns = all?.[all.length - 1]?.querySelectorAll('.opt:not(.locked)'); const mar = this.ui?.body.querySelectorAll('.mar input'); if (i >= 0 && btns?.[i]) { btns[i].click(); e.preventDefault(); } else if (i >= 0 && mar?.[i]) { mar[i].click(); e.preventDefault(); } else if (k === 'ENTER') { const b = this.ui?.foot.querySelector('.btn.primary:not([disabled])'); if (b && document.activeElement !== b) { b.click(); e.preventDefault(); } } }; addEventListener('keydown', this._keys); }
+    if (on) { this._keys = (e) => { if (e.repeat || e.target.closest?.('input,textarea') || document.querySelector('.askpop')) return; const k = e.key.toUpperCase(); const i = /^[1-8]$/.test(k) ? +k - 1 : 'ABCDEFGH'.indexOf(k.length === 1 ? k : '#'); const all = this.ui?.body.querySelectorAll('.opts'); const btns = all?.[all.length - 1]?.querySelectorAll('.opt:not(.locked)'); const mar = this.ui?.body.querySelectorAll('.mar input'); if (i >= 0 && btns?.[i]) { btns[i].click(); e.preventDefault(); } else if (i >= 0 && mar?.[i]) { mar[i].click(); e.preventDefault(); } else if (k === 'ENTER') { const b = this.ui?.foot.querySelector('.btn.primary:not([disabled])'); if (b && document.activeElement !== b) { b.click(); e.preventDefault(); } } }; addEventListener('keydown', this._keys); }
   }
   tick(mins) { this.g.store.advance(mins); }
   vitalsBox(v) {
@@ -267,51 +269,113 @@ export class Encounters {
   }
 
   // ------------------------------------------------------------------ review
+  /** The daily ward round for THIS patient: how today compares with
+   *  yesterday, what to watch for, tips, questions built from their own
+   *  observations, medicines and condition, and the plan with a reason. */
   async review() {
-    const { p, c } = this.active; const r = this.r; const q = [];
+    const { p, c } = this.active; const r = this.r; const q = []; const cases = this.g.cases;
+    const first = p.name.split(' ')[0];
     // something may have happened since the last check: a complication of the
     // condition itself, or an everyday ward problem — you have to care for it
     const roll = r();
     const compAvail = c.comps.map((x, i) => i).filter((i) => !p.compsSeen.includes(i));
-    const happen = p.comp ? null : roll < 0.22 && compAvail.length && p.status !== 'ready' ? 'comp' : roll < 0.62 ? 'event' : null;
-    const N = happen ? 5 : 4; let si = 0;
+    const happen = p.comp ? null : roll < 0.2 && compAvail.length && p.status !== 'ready' ? 'comp' : roll < 0.5 ? 'event' : null;
+    const N = happen ? 6 : 5; let si = 0;
     this.setSteps(N, si++); this.clear(); this.tick(5);
+    const onTrack = p.progress >= Math.min(95, (100 * (p.hday - 1)) / Math.max(1, p.los) - 8);
     const feel = pick(r, p.progress > 70 ? ['I feel much better today — almost back to normal.', 'Much better, thank you. I even walked to the window.', 'I slept well and I am hungry for the first time!'] : p.progress > 35 ? ['A bit better than yesterday, but still not right.', 'Some improvement, but I tire quickly.', 'Better in the morning, worse in the evening.'] : ['I still feel quite unwell.', 'Not much better, nurse. I am worried.', 'I feel weak and I could not sleep.']);
-    this.ui.body.append(h('h3', `Daily review — hospital day ${p.hday}`), h('div.small.mute', 'Overnight report: observations stable on the ward chart. Fluid balance and drug chart reviewed.'));
-    this.say(feel); this.ui.body.append(this.vitalsBox(p.vit));
+    // --- 1. today at a glance: the course, the trend, and what to watch
+    const prev = (p.vh || []).slice(-1)[0];
+    // each number against yesterday: the arrow is the direction, the colour
+    // says whether it moved toward normal (better) or away from it (worse)
+    const MID = { hr: 80, sbp: 120, rr: 16, spo2: 100, t: 36.9 }; const TOL = { hr: 4, sbp: 5, rr: 2, spo2: 1, t: 0.3 };
+    const now = p.base || p.vit;
+    const trendRow = prev ? h('div.trend', [['HR', 'hr', '/min'], ['BP', 'sbp', ''], ['RR', 'rr', '/min'], ['SpO₂', 'spo2', '%'], ['T', 't', '°C']].map(([l, k, u]) => {
+      const a = prev.v[k], b2 = now[k]; const moved = Math.abs(b2 - a) >= TOL[k];
+      const better = moved && Math.abs(b2 - MID[k]) < Math.abs(a - MID[k]);
+      return h(`span${moved ? (better ? '.up' : '.down') : ''}`, `${l} ${k === 'sbp' ? `${a}/${prev.v.dbp}` : `${a}${u}`} → `, h('b', k === 'sbp' ? `${b2}/${now.dbp}` : `${b2}${u}`), moved ? ` ${b2 > a ? '↑' : '↓'} ${better ? 'better' : 'worse'}` : ' steady');
+    })) : null;
+    const dayComps = c.comps.filter((x) => new RegExp(`^Day ${p.hday}\\b|^Day ${p.hday + 1}\\b`, 'i').test(x[1]));
+    const watch = shuffle(r, dayComps.length ? dayComps : c.comps).slice(0, 2).map((x) => h('li', h('b', x[0]), ' — early sign: ', x[1].replace(/^Day \d+:\s*/i, '').split(/[.;]/)[0].toLowerCase(), '.'));
+    const drugs = patientDrugs(c, p).filter((d) => d.pre || d.ae);
+    const cautions = shuffle(r, drugs).slice(0, 2).map((d) => h('li', h('b', `${d.n}: `), d.pre ? `${d.pre}.` : `watch for ${d.ae}.`));
+    const P = PATHO[c.id];
+    const tips = shuffle(r, [...(c.nursing || []), ...(P ? [P.care] : [])]).slice(0, 2).map((t) => h('li', t));
+    const expected = cases.expectedDay(p);
+    this.ui.body.append(h('h3', `Daily review — ${first}, hospital day ${p.hday}`),
+      h('div.course', h('div.row', h('b', `Day ${p.hday} of about ${expected}`), h('span.small.mute', `· usual stay for ${c.name.split(' (')[0].toLowerCase()}: ${c.los[0]}–${c.los[1]} days${p.sev ? ` · ${p.sev} case` : ''}`)),
+        h('div.bar', h('i', { style: { width: `${Math.round(p.progress)}%` } })),
+        h('div.small', p.status === 'ready' ? '✅ Meets discharge criteria today.' : p.slow ? `⚠ Behind the expected course — ${p.slow}.` : onTrack ? `✓ On track — home expected around day ${expected} if all goes well.` : `⚠ Recovery ${Math.round(p.progress)}% — a little behind where day ${p.hday} should be.`)),
+      h('div.small.mute', { style: { margin: '6px 0' } }, prev ? `Overnight: compared with day ${prev.d}` : 'First review: today’s observations are the baseline for tomorrow.'),
+      trendRow, this.vitalsBox(p.vit));
+    this.say(feel);
+    this.ui.body.append(h('div.watch', h('div', h('b', `👀 Watch out for today (${first})`)), h('ul', ...watch, ...cautions)),
+      h('div.tips', h('div', h('b', '💡 Tips for today')), h('ul', ...tips)));
+    if (p.slow) this.ui.body.append(h('div.explain', h('b', 'Not improving as expected? Think it through: '), '1) Is the diagnosis right? 2) Is the treatment working — cultures, drug levels, response to doses? 3) Were doses, fluids or reviews missed? 4) Is there a complication starting? 5) Escalate for senior review and agree a new plan.'));
     await this.act('reach', 1000);
     if (happen === 'comp') {
       await this.next('Check the patient');
       this.setSteps(N, si++);
       const i = compAvail[Math.floor(r() * compAvail.length)];
-      p.comp = { i, rhythm: /fibrillation|cardiac arrest/i.test(c.comps[i][0]) ? 'vf' : /tachycardia/i.test(c.comps[i][0]) ? 'vt' : null };
-      this.g.cases.trend(p);
+      p.comp = { i, rhythm: /fibrillation|cardiac arrest/i.test(c.comps[i][0]) ? 'vf' : /tachycardia/i.test(c.comps[i][0]) ? 'vt' : null, day: this.g.store.state.day }; p.compDays = 0;
+      cases.refresh(p);
       this.clear(); this.ui.body.append(h('div.explain', h('b', 'During your review the picture changes. '), 'Complications can appear at any time — recognise them early and act.'));
       const cq = await this.complication(true);
       if (cq >= 0.6) { p.compsSeen.push(p.comp.i); p.comp = null; } else toast(`${p.name} is still unstable — the call bell stays on. Return and reassess.`, 'bad', 5000);
-      this.g.cases.trend(p); q.push(cq);
+      cases.refresh(p); q.push(cq);
     } else if (happen === 'event') {
       await this.next('Check the patient');
       this.setSteps(N, si++); q.push(await this.wardEvent());
     }
     await this.next('Ward-round questions');
-    // bank items tied to this condition (unseen first)
-    const seen = this.g.store.seenSet;
-    await bankWait();
-    const pool = shuffle(r, getBank().items.filter((x) => x.cond === c.id && x.type === 'sba'));
-    const picks = [...pool.filter((x) => !seen.has(x.id)), ...pool].slice(0, 2);
-    for (let i = 0; i < picks.length; i++) {
+    // --- 2. two questions built from this patient: their numbers, their
+    // medicines, their condition (never another patient's case)
+    for (const item of this.patientQuestions(p, c, r).slice(0, 2)) {
       this.setSteps(N, si++); this.clear(); this.tick(3);
-      const it = picks[i];
-      const res = await this.askBank(it);
-      q.push(res);
+      this.ui.body.append(h('div.small.mute', `${first} · ${ageText(p)} · ${p.wt || '—'} kg · ${vitalsText(p.vit)}`));
+      q.push(await this.ask(item));
     }
-    // plan decision
+    // --- 3. the plan, with the reason
     this.setSteps(N, si++); this.clear();
-    const ready = p.progress >= 65 && !p.comp;
+    const ready = p.status === 'ready' || (p.hday >= p.los - 1 && p.progress >= 70 && !p.comp);
     const optsTxt = ['Continue current management and monitoring; review tomorrow', 'Begin discharge planning: teaching, medicines reconciliation and follow-up', 'Escalate urgently to the medical emergency team', 'Stop all treatment as the patient feels better'];
-    q.push(await this.ask({ stem: `Hospital day ${p.hday}, observations: ${vitalsText(p.vit)}. Patient says: "${feel}" What is the most appropriate plan?`, correct: ready ? optsTxt[1] : optsTxt[0], wrong: [ready ? optsTxt[0] : optsTxt[1], optsTxt[2], optsTxt[3]], d: 2, cat: 'Management & Prioritisation', rat: ready ? 'Clinical improvement and stable observations support starting discharge planning early (it takes time).' : `Recovery is still in progress (normal stay ${c.los[0]}–${c.los[1]} days). Continue, monitor and reassess. ${c.timeline}` }));
-    return q.reduce((a, b) => a + b, 0) / q.length;
+    const slowOpt = 'Request a senior review: re-check the diagnosis, response to treatment and missed care, and agree a new plan';
+    const correct = p.comp ? optsTxt[2] : p.slow ? slowOpt : ready ? optsTxt[1] : optsTxt[0];
+    q.push(await this.ask({ stem: `${first}, hospital day ${p.hday} of about ${p.los}. Observations: ${vitalsText(p.vit)}. ${first} says: "${feel}" What is the most appropriate plan?`, correct, wrong: shuffle(r, [...optsTxt, slowOpt].filter((x) => x !== correct)).slice(0, 3), d: 2, cat: 'Management & Prioritisation',
+      rat: p.comp ? 'An active complication comes first — escalate now.' : p.slow ? `${first} should have been nearly ready by now. When recovery stalls, the safe plan is a senior review to find out why before simply waiting longer.` : ready ? 'Stable observations and recovery near the expected day support starting discharge planning now — it takes time to arrange.' : `Recovery is still in progress (expected stay about ${p.los} days; usual ${c.los[0]}–${c.los[1]}). Continue, monitor and reassess. ${c.timeline}` }));
+    // --- 4. wrap-up: the plan until tomorrow
+    this.clear();
+    const avg = q.reduce((a, b2) => a + b2, 0) / q.length;
+    const next24 = shuffle(r, c.nursing || []).slice(0, 2);
+    this.ui.body.append(h('h3', '📝 Ward-round summary'),
+      h('div.kv', h('dt', 'Patient'), h('dd', `${p.name}, ${ageText(p)}, ${c.name}`), h('dt', 'Today'), h('dd', `Hospital day ${p.hday} · recovery ${Math.round(p.progress)}% · ${vitalsText(p.vit)}`), h('dt', 'Expected home'), h('dd', p.status === 'ready' ? 'Today, after discharge teaching' : `Around hospital day ${p.los}${p.ext ? ` (extended by ${p.ext} day(s))` : ''}`), h('dt', 'Next 24 hours'), h('dd', next24.join('; ') || 'Continue the plan')),
+      h('div.watch', h('b', `Before you leave ${first}: `), c.comps[0] ? `escalate at once if you see ${c.comps.map((x) => x[0].toLowerCase()).slice(0, 3).join(', ')}.` : 'escalate any change in observations.'));
+    await this.next('Finish review');
+    return avg;
+  }
+  /** Questions about THIS patient, from their own observations, medicines,
+   *  condition, complications and tests. */
+  patientQuestions(p, c, r) {
+    const first = p.name.split(' ')[0]; const v = p.vit; const out = [];
+    const others = ALL_CONDITIONS.filter((o) => o.sys !== c.sys);
+    const take = (arr, n = 3) => shuffle(r, [...new Set(arr.filter(Boolean))]).slice(0, n);
+    // their own red flag
+    const abn = [['spo2', v.spo2 < 94, `SpO₂ ${v.spo2}%`], ['rr', v.rr > 20 || v.rr < 12, `Respiratory rate ${v.rr}/min`], ['hr', v.hr > 100 || v.hr < 60, `Heart rate ${v.hr}/min`], ['sbp', v.sbp < 100 || v.sbp > 160, `Blood pressure ${v.sbp}/${v.dbp} mmHg`], ['t', v.t >= 38 || v.t < 36, `Temperature ${v.t} °C`]].filter((x) => x[1]);
+    if (abn.length) {
+      const worst = abn[0];
+      const normal = [`Blood glucose 6.1 mmol/L (110 mg/dL)`, `Pain score 2/10`, `Urine output 60 mL/h`, `Alert and oriented (AVPU: A)`, `Capillary refill 2 seconds`].filter(() => true);
+      out.push({ stem: `${first}'s observations today: ${vitalsText(v)}. Which finding needs reporting and closer monitoring first?`, correct: worst[2], wrong: take(normal), d: 2, cat: 'Clinical Reasoning & Diagnosis', rat: `${worst[2]} is outside the normal range (${{ spo2: '94–100%', rr: '12–20/min', hr: '60–100/min', sbp: 'systolic 100–160 mmHg', t: '36–37.9 °C' }[worst[0]]}). In ${c.name.toLowerCase()}, it fits: ${c.clue.toLowerCase()}. Report it, increase observations and act on the cause.` });
+    }
+    // their medicine's caution
+    const drugs = patientDrugs(c, p).filter((d) => d.pre);
+    if (drugs.length) { const d = pick(r, drugs); out.push({ stem: `${first} is prescribed ${d.n}. What must you check before giving it?`, correct: d.pre, wrong: take(DRUGS.filter((x) => x.pre && x.s !== d.s).map((x) => x.pre)), d: 2, cat: 'Pharmacology', rat: `${d.n} (${d.c.toLowerCase()}): ${d.pre}. Watch for ${d.ae}.` }); }
+    // their complications
+    if (c.comps.length) { const x = pick(r, c.comps); out.push({ stem: `${first} has ${c.name.toLowerCase()}. ${x[1].replace(/^Day \d+:\s*/i, 'Later in the stay: ')} What is happening?`, correct: x[0], wrong: take(others.flatMap((o) => o.comps.map((y) => y[0]))), d: 3, cat: 'Situational Judgement', rat: `${x[0]} is a known complication of ${c.name.toLowerCase()}. Action: ${x[2]}.` }); }
+    // the priority for their condition
+    if (c.priority) out.push({ stem: `What is the nursing priority for ${first} (${c.name.toLowerCase()})?`, correct: c.priority, wrong: take(others.map((o) => o.priority)), d: 2, cat: 'Management & Prioritisation', rat: `${c.priority}. ${PATHO[c.id]?.care || ''}` });
+    // their test results
+    if (c.ix?.length) { const ix = pick(r, c.ix); out.push({ stem: `Which result belongs in ${first}'s notes (${c.name.toLowerCase()})?`, correct: `${ix[0]}: ${ix[1]}`, wrong: take(others.map((o) => o.ix[0] && `${o.ix[0][0]}: ${o.ix[0][1]}`)), d: 3, cat: 'Clinical Reasoning & Diagnosis', rat: `${ix[0]}: ${ix[1]} — typical of ${c.name.toLowerCase()} (${c.clue.toLowerCase()}).` }); }
+    return shuffle(r, out);
   }
   /** Pathology and pathophysiology made simple, with the key words. */
   understand(c) {
@@ -329,7 +393,9 @@ export class Encounters {
   /** An everyday ward problem found during a review. Returns 0–1. */
   async wardEvent() {
     const { p } = this.active; const r = this.r;
-    const pool = WARD_EVENTS.filter((e) => !(p.age < 13 && /fall|constipation|anxiety|feeding/.test(e.id)) && !(p.events || []).slice(-4).includes(e.id));
+    // only problems that fit this patient and leave their observations as charted
+    const VITALS = /\b(BP|HR|RR|SpO|heart rate|Temperature)\b|\d+ ?\/min|°C/;
+    const pool = WARD_EVENTS.filter((e) => !VITALS.test(e.find) && !(p.age < 13 && /fall|constipation|anxiety|feeding/.test(e.id)) && !(p.age < 1 && /delirium|nutrition|pressure/.test(e.id)) && !(p.events || []).slice(-4).includes(e.id));
     const e = pick(r, pool.length ? pool : WARD_EVENTS);
     (p.events ||= []).push(e.id); if (p.events.length > 12) p.events.shift();
     this.clear(); this.tick(4); audio.notify?.();
@@ -363,13 +429,13 @@ export class Encounters {
     p.lastMed = due[0].o[0];
     // one drug only when that is all the patient needs (newborns); otherwise a
     // regular medicine is also due on the same round
-    const REG = p.age < 1 ? [] : p.age < 16 ? [['Paracetamol', '15 mg/kg', 'PO', '6-hourly (regular)'], ['Ferrous sulfate', '3 mg/kg', 'PO', 'daily (regular)']]
-      : [['Amlodipine', '5 mg', 'PO', 'daily (regular)'], ['Metformin', '500 mg', 'PO', 'twice daily (regular)'], ['Atorvastatin', '20 mg', 'PO', 'at night (regular)'], ['Omeprazole', '20 mg', 'PO', 'daily (regular)'], ['Levothyroxine', '50 mcg', 'PO', 'daily before breakfast (regular)'], ['Paracetamol', '1 g', 'PO', '6-hourly (regular)'], ['Folic acid', '5 mg', 'PO', 'daily (regular)'], ['Lisinopril', '10 mg', 'PO', 'daily (regular)'], ['Allopurinol', '100 mg', 'PO', 'daily (regular)'], ['Sertraline', '50 mg', 'PO', 'daily (regular)'], ['Ferrous sulfate', '200 mg', 'PO', 'daily (regular)']];
-    const regOk = shuffle(r, REG.map((o) => ({ o, d: findDrug(o[0]), regular: true })).filter((x) => x.d && !due.some((y) => y.d === x.d || interacts(y.d, x.d))));
-    if (due.length < 2 && regOk.length && !inAdmission) due.push(regOk.shift());
-    // other regular medicines on the chart (not due now) — read them every time
-    const LONG_TERM = p.age < 16 ? ['Salbutamol', 'Folic acid'] : ['Amlodipine', 'Metformin', 'Atorvastatin', 'Omeprazole', 'Levothyroxine', 'Salbutamol', 'Losartan', 'Tiotropium', 'Allopurinol'];
-    const current = shuffle(r, LONG_TERM.map(findDrug).filter((x) => x && !due.some((y) => y.d === x || interacts(y.d, x)))).slice(0, p.age < 1 ? 0 : p.age < 16 ? 1 : 2).map((x) => x.n);
+    const REG_DOSE = { Paracetamol: p.age < 16 ? ['15 mg/kg', '6-hourly (regular)'] : ['1 g', '6-hourly (regular)'], 'Ferrous sulfate': p.age < 16 ? ['3 mg/kg', 'daily (regular)'] : ['200 mg', 'daily (regular)'], Amlodipine: ['5 mg', 'daily (regular)'], Metformin: ['500 mg', 'twice daily (regular)'], Atorvastatin: ['20 mg', 'at night (regular)'], Omeprazole: ['20 mg', 'daily (regular)'], Levothyroxine: ['50 mcg', 'daily before breakfast (regular)'], 'Folic acid': ['5 mg', 'daily (regular)'], Lisinopril: ['10 mg', 'daily (regular)'], Allopurinol: ['100 mg', 'daily (regular)'], Sertraline: ['50 mg', 'daily (regular)'], Losartan: ['50 mg', 'daily (regular)'], Salbutamol: ['2 puffs (200 mcg)', 'four times daily PRN'], Tiotropium: ['18 mcg', 'inhaled daily (regular)'] };
+    // the patient's own long-term medicines — the same every round
+    const mine = (p.chronic ||= []).map(findDrug).filter((d) => d && !due.some((y) => y.d === d));
+    const regOk = mine.filter((d) => REG_DOSE[d.n] && !due.some((y) => interacts(y.d, d))).map((d) => ({ o: [d.n, REG_DOSE[d.n][0], /inhal|puff/i.test(REG_DOSE[d.n][0] + REG_DOSE[d.n][1]) ? 'INH' : 'PO', REG_DOSE[d.n][1]], d, regular: true }));
+    const dueLong = regOk.length && !inAdmission && due.length < 3 && (due.length < 2 || p.hday % 2 === 0) ? [regOk[0]] : [];
+    due.push(...dueLong);
+    const current = mine.filter((d) => !due.some((y) => y.d === d)).map((d) => d.n);
     // safety traps: an allergy always counts; otherwise sometimes one (rarely two) unsafe orders
     const allergyMatch = (d) => p.allergy && (d.n.toLowerCase().includes(p.allergy.toLowerCase().slice(0, 5)) || (p.allergy === 'Penicillin' && /cillin|penem|amoxiclav/i.test(d.n)) || (p.allergy === 'NSAIDs' && /NSAID/i.test(d.c)) || (p.allergy === 'Morphine' && /morphine/i.test(d.n)) || (p.allergy === 'Sulfonamides' && /sulfa|trimoxazole/i.test(d.n)));
     for (const x of due) if (allergyMatch(x.d)) x.trap = 'allergy';
@@ -379,12 +445,12 @@ export class Encounters {
       for (const x of shuffle(r, due).slice(0, nT)) {
         const ints = (x.d.int || []).filter(([y]) => findDrug(y) && !due.some((z) => z.d.n.toLowerCase() === y.toLowerCase()));
         x.trap = pick(r, ints.length ? ['dose', 'hold', 'route', 'interaction', 'interaction'] : ['dose', 'hold', 'route']);
-        if (x.trap === 'interaction') { x.ix = pick(r, ints); current.push(x.ix[0]); }
+        if (x.trap === 'interaction') { x.ix = pick(r, ints); if (!p.chronic.includes(x.ix[0])) p.chronic.push(x.ix[0]); current.push(x.ix[0]); }
       }
     }
     for (const x of due) {
       x.dose = x.trap === 'dose' ? tenfold(x.o[1]) : x.o[1]; x.route = x.trap === 'route' ? wrongRoute(x.o[2]) : x.o[2];
-      x.hold = x.trap === 'hold' ? holdFinding(x.d, r) : null;
+      x.hold = x.trap === 'hold' ? holdFinding(x.d, r, p.vit) : null;
       x.reason = { allergy: `Documented allergy to ${p.allergy} — ${x.d.n} may cause a reaction`, dose: `The prescribed dose of ${x.d.n} is about ten times the usual dose (possible decimal-point error)`, hold: x.hold?.reason, route: `The route is not appropriate for ${x.d.n}`, interaction: x.ix ? `Serious interaction: ${x.d.n} with ${x.ix[0]} (${x.ix[1]}) — clarify with the prescriber or pharmacist first` : '' }[x.trap] || '';
     }
     // ---- the chart: one screen, tick the box for each medicine you will give
@@ -420,7 +486,7 @@ export class Encounters {
       h('div.small.mute', 'Tick each medicine that is safe to give. Leave unticked anything unsafe. Check the wristband, allergy, other medicines and the latest check.'),
       h('div.id-check', idRow('📋 Prescription chart', chart, false), idRow('🪪 Wristband', band, true)),
       h('div.small', { style: { margin: '6px 0 0' } }, p.allergy ? h('span.allergy', `ALLERGY: ${p.allergy}`) : h('span.tag', 'No known allergies'), ' Match name, date of birth and hospital number before anything is given.'),
-      h('div.small', { style: { margin: '6px 0' } }, h('b', 'Other medicines: '), current.join(', ') || 'none', ' · ', h('b', 'Obs: '), vitalsText(p.vit)),
+      h('div.small', { style: { margin: '6px 0' } }, h('b', 'Other medicines: '), current.join(', ') || 'none', ' · ', h('b', 'Weight: '), `${p.wt || '—'} kg`, ' · ', h('b', 'Obs: '), vitalsText(p.vit)),
       ...boxes.map((x) => x.card));
     const go = h('button.btn.primary', 'Confirm round ✓', h('span.kbd.k-enter', '↵'));
     this.ui.foot.innerHTML = ''; this.ui.foot.append(go);
@@ -591,17 +657,20 @@ export class Encounters {
 // ---------------------------------------------------------------- trap helpers
 function tenfold(dose) { return dose.replace(/([\d.]+)/, (m) => String(+(+m * 10).toPrecision(4))); }
 function wrongRoute(route) { return /IV/i.test(route) ? 'intrathecal' : /PO|oral/i.test(route) ? 'IV push (undiluted)' : 'PO'; }
-function holdFinding(d, r) {
+/** A reason to withhold that agrees with the patient's charted observations:
+ *  a vital sign is used only when it really is out of range; otherwise a test
+ *  result or a symptom that does not change the numbers on the chart. */
+function holdFinding(d, r, v = {}) {
   const n = d.n.toLowerCase(), c = d.c.toLowerCase();
-  if (/digoxin/.test(n)) return { text: 'Apical pulse counted for 1 minute: 52/min.', reason: 'Apical pulse below 60/min — withhold digoxin and report' };
-  if (/beta|olol/.test(c + n)) return { text: 'Apical pulse 51/min, BP 92/58 mmHg.', reason: 'Bradycardia and low BP — beta-blocker hold parameters met' };
-  if (/opioid|morphine|fentanyl|codeine|tramadol/.test(c + n)) return { text: 'Respiratory rate 9/min, difficult to rouse (sedation score 3).', reason: 'Respiratory depression and over-sedation — withhold the opioid and assess for naloxone' };
+  if (/digoxin/.test(n)) return v.hr < 60 ? { text: `Apical pulse counted for 1 minute: ${v.hr}/min.`, reason: 'Apical pulse below 60/min — withhold digoxin and report' } : { text: 'Digoxin level 3.1 ng/mL (high); the patient feels sick and sees yellow halos.', reason: 'Signs of digoxin toxicity with a high level — withhold and report' };
+  if (/beta|olol/.test(c + n)) return v.hr < 60 || v.sbp < 95 ? { text: `Apical pulse ${v.hr}/min, BP ${v.sbp}/${v.dbp} mmHg.`, reason: 'Bradycardia or low BP — beta-blocker hold parameters met' } : { text: 'This morning’s ECG: new second-degree (Mobitz II) heart block.', reason: 'New heart block — a beta-blocker can worsen it; withhold and report' };
+  if (/opioid|morphine|fentanyl|codeine|tramadol/.test(c + n)) return v.rr <= 10 ? { text: `Respiratory rate ${v.rr}/min, difficult to rouse.`, reason: 'Respiratory depression — withhold the opioid and assess for naloxone' } : { text: 'Sedation score 3 — very drowsy, hard to keep awake mid-sentence, pinpoint pupils.', reason: 'Over-sedation comes before respiratory depression — withhold the opioid and review' };
   if (/insulin|sulfonylurea|gliclazide/.test(c + n)) return { text: 'Capillary glucose 3.4 mmol/L (61 mg/dL), patient not eating.', reason: 'Hypoglycaemia — treat first and withhold/clarify the hypoglycaemic agent' };
   if (/warfarin/.test(n)) return { text: 'Today’s INR 5.8.', reason: 'INR above the therapeutic range — withhold warfarin and inform the prescriber' };
   if (/heparin|enoxaparin|anticoag/.test(n + c)) return { text: 'Platelet count 42 × 10⁹/L (was 210 on admission).', reason: 'Thrombocytopenia — possible heparin-induced thrombocytopenia; withhold and report' };
-  if (/ace|lisinopril|losartan|arb|amlodipine|antihypert|nitrate|diuretic|furosemide/.test(c + n)) return { text: 'BP 86/50 mmHg, dizzy on sitting.', reason: 'Hypotension — withhold the antihypertensive/diuretic and inform the prescriber' };
+  if (/ace|lisinopril|losartan|arb|amlodipine|antihypert|nitrate|diuretic|furosemide/.test(c + n)) return v.sbp < 95 ? { text: `BP ${v.sbp}/${v.dbp} mmHg, dizzy on sitting.`, reason: 'Hypotension — withhold and inform the prescriber' } : { text: `Lying BP ${v.sbp}/${v.dbp} → standing ${v.sbp - 32}/${v.dbp - 16} mmHg; dizzy on standing.`, reason: 'Postural hypotension (a drop of 20 or more on standing) — withhold, keep the patient safe from falls and inform the prescriber' };
   if (/potassium/.test(n)) return { text: 'Serum potassium 5.9 mmol/L.', reason: 'Hyperkalaemia — potassium must be withheld' };
   if (/gentamicin|vancomycin|aminoglycoside/.test(n + c)) return { text: 'Trough level above target; creatinine doubled since yesterday.', reason: 'Raised trough level and worsening renal function — withhold and discuss dosing' };
-  if (/magnesium/.test(n)) return { text: 'Patellar reflexes absent, RR 10/min.', reason: 'Signs of magnesium toxicity — stop and give calcium gluconate as prescribed' };
-  return { text: `Patient reports a new widespread itchy rash and lip swelling after yesterday’s dose of ${d.n}.`, reason: 'Possible hypersensitivity reaction to this drug — withhold and report' };
+  if (/magnesium/.test(n)) return { text: 'Patellar reflexes absent; urine output 20 mL/h for the last 4 hours.', reason: 'Signs of magnesium toxicity (and poor excretion) — stop and give calcium gluconate as prescribed' };
+  return { text: `The patient reports a new widespread itchy rash and lip swelling after yesterday’s dose of ${d.n}.`, reason: 'Possible hypersensitivity reaction to this drug — withhold and report' };
 }

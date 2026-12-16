@@ -20,8 +20,9 @@ import { renderDaily, conditionOfDay } from './ui/daily.js';
 import { applyAccess } from './ui/access.js';
 import { bankWait, watchNetwork } from './ui/netwait.js';
 import { findPath } from './sim/autowalk.js';
-import { didYouKnow, fromAnswer as masteryFromAnswer, summary as masterySummary } from './sim/mastery.js';
-import { getBank, selectItems, MODULES, DIFF, setScope, setDiffMix, inScope, PATHWAY_SCOPE, buildBankInBackground, bankTotalHint } from './data/questions/bank.js';
+import { initAsk } from './ui/ask.js';
+import { didYouKnow, didYouKnowFor, fromAnswer as masteryFromAnswer, summary as masterySummary, allPlans } from './sim/mastery.js';
+import { getBank, selectItems, MODULES, DIFF, setScope, setDiffMix, inScope, PATHWAY_SCOPE, buildBankInBackground, bankTotalHint, bankCasesHint, onBankReady } from './data/questions/bank.js';
 import { CaseManager, condById } from './sim/cases.js';
 import { Encounters } from './sim/encounter.js';
 import { PROCEDURES } from './data/procedures.js';
@@ -31,6 +32,8 @@ import { DRUGS } from './data/drugs.js';
 import { mulberry, shuffle, pick } from './data/questions/common.js';
 
 guard();
+// hold any word in the game's text to ask about it (Gemini, pictures)
+initAsk(() => { const a = window.__game?.enc?.active; return a ? `a nursing student is caring for a patient with ${a.c.name} (age ${a.p.age}).` : ''; });
 
 
 const params = new URLSearchParams(location.search);
@@ -75,7 +78,7 @@ class Game {
     watchNetwork();
     setTimeout(() => { this.texSave = saveTextureCache(); }, 4000);
     if (params.get('autostart') === '1') return this.quickStart();
-    mainMenu({ hasSave: !!saved, bankTotal: bankTotalHint(), onContinue: () => this.startGame(false), onNew: () => this.newCareer(), onSettings: () => this.settingsQuick() });
+    mainMenu({ hasSave: !!saved, bankTotal: bankTotalHint(), stats: this.menuStats(), career: saved ? this.careerSnapshot(saved) : null, onBank: onBankReady, onContinue: () => this.startGame(false), onNew: () => this.newCareer(), onSettings: () => this.settingsQuick() });
     addEventListener('pointerdown', () => audio.init(), { once: true });
     // Landscape only: on touch devices go fullscreen and lock the orientation
     // where the browser allows it; otherwise viewport.js turns the page sideways.
@@ -88,6 +91,16 @@ class Game {
     }
   }
 
+  /** What the game holds, counted from the data itself (never out of date). */
+  menuStats() {
+    return { cases: bankCasesHint(), conditions: ALL_CONDITIONS.length, plans: allPlans().length, drugs: DRUGS.length, procedures: Object.keys(PROCEDURES).length };
+  }
+  /** Your own career at a glance, from the save. */
+  careerSnapshot(S) {
+    const st = S.stats || {}; const ms = masterySummary(S); const R = NURSE_RANKS[S.rank] || NURSE_RANKS[0];
+    return { name: S.profile?.name || 'Nurse', rank: R.short || R.title, day: S.day,
+      rows: [['questions answered', (st.answered || 0).toLocaleString()], ['accuracy', st.answered ? `${Math.round((st.correct / st.answered) * 100)}%` : '—'], ['patients home', st.discharged || 0], ['errors caught', st.errorsCaught || 0], ['plans mastered', `${ms.mastered}/${ms.total}`], ['shifts', st.shifts || 0]] };
+  }
   settingsQuick() { const m = modal({ title: 'Settings', cls: 'narrow' }); const q = h('div.chips', ['low', 'medium', 'high', 'ultra'].map((k) => h('span.chip' + (this.world.engine.qualityName === k ? '.on' : ''), { onclick: (e) => { [...q.children].forEach((x) => x.classList.remove('on')); e.target.classList.add('on'); this.world.engine.setQuality(k); } }, k))); m.body.append(h('b', 'Graphics quality'), h('div', { style: { height: '8px' } }), q); }
 
   async newCareer() {
@@ -153,8 +166,34 @@ class Game {
     addEventListener('visibilitychange', () => document.hidden && this.autosave());
     addEventListener('beforeunload', () => this.autosave());
     this.started = true;
+    if (!fresh) this.resumeWard();
     if (fresh) this.intro();
     else toast(store.restored ? `Your progress was restored from a backup, ${S.profile.name}. Day ${S.day}, ${fmtClock(S.minutes)}.` : `Welcome back, ${S.profile.name}. Day ${S.day}, ${fmtClock(S.minutes)}.`, 'good', 6000);
+  }
+
+  /** Coming back: a care episode you had started must be finished if you
+   *  return the same day; otherwise a colleague finishes it. Everyone else is
+   *  handed over and a fresh, random allocation is made. */
+  resumeWard() {
+    const S = store.state; const A = S.attending; delete S.attending;
+    const p = A && this.cases.active.find((x) => x.pid === A.pid);
+    const sameDay = A && A.day === S.day && A.date === new Date().toDateString();
+    let keep = null;
+    if (p && sameDay) { keep = p; S.pending = { pid: p.pid, task: A.task, extra: A.extra }; }
+    else if (p) { const who = this.cases.coverTask(p, A.task); toast(`🤝 ${who} finished ${p.name}'s ${A.task === 'admit' ? 'admission' : A.task === 'meds' ? 'medicine round' : A.task === 'proc' ? 'procedure' : A.task} while you were away.`, 'info', 7000); }
+    const { admitted } = this.cases.reallocate(keep?.pid, S.onShift);
+    if (S.onShift && admitted.length) toast(`🔀 New allocation: ${admitted.length} patient(s) — ${[...new Set(admitted.map((x) => this.cases.slot(x.slotId)?.unit))].join(', ')}.`, 'info', 6000);
+    if (keep) setTimeout(() => this.finishFirst(), 900);
+    store.save();
+  }
+  /** You must finish the care you started before anything else. */
+  finishFirst() {
+    const S = store.state; const pend = S.pending; const p = pend && this.cases.active.find((x) => x.pid === pend.pid);
+    if (!p) { delete S.pending; return; }
+    const slot = this.cases.slot(p.slotId);
+    const m = modal({ title: 'Finish what you started', icon: '🩺', cls: 'narrow', closable: false });
+    m.body.append(h('p', { style: { lineHeight: 1.6 } }, `You were caring for `, h('b', p.name), ` (${slot?.label}) when you left. The same day is still running, so this care is yours to finish before anything else.`));
+    m.foot.append(h('button.btn.primary', { onclick: () => { m.close(); if (!S.onShift) { S.onShift = true; S.shiftStart = S.minutes; S.shiftDay = S.day; S.shiftTasks = 0; } this.travelTo(p); } }, '🚶 Go to the bedside'));
   }
 
   intro() {
@@ -259,7 +298,7 @@ class Game {
       if (S.energy < 15) return toast('You are exhausted. Eat and sleep before your next shift.', 'warn');
       S.onShift = true; S.shiftStart = S.minutes; S.shiftDay = S.day; S.shiftTasks = 0;
       audio.notify();
-      const adm = this.cases.fill();
+      const adm = this.cases.reallocate(S.pending?.pid).admitted;
       toast(`🕘 Clocked in at ${fmtClock(S.minutes)}. ${this.cases.active.length} patient(s) allocated${adm.length ? ` — ${adm.filter((x) => !x.handover).length} new admission(s), ${adm.filter((x) => x.handover).length} handed over from the last shift` : ''}.`, 'good', 5000);
       if (S.flags.firstShift) { S.flags.firstShift = false; this.firstShiftBrief(); }
     } else {
@@ -285,6 +324,12 @@ class Game {
   attend(p) {
     const S = store.state;
     if (!S.onShift) return toast('Clock in at the Staff Locker to care for patients.', 'warn');
+    if (S.pending) {
+      const pp = this.cases.active.find((x) => x.pid === S.pending.pid);
+      if (!pp) delete S.pending;
+      else if (pp !== p) return toast(`Finish ${pp.name}'s care first (${this.cases.slot(pp.slotId)?.label}).`, 'warn', 4000);
+      else { const t = S.pending; delete S.pending; const ok = t.task === 'discharge' ? p.status === 'ready' : t.task === 'comp' ? !!p.comp : t.task === 'admit' ? p.status === 'new' : true; if (ok) return this.enc.open(p, t.task, { extra: t.extra }); }
+    }
     const t = this.cases.tasks(p);
     if (!t.length) return this.extraCare(p);
     if (t.length === 1) return this.enc.open(p, t[0].id);
@@ -474,6 +519,9 @@ class Game {
       for (const e of ev) {
         if (e.type === 'comp') { toast(`🚨 ${e.p.name} (${this.cases.slot(e.p.slotId)?.label}) is deteriorating!`, 'bad', 6000); }
         if (e.type === 'ready') toast(`${e.p.name} is ready for discharge.`, 'good');
+        if (e.type === 'slow') toast(`⏳ ${e.p.name} is not ready to go home (${e.why}). Stay extended — review them and look for the reason.`, 'warn', 7000);
+        if (e.type === 'transfer') toast(`🚑 ${e.p.name} was moved to ${e.to}.`, 'bad', 7000);
+        if (e.type === 'cover') toast(`🤝 ${e.who} covered ${e.p.name}'s missed review — recovery slows when care is missed.`, 'info', 5000);
       }
       toast(`🗓️ Day ${store.state.day} — today’s condition: ${conditionOfDay(store.state).name}. Read its pathophysiology on the Tablet (Today tab).`, 'good', 7000);
       const S = store.state; if (S.onShift && S.day - S.shiftDay >= 1 && S.minutes > 120) { /* very long shift */ }
@@ -639,7 +687,7 @@ class Game {
         if (S.onShift) { const hrNow = Math.floor(S.minutes / 60); const key = `${S.day}:${hrNow}`; if ([8, 12, 18, 22].includes(hrNow) && S.lastMedRound !== key) { S.lastMedRound = key; const due = this.cases.medRound(`${String(hrNow).padStart(2, '0')}:00`); if (due.length) { audio.notify(); toast(`💊 ${String(hrNow).padStart(2, '0')}:00 medication round — ${due.length} patient(s) need their medicines: ${due.map((p) => `${p.name} (${this.cases.slot(p.slotId)?.label})`).join(', ')}.`, 'warn', 8000); } } }
         if (this.shiftDue()) { if (!this._dueAt || S.day * 1440 + S.minutes - this._dueAt >= 120) { this._dueAt = S.day * 1440 + S.minutes; toast(`🏠 Your shift is due to end (${Math.floor(this.shiftMins() / 60)} h worked). Clock out at the Staff Locker and go home to rest — or keep caring a little longer.`, 'warn', 7000); } } else this._dueAt = 0;
         // now and then while walking about: a "Did you know?"
-        if (!overlays.open && !this.enc.active && (this._dyk = (this._dyk || 0) + 0.25) > 210) { this._dyk = 0; toast(`💡 Did you know? ${didYouKnow()}`, 'info', 9000); }
+        if (!overlays.open && !this.enc.active && (this._dyk = (this._dyk || 0) + 0.25) > 210) { this._dyk = 0; const mine = S.onShift ? this.cases.active.filter((x) => x.status !== 'new') : []; const pt = mine[Math.floor(Math.random() * mine.length)]; toast(pt ? `💡 ${pt.name.split(' ')[0]} (${this.cases.slot(pt.slotId)?.label}): ${didYouKnowFor(condById(pt.condId), pt)}` : `💡 Did you know? ${didYouKnow()}`, 'info', 9000); }
         if (S.energy <= 0 && !this._tired) { this._tired = true; toast('😴 You are exhausted — eat and sleep soon.', 'warn', 6000); } if (S.energy > 20) this._tired = false;
       }
       const markers = [];

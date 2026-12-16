@@ -71,7 +71,7 @@ function patients(g, body, m) {
     body.append(h('div.card', { style: { marginBottom: '10px' } },
       h('div.row', h('b', p.name), h('span.mute.small', `${p.age === 0 ? 'Newborn' : p.age < 1 ? 'Infant' : p.age + ' y'} · ${slot?.label}${slot?.y > 2 ? ' (Floor 2)' : ''}`), h('span.grow'), p.allergy ? h('span.allergy', p.allergy) : null),
       h('div.small', { style: { margin: '6px 0' } }, known ? `Working diagnosis: ${c.name}` : `Presenting complaint: "${c.cc}" — awaiting clerking`),
-      h('div.row', h('span.small.mute', `Hospital day ${p.hday} · usual stay ${c.los[0]}–${c.los[1]} d`), h('div.bar.grow', h('i', { style: { width: `${p.progress}%` } })), h('span.small', `${Math.round(p.progress)}%`)),
+      h('div.row', h('span.small.mute', `Hospital day ${p.hday}${p.los ? ` of about ${p.los}` : ''}${p.sev ? ` · ${p.sev}` : ''} · usual stay ${c.los[0]}–${c.los[1]} d`), h('div.bar.grow', h('i', { style: { width: `${p.progress}%` } })), h('span.small', `${Math.round(p.progress)}%`)),
       h('div.col', { style: { marginTop: '8px', gap: '4px' } }, tasks.map((t) => h('div.small', { style: { color: t.urgent ? '#ff8a9a' : '' } }, `• ${t.label}`))),
       h('div.row', { style: { marginTop: '8px' } }, h('button.btn.small.primary', { onclick: () => { m.close(); g.travelTo(p); } }, '🚶 Go to bedside'), h('button.btn.small', { onclick: () => { g.setWaypoint(slot, p); m.close(); } }, '📍 Set waypoint'), h('button.btn.small', { onclick: () => notes(p, c) }, 'Case notes'))));
   }
@@ -80,7 +80,9 @@ function notes(p, c) {
   const m = modal({ title: `Case notes — ${p.name}`, cls: 'narrow' });
   m.body.append(h('div.kv', h('dt', 'Status'), h('dd', p.status), h('dt', 'Hospital day'), h('dd', p.hday), h('dt', 'Care quality'), h('dd', p.score.total ? `${Math.round((p.score.ok / p.score.total) * 100)}% (${p.score.total} episodes)` : '—'),
     h('dt', 'Allergy'), h('dd', p.allergy || 'None known'), h('dt', 'Observations'), h('dd', `HR ${p.vit.hr}, BP ${p.vit.sbp}/${p.vit.dbp}, RR ${p.vit.rr}, T ${p.vit.t}, SpO₂ ${p.vit.spo2}%`)),
-    p.status !== 'new' ? h('div.explain', h('b', 'Expected course: '), c.timeline) : null);
+    p.status !== 'new' ? h('div.explain', h('b', 'Expected course: '), `${p.los ? `Home expected around hospital day ${p.los}${p.ext ? ` (extended by ${p.ext} day(s): ${p.slow})` : ''}. ` : ''}${c.timeline}`) : null,
+    p.chronic?.length ? h('div.small', { style: { marginTop: '8px' } }, h('b', 'Long-term medicines: '), p.chronic.join(', ')) : null,
+    p.notes?.length ? h('div', { style: { marginTop: '10px' } }, h('b', 'Notes'), h('ul.read-ul', p.notes.slice(-6).map((n) => h('li.small', n)))) : null);
 }
 
 // ---------------------------------------------------------------- practice

@@ -10,7 +10,7 @@ export function newState(profile) {
     career: 'nurse', rank: 0, ladder: 2, xp: 0,
     day: 1, minutes: 6 * 60 + 40, energy: 100,
     onShift: false, shiftStart: 0, shiftTasks: 0,
-    stats: { answered: 0, correct: 0, advCorrect: 0, expCorrect: 0, byCat: {}, byDiff: [0, 0, 0, 0, 0], byDiffC: [0, 0, 0, 0, 0], recent: [], shifts: 0, daysWorked: 0, discharged: 0, earlyDischarges: 0, procedures: {}, studyMinutes: 0, streak: 0, bestStreak: 0, exams: [], deaths: 0, errorsCaught: 0, errorsMissed: 0 },
+    stats: { answered: 0, correct: 0, advCorrect: 0, expCorrect: 0, byCat: {}, byDiff: [0, 0, 0, 0, 0], byDiffC: [0, 0, 0, 0, 0], recent: [], shifts: 0, daysWorked: 0, discharged: 0, earlyDischarges: 0, procedures: {}, studyMinutes: 0, streak: 0, bestStreak: 0, exams: [], deaths: 0, errorsCaught: 0, errorsMissed: 0, transfers: 0 },
     seen: [], missed: [],
     patients: [], nextPatientId: 1,
     log: [],
