@@ -32,8 +32,8 @@ import { DRUGS } from './data/drugs.js';
 import { mulberry, shuffle, pick } from './data/questions/common.js';
 
 guard();
-// hold any word in the game's text to ask about it (Gemini, pictures)
-initAsk(() => { const a = window.__game?.enc?.active; return a ? `a nursing student is caring for a patient with ${a.c.name} (age ${a.p.age}).` : ''; });
+// hold any word in the game's text to look it up (definition, pictures)
+initAsk();
 
 
 const params = new URLSearchParams(location.search);

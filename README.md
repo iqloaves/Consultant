@@ -90,11 +90,9 @@ URL options:
 - **"Did you know?"** cards appear between steps at the bedside and are **only about that patient**: their condition's chain of events and signs, their complications and what to do, cautions for their own medicines (checks before each dose, side effects, antidotes, interactions between their medicines), their allergy and their discharge teaching. While on shift, the occasional tip while walking is about one of your own patients.
 - **"In simple words"** retells each rationale in plain language, with the meaning of hard words in brackets, before the "Key words explained" box.
 
-### Hold a word to ask (Gemini)
-- **Press and hold any word** in the game's text (a question, rationale, care plan, the care panel or a toast) and a small **✨ Ask Gemini** pop-up opens over the game, without leaving it. ✕, Esc or a tap outside closes it, and the care panel underneath stays where it was.
-- The word is filled in and can be edited into any question. Buttons: **Explain simply**, **Nursing care**, **Pictures**, **Draw a diagram** and **Add a photo** (take or choose a picture for Gemini to look at).
-- **Gemini is free with your own key**: open Google AI Studio, sign in with Google, press "Create API key" and paste it into the pop-up once. The key is kept only on that device and sent only to Google. Answers know what is on screen (for example, the patient's condition).
-- Without a key, the pop-up still gives the game's own definition, a short encyclopaedia summary and **pictures** (from Wikimedia Commons), plus an "Open in Google" link.
+### Hold a word to look it up
+- **Press and hold any word** in the game's text (a question, rationale, care plan, the care panel or a toast) and a small **🔎 Look it up** pop-up opens over the game, without leaving it. ✕, Esc or a tap outside closes it, and the care panel underneath stays where it was.
+- It shows the game's own definition, a short encyclopaedia summary (Wikipedia) and **pictures** (Wikimedia Commons, tap to enlarge). The word can be edited to look up another, and "Open in Google" opens a full search in a new tab.
 
 ### Please wait (slow or lost network)
 - A **loading screen appears the moment the page arrives**, before the game has downloaded. If the network is slow it says so and asks you to wait. If you are offline it says the game will keep loading when you are back. After a long stall, or if the download fails, it offers **Try again**.
@@ -206,7 +204,7 @@ src/ui/      DOM kit, HUD/minimap, quiz runner, ECG renderer, tablet, screens
 
 ## Hosting and protection (Netlify)
 
-`netlify.toml` builds with `npm run build` and publishes `dist/`. It also sends security headers: a strict Content-Security-Policy (the only outside hosts allowed are Google's Gemini API for hold-a-word answers, and Wikipedia/Wikimedia for definitions and pictures), no framing by other sites, HSTS, `nosniff` and a locked-down Permissions-Policy.
+`netlify.toml` builds with `npm run build` and publishes `dist/`. It also sends security headers: a strict Content-Security-Policy (the only outside hosts allowed are Wikipedia/Wikimedia, for hold-a-word definitions and pictures), no framing by other sites, HSTS, `nosniff` and a locked-down Permissions-Policy.
 
 Copy deterrents:
 - The production build only runs on the hosts it was deployed to. Netlify's `URL` / `DEPLOY_PRIME_URL` are baked in at build time, along with that site's deploy previews; add custom domains with the `ALLOWED_HOSTS` environment variable (comma-separated). A copied build re-hosted elsewhere shows "not authorised" instead of the game.
