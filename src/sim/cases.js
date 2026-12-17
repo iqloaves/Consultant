@@ -5,6 +5,8 @@
 import { ALL_CONDITIONS } from '../data/questions/genClinical.js';
 import { FIRST_F, FIRST_M, LAST, mulberry, hashStr, pick, randInt } from '../data/questions/common.js';
 import { SKIN_TONES, HAIR_COLORS } from '../world/character.js';
+import { scenarioFor } from './scenarios.js';
+import { findDrug } from '../data/drugs.js';
 
 const UNIT_OF = { icu: 'icu', ward: 'ward', er: 'er', maternity: 'maternity', peds: 'peds' };
 const ALLERGIES = [null, null, null, 'Penicillin', 'Sulfonamides', 'Morphine', 'NSAIDs', 'Latex', 'Codeine', 'Chlorhexidine', null, 'Iodine contrast', null];
@@ -80,13 +82,17 @@ export class CaseManager {
     }
     vit0.spo2 = Math.min(100, vit0.spo2); vit0.dbp = Math.min(vit0.dbp, vit0.sbp - 20);
     const CHRONIC = age < 1 ? [] : age < 16 ? ['Salbutamol', 'Folic acid', 'Ferrous sulfate'] : ['Amlodipine', 'Metformin', 'Atorvastatin', 'Omeprazole', 'Levothyroxine', 'Salbutamol', 'Losartan', 'Tiotropium', 'Allopurinol', 'Sertraline', 'Folic acid', 'Lisinopril'];
-    const chronic = [...CHRONIC].sort(() => r() - 0.5).slice(0, age < 1 ? 0 : age < 16 ? (r() < 0.4 ? 1 : 0) : Math.floor(r() * 3));
+    // the scenario: what tipped them over, what else they live with, their circumstances
+    const scn = scenarioFor(cond, r, age, female);
+    const chronic = scn.meds.filter((n) => findDrug(n)).map((n) => findDrug(n).n);
+    if (!chronic.length && scn.bg !== 'no significant background' && age >= 16) chronic.push(...[...CHRONIC].sort(() => r() - 0.5).slice(0, 1 + Math.floor(r() * 2)));
+    const stay = los + Math.min(scn.extraDays, Math.max(1, Math.ceil(los * 0.5)));
     const wt = age < 1 ? +(2.8 + r() * 4).toFixed(1) : age < 16 ? Math.round(age * 2.6 + 8 + r() * 6) : Math.round((female ? 54 : 64) + r() * 34);
     let allergy = pick(r, ALLERGIES);
     const p = {
       pid: S.nextPatientId++, condId: cond.id, name, female, age, allergy, slotId: slot.id,
       look: { female, skin: SKIN_TONES[randInt(r, 0, SKIN_TONES.length - 1)], hair: HAIR_COLORS[randInt(r, 0, Math.min(3, HAIR_COLORS.length - 1))], hairStyle: pick(r, female ? ['long', 'bun', 'braids', 'wrap', 'afro'] : ['short', 'buzz', 'bald', 'afro']), height: age < 13 ? 0.6 + age * 0.03 : 0.95 + r() * 0.1 },
-      admitDay: S.day, hday: 1, los, sev: sev[0], chronic, wt, progress: 0, status: 'new', // new → admitted → review → ready → discharged (or handed / transferred)
+      admitDay: S.day, hday: 1, los: stay, sev: sev[0], chronic, scn: { id: scn.id, story: scn.story, watch: scn.watch, bg: scn.bg }, wt, progress: 0, status: 'new', // new → admitted → review → ready → discharged (or handed / transferred)
       doneToday: [], lastDay: S.day, score: { ok: 0, total: 0 }, comp: null, compsSeen: [], notes: [], vit0, base: { ...vit0 }, baseDay: 1, vit: { ...vit0 }, vh: [], seed,
     };
     // about half the patients are handed over from the previous shift already
@@ -98,10 +104,10 @@ export class CaseManager {
       // somewhere in their stay: early, mid-way, due home today, or slower than expected
       const course = r();
       p.status = 'review'; p.handover = true;
-      if (course < 0.16 || los < 3) { p.hday = Math.max(1, los); p.progress = 90 + r() * 8; p.status = 'ready'; }
+      if (course < 0.16 || stay < 3) { p.hday = Math.max(1, stay); p.progress = 90 + r() * 8; p.status = 'ready'; }
       else {
-        p.hday = randInt(r, 2, Math.max(2, los - 1));
-        const onTrack = (100 * (p.hday - 1)) / los;
+        p.hday = randInt(r, 2, Math.max(2, stay - 1));
+        const onTrack = (100 * (p.hday - 1)) / stay;
         p.progress = Math.max(5, Math.min(85, onTrack * (course < 0.3 ? 0.55 + r() * 0.2 : 0.85 + r() * 0.25)));
         if (course < 0.3) p.notes.push('Handover: recovering more slowly than expected — find out why.');
       }

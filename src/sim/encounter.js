@@ -189,7 +189,7 @@ export class Encounters {
     // 1. Handover (SBAR)
     this.setSteps(N, 0); this.clear();
     this.ui.body.append(h('h3', 'Handover — new admission'), h('div.card', { style: { margin: '10px 0', lineHeight: 1.6, fontSize: '14px' } },
-      h('div', h('b', 'S: '), `${p.name}, ${ageText(p)}, arrived on ${slot.label}: "${c.cc}"`), h('div', h('b', 'B: '), c.pmh || 'No significant history recorded.'), h('div', h('b', 'A: '), `Observations — ${vitalsText(p.vit)}. ${p.allergy ? 'Allergy: ' + p.allergy + '.' : 'No known drug allergies.'}`), h('div', h('b', 'R: '), 'Please clerk, examine, agree a working diagnosis and start the plan.')),
+      h('div', h('b', 'S: '), `${p.name}, ${ageText(p)}, arrived on ${slot.label}: "${c.cc}"`), h('div', h('b', 'B: '), `${(c.pmh || 'No significant history recorded.').replace(/\.?$/, '.')} ${p.scn?.story || ''}${p.chronic?.length ? ` Long-term medicines: ${p.chronic.join(', ')}.` : ''}`), h('div', h('b', 'A: '), `Observations — ${vitalsText(p.vit)}. ${p.allergy ? 'Allergy: ' + p.allergy + '.' : 'No known drug allergies.'}`), h('div', h('b', 'R: '), 'Please clerk, examine, agree a working diagnosis and start the plan.')),
       this.vitalsBox(p.vit));
     this.say(c.cc);
     await this.next('Begin clerking');
@@ -289,7 +289,7 @@ export class Encounters {
       h('div.small.mute', `You did not admit ${first}. Read the admission story before the ${todo}: you cannot care for (or send home) a patient whose illness you do not know.`),
       h('div.card', { style: { margin: '10px 0', lineHeight: 1.6, fontSize: '14px' } },
         h('div', h('b', 'S: '), `${p.name}, ${ageText(p)}, ${slot.label}, hospital ${day1} (expected stay about ${p.los} day${p.los === 1 ? '' : 's'}${p.sev ? `, ${p.sev}` : ''}). Came in saying: “${c.cc}”`),
-        h('div', h('b', 'B: '), `${(c.pmh || 'No significant past history').replace(/\.?$/, '.')} ${p.allergy ? `Allergy: ${p.allergy}.` : 'No known drug allergies.'}${p.chronic?.length ? ` Long-term medicines: ${p.chronic.join(', ')}.` : ''}`),
+        h('div', h('b', 'B: '), `${(c.pmh || 'No significant past history').replace(/\.?$/, '.')} ${p.scn?.story ? p.scn.story + ' ' : ''}${p.allergy ? `Allergy: ${p.allergy}.` : 'No known drug allergies.'}${p.chronic?.length ? ` Long-term medicines: ${p.chronic.join(', ')}.` : ''}`),
         h('div', h('b', 'A: '), `Working diagnosis: ${c.name}. ${c.clue}.`),
         h('div', h('b', 'R: '), `Today: ${todo}. ${p.status === 'ready' ? 'Meets discharge criteria — confirm, teach and reconcile medicines.' : 'Continue the plan and watch for complications.'}`)),
       sec('🗣️ History taken on admission', li(c.hx.map(([q2, a]) => h('span', h('b', `${q2}: `), a)))),
@@ -345,7 +345,7 @@ export class Encounters {
       h('div.small.mute', { style: { margin: '6px 0' } }, prev ? `Overnight: compared with day ${prev.d}` : 'First review: today’s observations are the baseline for tomorrow.'),
       trendRow, this.vitalsBox(p.vit));
     this.say(feel);
-    this.ui.body.append(h('div.watch', h('div', h('b', `👀 Watch out for today (${first})`)), h('ul', ...watch, ...cautions)),
+    this.ui.body.append(h('div.watch', h('div', h('b', `👀 Watch out for today (${first})`)), h('ul', ...watch, ...cautions, ...(p.scn?.watch || []).slice(0, 2).map((t) => h('li', h('b', 'This patient: '), t)))),
       h('div.tips', h('div', h('b', '💡 Tips for today')), h('ul', ...tips)));
     if (p.slow) this.ui.body.append(h('div.explain', h('b', 'Not improving as expected? Think it through: '), '1) Is the diagnosis right? 2) Is the treatment working — cultures, drug levels, response to doses? 3) Were doses, fluids or reviews missed? 4) Is there a complication starting? 5) Escalate for senior review and agree a new plan.'));
     await this.act('reach', 1000);
