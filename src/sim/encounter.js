@@ -63,6 +63,10 @@ export class Encounters {
     this.close = overlays.push(el, { closable: false }); this.keys(true);
     let quality = 0;
     try {
+      // a patient you did not clerk: the full story of why they are here comes
+      // first, whatever today's task is (even discharge)
+      if (taskId === 'admit') p.clerkedByMe = true;
+      else if (p.handover && !p.clerkedByMe && !p.briefed) { await this.handoverBrief(taskId); p.briefed = true; }
       const flow = { admit: () => this.admission(), review: () => this.review(), meds: () => this.meds(), proc: () => this.procedure(), comp: () => this.complication(), discharge: () => this.discharge() }[taskId];
       quality = await flow();
       // successful care earns mastery of the plan, then a short reading to progress
@@ -266,6 +270,38 @@ export class Encounters {
       h('p', `Admission performance: ${Math.round(avg * 100)}%`));
     await this.next('Finish');
     return avg;
+  }
+
+  // --------------------------------------------------------- handover brief
+  /** Someone else admitted this patient: before any care, read why they were
+   *  admitted — presenting complaint, history, examination, results,
+   *  diagnosis, treatment started and the course so far — then show you know. */
+  async handoverBrief(taskId) {
+    const { p, c, slot } = this.active; const r = this.r; const first = p.name.split(' ')[0];
+    this.setSteps(2, 0); this.clear();
+    const li = (xs) => h('ul.read-ul', xs.map((x) => h('li', x)));
+    const sec = (t, ...kids) => h('div.brief-sec', h('h4', t), ...kids);
+    const day1 = p.admitDay ? `day ${Math.max(1, this.g.store.state.day - p.admitDay + 1)}` : `day ${p.hday}`;
+    const course = [...(p.notes || []).filter((n) => !/^Handed over|^Handover/.test(n)).slice(-5)];
+    if (p.comp) course.push(`Now: ${c.comps[p.comp.i][0]} — ${c.comps[p.comp.i][1].replace(/^Day \d+:\s*/i, '')}`);
+    const todo = { review: 'daily review', meds: 'medicine round', proc: 'nursing procedure', comp: 'urgent assessment', discharge: 'discharge' }[taskId] || 'care';
+    this.ui.body.append(h('h3', `📋 Handover — why ${first} is here`),
+      h('div.small.mute', `You did not admit ${first}. Read the admission story before the ${todo}: you cannot care for (or send home) a patient whose illness you do not know.`),
+      h('div.card', { style: { margin: '10px 0', lineHeight: 1.6, fontSize: '14px' } },
+        h('div', h('b', 'S: '), `${p.name}, ${ageText(p)}, ${slot.label}, hospital ${day1} (expected stay about ${p.los} day${p.los === 1 ? '' : 's'}${p.sev ? `, ${p.sev}` : ''}). Came in saying: “${c.cc}”`),
+        h('div', h('b', 'B: '), `${(c.pmh || 'No significant past history').replace(/\.?$/, '.')} ${p.allergy ? `Allergy: ${p.allergy}.` : 'No known drug allergies.'}${p.chronic?.length ? ` Long-term medicines: ${p.chronic.join(', ')}.` : ''}`),
+        h('div', h('b', 'A: '), `Working diagnosis: ${c.name}. ${c.clue}.`),
+        h('div', h('b', 'R: '), `Today: ${todo}. ${p.status === 'ready' ? 'Meets discharge criteria — confirm, teach and reconcile medicines.' : 'Continue the plan and watch for complications.'}`)),
+      sec('🗣️ History taken on admission', li(c.hx.map(([q2, a]) => h('span', h('b', `${q2}: `), a)))),
+      sec('🩺 Examination on admission', li(c.exam.map(([sys, f]) => h('span', h('b', `${sys}: `), f))), h('div.small.mute', `Admission observations: ${vitalsText(p.vit0 || c.vit)}`)),
+      sec('🧪 Investigations', li(c.ix.map(([t, f]) => h('span', h('b', `${t}: `), f)))),
+      sec('💊 Treatment started', li([...c.mx.slice(0, 4), ...c.orders.map((o) => `${o[0]} ${o[1]} ${o[2]} ${o[3]}`)])),
+      sec('📈 Course so far', course.length ? li(course) : h('p.small', `Hospital ${day1}: progressing on the plan.`), h('div.small.mute', `Recovery ${Math.round(p.progress)}% · today: ${vitalsText(p.vit)}`)),
+      ...[termsBox(c.cc, c.clue, c.exam.map((e) => e[1]).join(' '))].filter(Boolean));
+    await this.next('I know the story — check me');
+    this.setSteps(2, 1); this.clear();
+    const wrong = shuffle(r, (c.ddx || []).filter((d) => d && d !== c.name)).slice(0, 3);
+    if (wrong.length >= 2) await this.ask({ stem: `${first} came in saying: “${c.cc}” ${c.exam[0] ? `${c.exam[0][0]}: ${c.exam[0][1].toLowerCase()}.` : ''} Why was ${first} admitted?`, correct: c.name, wrong, d: 2, cat: 'Clinical Reasoning & Diagnosis', rat: `${c.name}: ${c.clue}. ${PATHO[c.id]?.s || ''}` });
   }
 
   // ------------------------------------------------------------------ review

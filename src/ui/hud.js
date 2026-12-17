@@ -58,13 +58,23 @@ export class HUD {
   setObjective(title, text, p) {
     const key = `${title}|${text}|${p?.pid ?? ''}`; if (key === this._ok) return; this._ok = key;
     this.obj.innerHTML = ''; if (!text) { this.obj.classList.add('hidden'); return; } this.obj.classList.remove('hidden'); this.obj.append(h('b', title), text);
-    if (p) this.obj.append(h('button.btn.small.primary.go-btn', { onclick: (e) => { e.stopPropagation(); this.g.travelTo(p); } }, '🚶 Go there'));
+    void p;
   }
-  /** "Walking to…" chip while the nurse walks on their own, with Stop. */
-  setTravel(text, onStop) {
+  /** The big "Go there" button in the middle of the screen: one press and
+   *  the nurse walks to the next patient on their own. */
+  setGo(p) {
+    if (!this.go) { this.go = h('button.go-center.hidden', { onclick: (e) => { e.stopPropagation(); const t = this._goP; if (t) this.g.travelTo(t); } }); this.root.append(this.go); }
+    const slot = p && this.g.cases.slot(p.slotId);
+    const key = p ? `${p.pid}|${slot?.label}` : '';
+    if (key === this._goK) return; this._goK = key; this._goP = p;
+    this.go.classList.toggle('hidden', !p); this.go.innerHTML = '';
+    if (p) this.go.append(h('span.go-ic', '🚶'), h('span', h('b', 'Go there'), h('small', `${p.name} · ${slot?.label || ''}${slot?.y > 2 ? ' (Floor 2)' : ''}`)));
+  }
+  /** "Walking to…" chip while the nurse walks on their own (automatic: no stopping). */
+  setTravel(text) {
     if (!this.trav) { this.trav = h('div.travel-chip.hidden'); this.root.append(this.trav); }
     this.trav.classList.toggle('hidden', !text); this.trav.innerHTML = '';
-    if (text) this.trav.append(h('span', text), h('button.btn.small', { onclick: onStop }, '✋ Stop'));
+    if (text) this.trav.append(h('span', text), h('span.small.mute', 'automatic'));
   }
   setPrompt(label) {
     if (this._p === label) return; this._p = label;

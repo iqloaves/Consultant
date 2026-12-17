@@ -61,9 +61,10 @@ export class CaseManager {
     const free = this.slots.filter((s) => s.unit === UNIT_OF[cond.unit] && !used.has(s.id));
     const slot = pick(r, free); if (!slot) return null;
     // match the patient's sex to the case wording ("she has…", "his legs…")
-    const said = [cond.cc, ...(cond.hx || []).map((x) => x[1]), cond.pmh].join(' ');
-    const textSex = /\b(she|her|hers|herself)\b/i.test(said) ? 'F' : /\b(he|his|him|himself)\b/i.test(said) ? 'M' : null;
-    const sex = cond.sex || textSex;
+    // the complaint's own words decide first ("He woke up…"), then the history
+    const sexOf = (t) => (/\b(she|her|hers|herself|daughter|girl)\b/i.test(t) ? 'F' : /\b(he|his|him|himself|son|boy)\b/i.test(t) ? 'M' : null);
+    const textSex = sexOf(cond.cc || '') || sexOf([...(cond.hx || []).map((x) => x[1]), cond.pmh].join(' '));
+    const sex = cond.sex === 'F' || cond.sex === 'M' ? cond.sex : textSex; // 'any' defers to the case's own words
     const female = sex === 'F' ? true : sex === 'M' ? false : r() < 0.5;
     const age = cond.age[1] <= 0 ? 0 : cond.age[1] <= 1 ? 0.5 : randInt(r, cond.age[0], cond.age[1]);
     const name = `${pick(r, female ? FIRST_F : FIRST_M)} ${pick(r, LAST)}`;
@@ -91,7 +92,9 @@ export class CaseManager {
     // about half the patients are handed over from the previous shift already
     // admitted, so a shift starts with a mix of reviews, medicines, procedures
     // and the occasional deterioration — not only admission clerking
-    if (!condId && opts.handover !== false && r() < (opts.handoverChance ?? 0.3 + r() * 0.4)) {
+    // after every two patients, the next one is always a new admission for you to clerk
+    const mustClerk = (S.sinceNew ?? 0) >= 2;
+    if (!condId && !mustClerk && opts.handover !== false && r() < (opts.handoverChance ?? 0.3 + r() * 0.4)) {
       // somewhere in their stay: early, mid-way, due home today, or slower than expected
       const course = r();
       p.status = 'review'; p.handover = true;
@@ -106,6 +109,7 @@ export class CaseManager {
       p.notes.push(`Handed over on hospital day ${p.hday}: admitted with ${cond.name} (${sev[0]}).`);
       if (p.status !== 'ready' && cond.comps.length && r() < 0.18) { const i = Math.floor(r() * cond.comps.length); p.comp = { i, rhythm: /fibrillation|cardiac arrest/i.test(cond.comps[i][0]) ? 'vf' : /tachycardia/i.test(cond.comps[i][0]) ? 'vt' : null, day: S.day }; }
     }
+    S.sinceNew = p.status === 'new' ? 0 : (S.sinceNew ?? 0) + 1;
     S.patients.push(p);
     if (S.patients.length > 80) S.patients.splice(0, S.patients.length - 80);
     this.place(p);
@@ -232,6 +236,7 @@ export class CaseManager {
   /** A colleague finishes care you started but could not get back to. */
   coverTask(p, task) {
     const who = pick(Math.random, COLLEAGUES);
+    if (task === 'admit') p.handover = true; // a colleague clerked them: you will get the story first
     if (task !== 'discharge') this.complete(p, task, 0.65, false);
     else this.discharge(p, true);
     p.notes.push(`${who} finished the ${task === 'admit' ? 'admission' : task === 'meds' ? 'medicine round' : task === 'proc' ? 'procedure' : task === 'comp' ? 'emergency care' : task} you started.`);
