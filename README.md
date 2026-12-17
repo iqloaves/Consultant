@@ -202,12 +202,14 @@ src/ui/      DOM kit, HUD/minimap, quiz runner, ECG renderer, tablet, screens
 - **Background updates:** the game checks for a fresher version every few minutes and whenever you come back to the tab. A new version downloads quietly in the background, then installs itself at a safe moment (while the tab is hidden, or after 45 seconds of no input with nothing open), saving your progress first. You see a short "Updated to the latest version" note.
 - **Saves are protected:** progress is stored in your browser with a backup copy (refreshed on every save) and a daily snapshot. If the main save is ever missing or damaged, the game restores it from the backup automatically and tells you.
 
-## Hosting and protection (Netlify)
+## Hosting and protection (Vercel)
 
-`netlify.toml` builds with `npm run build` and publishes `dist/`. It also sends security headers: a strict Content-Security-Policy (the only outside hosts allowed are Wikipedia/Wikimedia, for hold-a-word definitions and pictures), no framing by other sites, HSTS, `nosniff` and a locked-down Permissions-Policy.
+The game is hosted on **Vercel**. `vercel.json` builds with `npm run build` (Vite) and serves `dist/`. It also sends the security headers: a strict Content-Security-Policy (the only outside hosts allowed are Wikipedia/Wikimedia, for hold-a-word definitions and pictures), no framing by other sites, HSTS, `nosniff` and a locked-down Permissions-Policy. Built files under `/assets` are cached for a year; `index.html` and `version.json` are always re-checked so updates are seen. Node 20.19 or newer is needed (`engines` in `package.json`).
+
+`netlify.toml` holds the same settings, so the game can still be deployed on Netlify too.
 
 Copy deterrents:
-- The production build only runs on the hosts it was deployed to. Netlify's `URL` / `DEPLOY_PRIME_URL` are baked in at build time, along with that site's deploy previews; add custom domains with the `ALLOWED_HOSTS` environment variable (comma-separated). A copied build re-hosted elsewhere shows "not authorised" instead of the game.
+- The production build only runs on the hosts it was deployed to. On Vercel, the production domain, the deployment's own address, its branch address and the project's `*.vercel.app` preview addresses are baked in at build time (from `VERCEL_PROJECT_PRODUCTION_URL`, `VERCEL_URL` and `VERCEL_BRANCH_URL`); on Netlify, `URL` / `DEPLOY_PRIME_URL` and the site's deploy previews. Add any other custom domains with the `ALLOWED_HOSTS` environment variable (comma-separated) in the project settings. A copied build re-hosted elsewhere shows "not authorised" instead of the game.
 - No source maps; code is minified with comments stripped.
 - Right-click, text selection and the usual save, view-source and developer-tool shortcuts are switched off.
 
