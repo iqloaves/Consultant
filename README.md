@@ -101,6 +101,23 @@ URL options:
 - In the game, a banner says when you are **offline or on a very slow connection**. Progress is saved on the device and play continues.
 - If you open practice before the question bank has finished building, a **Please wait** card (with a "Did you know?") shows while it finishes, instead of the screen freezing.
 
+### Learning comes first
+Every part of the game teaches, and every answer has a reason.
+- **Mistakes notebook** (tablet → Mistakes): every wrong answer is written down with the right answer, what you chose and why. This covers practice, exams, bedside questions and medication rounds. Re-test the entries: one answered right twice is learnt and leaves the notebook. A repeat mistake goes back to the top.
+- **Lock it in**: a bedside question answered wrongly is shown with "You chose", the answer and why. You then answer it again at once with the options reshuffled, for no XP.
+- **End-of-shift debrief** (on clocking out):
+  - questions answered and accuracy
+  - your weakest and strongest areas
+  - every mistake from the shift, with its reason
+  - a reflection prompt (Gibbs cycle) and a re-test
+- **Morning recall**: after sleeping, re-test a few mistakes. Recall the next day makes memories last.
+- **Procedures**: after each one, the full procedure is listed step by step, with why each step matters (hand hygiene, identity, consent, sharps and so on).
+- **Idle moments teach too**:
+  - walking automatically to a bed shows a fact about that patient
+  - meals give a nutrition pearl with its reason
+  - the loading screen rotates clinical pearls
+  - "Did you know?" now also draws on the values bank and the formulary
+
 ### Ward scenarios (61,000+ realistic combinations)
 Each new patient is one of the 54 conditions plus a scenario (`src/sim/scenarios.js`):
 - **What started it**: matched to the body system, and fixed where the history already names the cause. For example, sepsis after bowel surgery, a hip fracture from a night-time fall, a burn from a house fire.
@@ -216,7 +233,7 @@ WASD move · Shift run · click to capture the mouse to look around · mouse whe
 src/world/   engine, textures, kit, props, characters, interiors, city, hospital, apartment, player
 src/data/    drugs, formulary/ (generic medicines and preparations), conditions, labs/rhythms, values (memorisation bank), procedures, questions/ (cores + generators + bank)
 src/sim/     case manager, scenarios (precipitant × background × circumstances), bedside encounters, procedure mini-games
-src/core/    state/save, ranks, careers, audio
+src/core/    state/save, notebook (mistakes), ranks, careers, audio
 src/ui/      DOM kit, HUD/minimap, quiz runner, ECG renderer, tablet, screens, memo (values session)
 ```
 

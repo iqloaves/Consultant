@@ -17,6 +17,21 @@ const TIPS = [
   'Read at home or in the City Medical Library to grow knowledge XP between shifts.',
   'The Nurse Plus pathway expects physician-level clinical reasoning: clerk, examine, decide what is most likely.',
   'Press Tab for your tablet: patients, practice modules, the clinical library and your career ladder.',
+  'Every wrong answer goes into your Mistakes notebook with the reason. Answer it right twice in re-tests and it is learnt.',
+  'Learning pearl: check the airway before breathing and circulation — without an open airway, nothing else works.',
+  'Learning pearl: a rising respiratory rate is often the earliest sign of deterioration — count it for a full minute.',
+  'Learning pearl: hypoglycaemia (glucose below 4 mmol/L) is treated first with fast-acting sugar, then a longer-acting carbohydrate, because the first wears off.',
+  'Learning pearl: give oxygen to a target saturation (94–98%, or 88–92% if at risk of carbon dioxide retention) — too much can harm as well as too little.',
+  'Learning pearl: potassium is never given as an undiluted IV push — a fast rise in potassium can stop the heart.',
+  'Learning pearl: wash hands before and after every patient contact — hands are the commonest route of hospital infection.',
+  'Learning pearl: in sepsis, cultures, antibiotics, fluids, lactate and urine output within the first hour save lives.',
+  'Learning pearl: before any medicine, check right patient, drug, dose, route, time — and the allergy band.',
+  'Learning pearl: a sudden new confusion in an older patient is delirium until proven otherwise — look for the cause.',
+  'Learning pearl: pain is what the patient says it is — assess with a scale, treat, and reassess.',
+  'Learning pearl: turn patients at risk at least every 2–4 hours — pressure over a bony point cuts off blood flow to the skin.',
+  'Learning pearl: SBAR (Situation, Background, Assessment, Recommendation) makes escalation clear and fast.',
+  'Learning pearl: after a fall, check for injury before moving the patient, and on anticoagulants think of a head bleed.',
+  'Learning pearl: fluid balance — intake minus output — plus daily weight shows whether a patient is gaining or losing fluid.',
 ];
 
 export function loadingScreen() {

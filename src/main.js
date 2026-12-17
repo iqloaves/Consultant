@@ -10,6 +10,7 @@ import { Guide } from './world/guide.js';
 import { setTexScale, preloadTextureCache, saveTextureCache } from './world/textures.js';
 import { audio } from './core/audio.js';
 import { store, fmtClock, clockRate } from './core/state.js';
+import { asItems as nbItems, dueFirst as nbDue, noteRight as nbRight, since as nbSince, nowAt } from './core/notebook.js';
 
 import { NURSE_RANKS, rankProgress } from './core/ranks.js';
 import { h, modal, toast, fade, overlays, onOverlayChange, confirmBox } from './ui/dom.js';
@@ -45,6 +46,22 @@ const params = new URLSearchParams(location.search);
 const _mv = new THREE.Vector3();
 const CULL_FAR = { low: 30, medium: 40, high: 50, ultra: 60 };
 const isMobile = matchMedia('(pointer: coarse)').matches;
+
+// Short nutrition facts, each with its reason, shown after a meal.
+const NUTRITION = [
+  'Wounds need protein, vitamin C and zinc to heal — screen every admission for malnutrition with a validated tool, because poor nutrition delays healing.',
+  'Refeeding syndrome: in a malnourished patient, feed slowly and check phosphate, potassium and magnesium — insulin drives them into cells and blood levels can fall dangerously.',
+  'Keep vitamin K-rich greens steady while taking warfarin — a sudden change alters the INR.',
+  'Grapefruit juice blocks a liver enzyme (CYP3A4), raising blood levels of some statins and calcium-channel blockers.',
+  'Iron tablets are absorbed better with vitamin C and worse with tea, milk or antacids — take them apart.',
+  'In kidney failure, limit potassium-rich foods (bananas, potatoes, dried fruit): the kidneys cannot excrete the extra potassium.',
+  'In heart failure, a low-salt diet helps: salt holds water, which worsens oedema and breathlessness.',
+  'Coeliac disease needs a strict gluten-free diet — even small amounts damage the gut lining.',
+  'Slow-release carbohydrates with fibre and protein avoid sharp glucose spikes in diabetes.',
+  'Thickened fluids for dysphagia follow the speech and language therapist’s level — the wrong texture risks aspiration.',
+  'Stay hydrated on shift: even mild dehydration slows thinking and raises the risk of errors.',
+  'Folic acid before conception and in early pregnancy lowers the risk of neural tube defects.',
+];
 
 class Game {
   constructor() { this.store = store; this.waypoint = null; this.timeAcc = 0; this.sessionN = 0; }
@@ -202,7 +219,7 @@ class Game {
     const slot = this.cases.slot(p.slotId);
     const m = modal({ title: 'Finish what you started', icon: '🩺', cls: 'narrow', closable: false });
     m.body.append(h('p', { style: { lineHeight: 1.6 } }, `You were caring for `, h('b', p.name), ` (${slot?.label}) when you left. The same day is still running, so this care is yours to finish before anything else.`));
-    m.foot.append(h('button.btn.primary', { onclick: () => { m.close(); if (!S.onShift) { S.onShift = true; S.shiftStart = S.minutes; S.shiftDay = S.day; S.shiftTasks = 0; } this.travelTo(p); } }, '🚶 Go to the bedside'));
+    m.foot.append(h('button.btn.primary', { onclick: () => { m.close(); if (!S.onShift) { S.onShift = true; S.shiftStart = S.minutes; S.shiftDay = S.day; S.shiftTasks = 0; this.shiftSnap(); } this.travelTo(p); } }, '🚶 Go to the bedside'));
   }
 
   intro() {
@@ -306,7 +323,7 @@ class Game {
     if (!S.onShift) {
       if (hr < 6 || hr > 21) return toast('Shifts run between 06:00 and 21:00. Go home and rest.', 'warn');
       if (S.energy < 15) return toast('You are exhausted. Eat and sleep before your next shift.', 'warn');
-      S.onShift = true; S.shiftStart = S.minutes; S.shiftDay = S.day; S.shiftTasks = 0;
+      S.onShift = true; S.shiftStart = S.minutes; S.shiftDay = S.day; S.shiftTasks = 0; this.shiftSnap();
       audio.notify();
       const adm = this.cases.reallocate(S.pending?.pid).admitted;
       toast(`🕘 Clocked in at ${fmtClock(S.minutes)}. ${this.cases.active.length} patient(s) allocated${adm.length ? ` — ${adm.filter((x) => !x.handover).length} new admission(s), ${adm.filter((x) => x.handover).length} handed over from the last shift` : ''}.`, 'good', 5000);
@@ -322,8 +339,39 @@ class Game {
         toast(counts ? '✅ Shift logged toward promotion.' : 'Shift not counted.', counts ? 'good' : 'warn');
         this.checkRank();
         store.save();
+        this.shiftDebrief();
       });
     }
+  }
+  /** What the shift's learning is measured against. */
+  shiftSnap() { const S = store.state; S.shiftSnap = { at: nowAt(S), answered: S.stats.answered, correct: S.stats.correct, byCat: JSON.parse(JSON.stringify(S.stats.byCat)) }; }
+  /** End-of-shift learning debrief: how the shift went, every mistake with its
+   *  answer and reason, the weakest area, a reflection and a re-test. */
+  shiftDebrief() {
+    const S = store.state; const snap = S.shiftSnap; S.shiftSnap = null; if (!snap) return;
+    const st = S.stats; const n = st.answered - snap.answered; const c = st.correct - snap.correct;
+    const cats = Object.entries(st.byCat).map(([k, v]) => { const o = snap.byCat[k] || [0, 0]; return [k, v[0] - o[0], v[1] - o[1]]; }).filter((x) => x[1] > 0).sort((a, b) => a[2] / a[1] - b[2] / b[1] || b[1] - a[1]);
+    const errs = nbSince(S, snap.at);
+    const m = modal({ title: 'End-of-shift learning debrief', icon: '📋' });
+    const pctOf = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+    m.body.append(...[
+      h('div.summary-grid', h('div.card', h('b', String(n)), h('span.mute.small', 'Questions this shift')), h('div.card', h('b', n ? `${pctOf(c, n)}%` : '—'), h('span.mute.small', 'Accuracy')), h('div.card', h('b', String(errs.length)), h('span.mute.small', 'Mistakes written down')), h('div.card', h('b', String(S.shiftTasks || 0)), h('span.mute.small', 'Care episodes'))),
+      cats.length ? h('div.explain', h('b', 'Weakest area this shift: '), `${cats[0][0]} (${cats[0][2]}/${cats[0][1]} correct). `, pctOf(cats[0][2], cats[0][1]) < 80 ? 'Practise it next — tablet → Practice, or re-test the mistakes below.' : 'Still good — keep it up.', cats.length > 1 ? h('div', h('b', 'Strongest: '), `${cats[cats.length - 1][0]} (${cats[cats.length - 1][2]}/${cats[cats.length - 1][1]}).`) : null) : null,
+      h('h4', { style: { margin: '12px 0 6px' } }, errs.length ? 'What went wrong — and why' : 'No mistakes this shift 🎉'),
+      ...errs.slice(0, 8).map((e) => h('details.card', { style: { padding: '8px 12px' } }, h('summary', { style: { cursor: 'pointer', fontSize: '13.5px' } }, `${e.src}: ${e.stem.slice(0, 120)}${e.stem.length > 120 ? '…' : ''}`),
+        h('div.small', { style: { marginTop: '6px', lineHeight: 1.55 } }, h('div', h('b', '✓ Answer: '), e.correct.join('; ')), e.mine.length ? h('div', h('b', '✗ You chose: '), e.mine.join('; ')) : null, h('div.mute', h('b', 'Why: '), e.rat)))),
+      errs.length > 8 ? h('p.small.mute', `…and ${errs.length - 8} more in the tablet’s Mistakes notebook.`) : null,
+      h('div.explain', h('b', '🪞 Reflect before you go (Gibbs cycle): '), 'What went well? What would you do differently next time, and why? What one topic will you read before your next shift?'),
+      h('div.dyk', h('b', '💡 Take this home: '), didYouKnow())].filter(Boolean));
+    if (errs.length) m.foot.append(h('button.btn.primary', { onclick: () => { m.close(); this.reviewNotebook(errs.slice(0, 10), '📝 Re-test this shift’s mistakes'); } }, `Re-test these now (${Math.min(10, errs.length)})`));
+    m.foot.append(h('button.btn', { onclick: () => m.close() }, 'Done'));
+  }
+  /** After sleep: recall yesterday's mistakes — retrieval after sleep makes them stick. */
+  morningRecall() {
+    const S = store.state; const list = nbDue(S, 3); if (!list.length) return;
+    const m = modal({ title: 'Morning recall', icon: '☀️', cls: 'narrow' });
+    m.body.append(h('p', { style: { lineHeight: 1.6 } }, `Good morning! Sleep helps memories settle, and recalling them the next day fixes them. ${list.length} question${list.length > 1 ? 's' : ''} from your Mistakes notebook — answer each correctly twice across re-tests and it is learnt for good.`));
+    m.foot.append(h('button.btn.primary', { onclick: () => { m.close(); this.reviewNotebook(list, '☀️ Morning recall'); } }, `Start (${list.length})`), h('button.btn', { onclick: () => m.close() }, 'Later'));
   }
   firstShiftBrief() {
     const m = modal({ title: 'Charge Nurse Grace — first-day briefing', icon: '👩🏾‍⚕️', cls: 'narrow' });
@@ -423,11 +471,12 @@ class Game {
         store.advance(toMorning); S.energy = 100; this.player.teleport(this.world.apartment.spots.bedside.clone(), 0);
       }, 900);
       toast(`☀️ Day ${S.day}. Energy restored.`, 'good'); store.save();
+      setTimeout(() => this.morningRecall(), 1200);
     });
   }
   async quizCondition(c) { overlays.closeAll(); await bankWait(); this.runModule(null, { items: selectItems({ cond: c.id, n: 6, seed: 'cod' + Date.now() }), title: `Today’s condition: ${c.name}` }); }
   openDaily() { const m = modal({ title: 'Condition of the day', icon: '🗓️' }); renderDaily(this, m.body); m.foot.append(h('button.btn', { onclick: () => m.close() }, 'Close')); }
-  eat() { const S = store.state; store.advance(30); S.energy = Math.min(100, S.energy + 35); audio.notify(); toast('🍲 You cooked and ate a healthy meal. +35 energy.', 'good'); }
+  eat() { const S = store.state; store.advance(30); S.energy = Math.min(100, S.energy + 35); audio.notify(); toast(`🍲 You cooked and ate a healthy meal. +35 energy. 🥗 Nutrition pearl: ${pick(mulberry(Date.now() % 1e6), NUTRITION)}`, 'good', 9000); }
   async documentary() {
     const r = mulberry(Date.now() % 1e6); const c = pick(r, ALL_CONDITIONS);
     const m = modal({ title: `Documentary: ${c.name}`, icon: '📺' });
@@ -463,7 +512,7 @@ class Game {
     const seed = `${S.created}:${S.day}:${S.minutes}:${this.sessionN++}`;
     const numeric = !S.settings.quickNumeric;
     const bonus = o.bonus || 1;
-    const onAnswer = (q, ok, partial) => { const xp = store.recordAnswer(q, ok, partial); if (bonus > 1) store.addXP(Math.round(xp * (bonus - 1))); store.advance(id === 'home' ? 3 : 2); if (id === 'home') S.stats.studyMinutes += 3; return Math.round(xp * bonus); };
+    const onAnswer = (q, ok, partial) => { if (!q.src) q.src = id === 'promo' ? 'Mock exam' : mod.name; const xp = store.recordAnswer(q, ok, partial); if (bonus > 1) store.addXP(Math.round(xp * (bonus - 1))); store.advance(id === 'home' ? 3 : 2); if (id === 'home') S.stats.studyMinutes += 3; return Math.round(xp * bonus); };
     let res;
     if (id === 'promo') {
       res = await runQuiz({ title: 'Adaptive mock exam', icon: '📝', adaptive: { n: mod.n, seed, seen: store.seenSet }, exam: true, secondsPerItem: 70, passMark: 0.7, numeric, onAnswer, intro: h('div', h('h3', 'Adaptive mock exam'), h('p.mute', 'Questions get harder as you answer correctly and easier when you miss — like computer-adaptive licensure tests. All domains, all styles. 70 seconds per item on average. Rationales at the end.')) });
@@ -488,6 +537,19 @@ class Game {
     const vign = shuffle(r, items.filter((q) => inScope(q) && q.sub === 'Most likely diagnosis')).slice(0, 6);
     const cs = shuffle(r, items.filter((q) => inScope(q) && q.type === 'case')).slice(0, 1);
     this.runModule(null, { items: shuffle(r, [...vign, ...cs]), title: '🎲 Case Roulette — what is most likely?' });
+  }
+  /** Re-test entries from the mistakes notebook: two correct answers and an
+   *  entry is learnt; a wrong answer puts it back at the top. */
+  reviewNotebook(list, title = '📝 Re-test my mistakes') {
+    if (overlays.open) overlays.closeAll();
+    const items = nbItems(list ?? nbDue(store.state, 10));
+    if (!items.length) return toast('Your mistakes notebook is empty — every mistake has been learnt.', 'good');
+    let learnt = 0;
+    return runQuiz({ title, icon: '📝', items, exam: false, numeric: true, onAnswer: (q, ok, partial) => {
+      const xp = store.recordAnswer({ id: null, d: q.d, cat: q.cat }, ok, partial);
+      if (ok) { if (nbRight(store.state, q.nb)) learnt++; } else { const e = store.state.notebook.find((x) => x.k === q.nb); if (e) e.ok = 0; }
+      store.advance(2); return xp;
+    }, onFinish: () => { if (learnt) toast(`🎓 ${learnt} mistake${learnt > 1 ? 's' : ''} learnt for good (right twice in re-tests).`, 'good', 5000); store.save(); } });
   }
   async reviewMissed() {
     await bankWait();
@@ -547,7 +609,7 @@ class Game {
     const W = this.world, P = this.player, H = W.hospital, A = W.apartment;
     const goal = slot.nursePos.clone(); goal.y = slot.y;
     const T = (this.travel = { p, stop: false });
-    this.hud.setTravel(`🚶 Walking to ${p.name} · ${slot.label}${slot.y > 2 ? ' (Floor 2)' : ''}`);
+    this.hud.setTravel(`🚶 Walking to ${p.name} · ${slot.label}${slot.y > 2 ? ' (Floor 2)' : ''}`, `💡 On the way: ${didYouKnowFor(condById(p.condId), p)}`);
     P.enabled = false;
     const doors = (this._doorSet ||= new Set([...H.doors.flatMap((x) => x.doors), ...H.sliding, ...W.reg.interactables.filter((i) => i.doors).flatMap((i) => i.doors)].map((d) => d.collider).filter(Boolean)));
     const leg = async (to) => {

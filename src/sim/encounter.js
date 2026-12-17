@@ -17,10 +17,35 @@ import { WARD_EVENTS } from '../data/wardEvents.js';
 import { PATHO } from '../data/patho.js';
 import { simpleBox, dykFor, readingFor, patientDrugs } from './mastery.js';
 import { readingEl, checkQuestion, gain, GAIN, pct, entry, summary, planForCond, MASTER_READS } from './mastery.js';
+import { noteMistake } from '../core/notebook.js';
 
 const NORMAL = { hr: [60, 100], sbp: [95, 150], rr: [12, 20], t: [36, 37.9], spo2: [94, 100] };
 const ageText = (p) => (p.age === 0 ? 'Newborn' : p.age < 1 ? 'Infant' : `${p.age} y`);
 const emoji = (p) => (p.age < 1 ? '👶' : p.age < 13 ? (p.female ? '👧' : '👦') : p.age > 64 ? (p.female ? '👵' : '👴') : p.female ? '👩' : '👨');
+
+// Why each common procedure step matters, matched by its wording.
+const STEP_WHY = [
+  [/hand hygiene|wash hands/i, 'hands are the commonest route of cross-infection'],
+  [/identity|wristband|identif/i, 'prevents a wrong-patient error'],
+  [/consent/i, 'a legal and ethical requirement; the patient decides'],
+  [/explain|introduce/i, 'reduces anxiety and makes consent informed'],
+  [/privacy|dignity|screen|curtain/i, 'protects dignity'],
+  [/document|record/i, 'the legal record, and how the next nurse knows what was done'],
+  [/sharps/i, 'prevents needlestick injury'],
+  [/aseptic|sterile|non-touch/i, 'keeps micro-organisms out of a sterile site or line'],
+  [/allerg/i, 'prevents a reaction to a known allergen'],
+  [/chlorhexidine|clean (the )?skin|clean with/i, 'reduces skin bacteria at the site; letting it dry lets it work'],
+  [/gloves|apron|PPE/i, 'protects you and the patient from contamination'],
+  [/reassess|re-check|recheck/i, 'confirms the intervention worked'],
+  [/escalat|inform|report/i, 'gets senior help before the patient deteriorates'],
+  [/position/i, 'comfort, safety and accurate results'],
+  [/flush/i, 'confirms the line works and is in the vein'],
+  [/label/i, 'prevents samples or lines being mixed up'],
+  [/dispose|discard/i, 'safe waste handling protects staff and others'],
+  [/calculate|early warning|score/i, 'turns observations into a clear action trigger'],
+  [/count respirations|respirat/i, 'the respiratory rate is often the earliest sign of deterioration'],
+];
+const stepWhy = (s) => STEP_WHY.find(([re]) => re.test(s))?.[1] || '';
 
 export class Encounters {
   constructor(game) { this.g = game; this.active = null; this.mg = MG; }
@@ -170,10 +195,41 @@ export class Encounters {
         const partial = Math.max(0, (plus - minus) / corr.length); const ok = plus === corr.length && minus === 0;
         ok ? audio.correct() : audio.wrong();
         const xp = this.record(ok, d, cat, partial);
-        box.append(h(`div.rationale${ok ? '' : '.bad'}`, h('b', ok ? `✓ Correct  +${xp} XP` : partial > 0 ? `Partially correct (${Math.round(partial * 100)}%)` : '✗ Not quite'), ok ? '' : h('div.ans-line', h('b', 'Answer: '), corr.join('; ')), h('div', rat)), ...[simpleBox(rat), termsBox(stem, rat, corr.join(' '))].filter(Boolean));
+        const mine = all.filter((_, i) => sel.has(i)).map((o) => o.t);
+        const wrongPicks = all.filter((o, i) => sel.has(i) && !o.ok).map((o) => o.t);
+        box.append(h(`div.rationale${ok ? '' : '.bad'}`, h('b', ok ? `✓ Correct  +${xp} XP` : partial > 0 ? `Partially correct (${Math.round(partial * 100)}%)` : '✗ Not quite'),
+          ok ? '' : h('div.ans-line', h('b', 'Answer: '), corr.join('; ')),
+          !ok && wrongPicks.length ? h('div.ans-line', h('b', 'You chose: '), wrongPicks.join('; '), ' — compare it with the answer and the reason below.') : null,
+          h('div', h('b', 'Why: '), rat)), ...[simpleBox(rat), termsBox(stem, rat, corr.join(' '))].filter(Boolean));
+        if (!ok) noteMistake(this.g.store.state, { stem, correct: corr, wrong: wr, mine, rat, cat, d, src: 'Bedside' });
         if (this.r() < 0.5) { this._dyk = false; this.dyk(); }
         setTimeout(() => box.lastChild.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 30);
-        this.ui.foot.innerHTML = ''; this.ui.foot.append(h('button.btn.primary', { onclick: () => resolve(partial) }, 'Continue'));
+        this.ui.foot.innerHTML = '';
+        // a wrong answer is answered again, right away, with the options
+        // reshuffled: retrieving the right answer is what makes it stick (no XP)
+        if (!ok) this.ui.foot.append(h('button.btn.primary', { onclick: () => this.lockIn({ stem, corr, wr, multi, box }).then(() => resolve(partial)) }, '🔁 Lock it in: answer again'));
+        else this.ui.foot.append(h('button.btn.primary', { onclick: () => resolve(partial) }, 'Continue'));
+      };
+    });
+  }
+  /** Answer a missed question once more (options reshuffled, no XP), after
+   *  reading why. Wrong again: the answer is shown and it stays in the notebook. */
+  lockIn({ stem, corr, wr, multi, box }) {
+    return new Promise((resolve) => {
+      const all = shuffle(Math.random, [...corr.map((t) => ({ t, ok: true })), ...wr.map((t) => ({ t, ok: false }))]);
+      const sel = new Set(); let locked = false;
+      const again = h('div.lockin', h('div.q-meta', h('span.tag', '🔁 Lock it in'), h('span.small.mute', 'Same question, options reshuffled. No XP — this is for memory.')), h('div.q-stem', { style: { fontSize: '14.5px' } }, stem));
+      const opts = h('div.opts'); again.append(opts); box.after(again);
+      const go = h('button.btn.primary', { disabled: true }, 'Confirm');
+      const btns = all.map((o, i) => { const b = h('button.opt', h('span.key', 'ABCDEFGH'[i]), o.t); b.onclick = () => { if (locked) return; audio.click(); if (multi) { sel.has(i) ? sel.delete(i) : sel.add(i); } else { sel.clear(); sel.add(i); } btns.forEach((x, j) => x.classList.toggle('sel', sel.has(j))); go.disabled = !sel.size; }; opts.append(b); return b; });
+      this.ui.foot.innerHTML = ''; this.ui.foot.append(go);
+      setTimeout(() => again.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
+      go.onclick = () => {
+        locked = true; let good = true;
+        all.forEach((o, i) => { btns[i].classList.add('locked'); if (o.ok && sel.has(i)) btns[i].classList.add('ok'); else if (sel.has(i)) { btns[i].classList.add('no'); good = false; } else if (o.ok) { btns[i].classList.add('ok', 'missed'); good = false; } });
+        good ? audio.correct() : audio.wrong();
+        again.append(h(`div.rationale${good ? '' : '.bad'}`, good ? h('b', '✓ Locked in. It will come back in a re-test to make sure it stays.') : [h('b', 'Not yet. '), `The answer is: ${corr.join('; ')}. It is in your Mistakes notebook (tablet) and will come back until you know it.`]));
+        this.ui.foot.innerHTML = ''; this.ui.foot.append(h('button.btn.primary', { onclick: resolve }, 'Continue'));
       };
     });
   }
@@ -534,8 +590,8 @@ export class Encounters {
       const give = boxes[i].cb.checked; const unsafe = roundId || !!x.trap;
       const why = roundId ? `${idWhat} — wrong-patient risk, so nothing is given until identity is confirmed` : x.reason;
       if (unsafe && !give) { st.errorsCaught++; this.record(true, 3, 'Fundamentals & Safety'); scores.push(1); res.push([x, 'caught', why]); }
-      else if (unsafe) { st.errorsMissed++; this.record(false, 3, 'Fundamentals & Safety'); scores.push(0); res.push([x, 'missed', why]); }
-      else if (!give) { this.record(false, 2, 'Pharmacology'); scores.push(0.3); res.push([x, 'needless']); }
+      else if (unsafe) { st.errorsMissed++; this.record(false, 3, 'Fundamentals & Safety'); scores.push(0); res.push([x, 'missed', why]); noteMistake(this.g.store.state, { stem: `Medication round for ${p.name}: ${x.d.n} ${x.d.dose} (${x.d.route}) is due. Give it or withhold it?`, correct: ['Withhold it and report'], wrong: ['Give it as charted'], mine: ['Give it as charted'], rat: `${why}.`, cat: 'Fundamentals & Safety', d: 3, src: 'Medication round' }); }
+      else if (!give) { this.record(false, 2, 'Pharmacology'); scores.push(0.3); res.push([x, 'needless']); noteMistake(this.g.store.state, { stem: `Medication round for ${p.name}: ${x.d.n} ${x.d.dose} (${x.d.route}) is due, identity and checks are correct. Give it or withhold it?`, correct: ['Give it as charted'], wrong: ['Withhold it and report'], mine: ['Withhold it and report'], rat: `Nothing makes ${x.d.n} unsafe here. Withholding a needed medicine without a reason is also an error — it delays treatment${x.d.teach ? `. ${x.d.teach}` : ''}.`, cat: 'Pharmacology', d: 2, src: 'Medication round' }); }
       else { this.record(true, 2, 'Pharmacology'); scores.push(1); res.push([x, 'given']); }
     }
     const given = res.filter((y) => y[1] === 'given').map((y) => y[0]);
@@ -623,7 +679,9 @@ export class Encounters {
     this.g.store.addProcedure(id);
     this.record(res.quality >= 0.7, 2, 'Clinical Skills Stations', res.quality);
     this.setSteps(3, 1); this.clear();
-    this.ui.body.append(h('h3', `${proc.name} — ${Math.round(res.quality * 100)}%`), ...(res.notes || []).map((n) => h('div.found', n)));
+    this.ui.body.append(h('h3', `${proc.name} — ${Math.round(res.quality * 100)}%`), ...(res.notes || []).map((n) => h('div.found', n)),
+      h('details.card', { open: res.quality < 0.8, style: { padding: '8px 12px', marginTop: '8px' } }, h('summary', { style: { cursor: 'pointer' } }, h('b', '📋 The procedure step by step — and why')),
+        h('ol', { style: { margin: '6px 0 0', paddingLeft: '20px', lineHeight: 1.55 } }, proc.steps.map((st) => { const w = stepWhy(st); return h('li', st, w ? h('span.small.mute', ` — ${w}`) : null); }))));
     if (proc.game !== 'steps' && r() < 0.6) {
       await this.next('Sequence check');
       const sres = await MG.stepsGame(proc, 5); res.quality = (res.quality * 2 + sres.quality) / 3;
