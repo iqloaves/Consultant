@@ -5,7 +5,8 @@ import { NURSE_RANKS, DOCTOR_RANKS, rankProgress } from '../core/ranks.js';
 import { CAREERS } from '../core/careers.js';
 import { MODULES, CATEGORIES, DIFF, getBank, DIFF_MIXES, setDiffMix, bankReady } from '../data/questions/bank.js';
 import { bankWait } from './netwait.js';
-import { DRUGS, SYSTEM_NAMES } from '../data/drugs.js';
+import { DRUGS, SYSTEM_NAMES, findDrug } from '../data/drugs.js';
+import { FORMULARY, FORMULARY_SYS, PREPARATION_COUNT } from '../data/formulary/index.js';
 import { LABS, RHYTHMS } from '../data/labs.js';
 import { PROCEDURES } from '../data/procedures.js';
 import { ALL_CONDITIONS, vitalsText } from '../data/questions/genClinical.js';
@@ -82,6 +83,7 @@ function notes(p, c) {
   m.body.append(h('div.kv', h('dt', 'Status'), h('dd', p.status), h('dt', 'Hospital day'), h('dd', p.hday), h('dt', 'Care quality'), h('dd', p.score.total ? `${Math.round((p.score.ok / p.score.total) * 100)}% (${p.score.total} episodes)` : '—'),
     h('dt', 'Allergy'), h('dd', p.allergy || 'None known'), h('dt', 'Observations'), h('dd', `HR ${p.vit.hr}, BP ${p.vit.sbp}/${p.vit.dbp}, RR ${p.vit.rr}, T ${p.vit.t}, SpO₂ ${p.vit.spo2}%`)),
     p.status !== 'new' ? h('div.explain', h('b', 'Expected course: '), `${p.los ? `Home expected around hospital day ${p.los}${p.ext ? ` (extended by ${p.ext} day(s): ${p.slow})` : ''}. ` : ''}${c.timeline}`) : null,
+    p.scn?.story ? h('div.small', { style: { marginTop: '8px' } }, h('b', 'Scenario: '), p.scn.story) : null,
     p.chronic?.length ? h('div.small', { style: { marginTop: '8px' } }, h('b', 'Long-term medicines: '), p.chronic.join(', ')) : null,
     p.notes?.length ? h('div', { style: { marginTop: '10px' } }, h('b', 'Notes'), h('ul.read-ul', p.notes.slice(-6).map((n) => h('li.small', n)))) : null);
 }
@@ -117,7 +119,7 @@ function mixPicker(g) {
 // ----------------------------------------------------------------- library
 function library(g, body) {
   const sub = h('div.chips'); const area = h('div');
-  const views = { Drugs: drugsView, Conditions: condView, 'Care Plans': planView, Labs: labsView, Rhythms: rhythmView, Procedures: procView };
+  const views = { Drugs: drugsView, Formulary: formularyView, Conditions: condView, 'Care Plans': planView, Labs: labsView, Rhythms: rhythmView, Procedures: procView };
   let stop = null;
   Object.keys(views).forEach((k, i) => { const c = h(`span.chip${i ? '' : '.on'}`, { onclick: () => { [...sub.children].forEach((x) => x.classList.remove('on')); c.classList.add('on'); if (stop) stop(); area.innerHTML = ''; stop = views[k](area); } }, k); sub.append(c); });
   body.append(h('h2', 'Clinical Library'), h('p.small.mute', 'Educational reference. Always follow local protocols and current product information.'), sub, h('div', { style: { height: '12px' } }), area);
@@ -132,6 +134,17 @@ function listDetail(area, items, label, render) {
   list.firstChild?.click();
   return () => stopper?.();
 }
+// The formulary: every generic medicine and the forms and strengths it comes in
+const formularyView = (area) => {
+  area.append(h('p.small.mute', `${FORMULARY.length.toLocaleString()} generic medicines · ${PREPARATION_COUNT.toLocaleString()} preparations (form and strength). Generic names only; availability varies by country — check your local formulary.`));
+  return listDetail(area, FORMULARY, (g) => `${g.n} — ${g.c}`, (g, det) => {
+    const mono = g.mono && findDrug(g.mono);
+    det.append(h('h3', g.n), h('div.small.mute', `${g.c} · ${FORMULARY_SYS[g.sys] || SYSTEM_NAMES[g.sys] || g.sys}`),
+      h('dl.kv', { style: { marginTop: '12px' } }, h('dt', 'Nursing point (class)'), h('dd', g.note || '—'),
+        ...(mono ? [h('dt', 'Indications'), h('dd', mono.ind), h('dt', 'Usual adult dose'), h('dd', mono.dose || '—')] : [])),
+      h('h4', { style: { margin: '12px 0 6px' } }, `Preparations (${g.preps.length})`), h('ul', ...g.preps.map((x) => h('li', x))));
+  });
+};
 const drugsView = (area) => listDetail(area, [...DRUGS].sort((a, b) => a.n.localeCompare(b.n)), (d) => d.n, (d, det) => {
   det.append(h('h3', d.n, d.ha ? h('span.tag.d4', { style: { marginLeft: '8px' } }, 'HIGH-ALERT') : null), h('div.small.mute', `${d.c} · ${SYSTEM_NAMES[d.s]}`), h('dl.kv', { style: { marginTop: '12px' } },
     ...[['Indications', d.ind], ['Hallmark adverse effects', d.ae], ['Before giving', d.pre], ['Monitor', d.mon], ['Antidote / reversal', d.ant], ['Teaching', d.teach], ['Contraindications', d.ci], ['Interactions', d.int.map((x) => `${x[0]} → ${x[1]}`).join('; ')], ['Typical dose', `${d.dose} (${d.route})`]].filter((x) => x[1]).flatMap(([k, v]) => [h('dt', k), h('dd', v)])));

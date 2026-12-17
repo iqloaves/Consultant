@@ -101,6 +101,25 @@ URL options:
 - In the game, a banner says when you are **offline or on a very slow connection**. Progress is saved on the device and play continues.
 - If you open practice before the question bank has finished building, a **Please wait** card (with a "Did you know?") shows while it finishes, instead of the screen freezing.
 
+### Ward scenarios (61,000+ realistic combinations)
+Each new patient is one of the 54 conditions plus a scenario (`src/sim/scenarios.js`):
+- **What started it**: matched to the body system, and fixed where the history already names the cause. For example, sepsis after bowel surgery, a hip fracture from a night-time fall, a burn from a house fire.
+- **Background**: other long-term conditions and the medicines that go with them. Backgrounds that would repeat the condition itself are left out.
+- **Circumstances**: living alone, caring for someone, needing an interpreter, and so on.
+
+Newborns, children and maternity patients have their own lists. The menu counts the distinct combinations (× 3 severities).
+
+The scenario appears in clerking, in the handover, on the tablet patient card and in the ward round's watch list. It can also add days to the stay.
+
+### Formulary (1,732 generic medicines, 4,404 preparations)
+In the tablet's Clinical Library, **Formulary** lists every generic medicine. Each entry shows:
+- its class and body system
+- a nursing point for the class
+- its indication and dose, where a full drug lesson exists
+- its forms and strengths
+
+Only generic names are used. Real national formularies hold about 1,700–2,000 generics, so the game counts preparations (form × strength) rather than inventing drugs.
+
 ### Values to memorise (1,334 values with their authorities)
 Every time you enter the game, before you can play, a compulsory memorisation session runs:
 1. **Summary**: you get 10 values to study. Each one shows the value and the authority that sets or publishes it, for example NEWS2 bands (Royal College of Physicians), KDIGO stages for acute kidney injury, BTS oxygen targets, WHO anaemia and BMI cut-offs, Resuscitation Council UK doses, JBDS criteria for diabetic ketoacidosis, and NICE thresholds.
@@ -195,8 +214,8 @@ WASD move · Shift run · click to capture the mouse to look around · mouse whe
 ## Code map
 ```
 src/world/   engine, textures, kit, props, characters, interiors, city, hospital, apartment, player
-src/data/    drugs, conditions, labs/rhythms, values (memorisation bank), procedures, questions/ (cores + generators + bank)
-src/sim/     case manager, bedside encounters, procedure mini-games
+src/data/    drugs, formulary/ (generic medicines and preparations), conditions, labs/rhythms, values (memorisation bank), procedures, questions/ (cores + generators + bank)
+src/sim/     case manager, scenarios (precipitant × background × circumstances), bedside encounters, procedure mini-games
 src/core/    state/save, ranks, careers, audio
 src/ui/      DOM kit, HUD/minimap, quiz runner, ECG renderer, tablet, screens, memo (values session)
 ```

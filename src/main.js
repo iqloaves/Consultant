@@ -24,6 +24,8 @@ import { findPath } from './sim/autowalk.js';
 import { initAsk } from './ui/ask.js';
 import { runMemo, memoSummary } from './ui/memo.js';
 import { VALUES } from './data/values.js';
+import { scenarioCount } from './sim/scenarios.js';
+import { GENERIC_COUNT, PREPARATION_COUNT } from './data/formulary/index.js';
 import { didYouKnow, didYouKnowFor, fromAnswer as masteryFromAnswer, summary as masterySummary, allPlans } from './sim/mastery.js';
 import { getBank, selectItems, MODULES, DIFF, setScope, setDiffMix, inScope, PATHWAY_SCOPE, buildBankInBackground, bankTotalHint, bankCasesHint, onBankReady } from './data/questions/bank.js';
 import { CaseManager, condById } from './sim/cases.js';
@@ -94,7 +96,7 @@ class Game {
 
   /** What the game holds, counted from the data itself (never out of date). */
   menuStats() {
-    return { cases: bankCasesHint(), conditions: ALL_CONDITIONS.length, plans: allPlans().length, drugs: DRUGS.length, values: VALUES.length, procedures: Object.keys(PROCEDURES).length };
+    return { cases: bankCasesHint(), conditions: ALL_CONDITIONS.length, plans: allPlans().length, drugs: GENERIC_COUNT, preps: PREPARATION_COUNT, scenarios: (this._scn ??= scenarioCount(ALL_CONDITIONS)), values: VALUES.length, procedures: Object.keys(PROCEDURES).length };
   }
   /** Your own career at a glance, from the save. */
   careerSnapshot(S) {
