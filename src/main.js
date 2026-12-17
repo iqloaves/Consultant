@@ -143,7 +143,7 @@ class Game {
     // if the stick or the movement keys are used while walking is paused, say why
     this.player.onBlocked = () => {
       if (!this.started || this.menuCam) return;
-      if (this.travel && !overlays.open) return this.stopTravel();
+      if (this.travel) { const n = performance.now(); if (n - (this._travT || 0) > 4000) { this._travT = n; toast('🚶 Walking there automatically — sit back, you will arrive shortly.', 'info', 2500); } return; }
       const now = performance.now(); if (now - (this._blockT || 0) < 3500) return; this._blockT = now;
       const why = this.enc.active ? 'you are at the bedside — finish the steps in the care panel, and you can walk again as soon as it closes'
         : this._procBusy ? 'a procedure is being carried out — it finishes in a moment'
@@ -247,6 +247,7 @@ class Game {
     return best;
   }
   interact() {
+    if (this.travel) return; // nothing to steer while walking there automatically
     const n = this.nearest(); if (!n) return;
     audio.click();
     if (n.kind === 'bed') return this.attend(n.p);
@@ -532,12 +533,12 @@ class Game {
    *  then open their care. Any movement key or the joystick stops it. */
   async travelTo(p) {
     const slot = this.cases.slot(p.slotId); if (!slot || this.enc.active) return;
-    if (this.travel) this.stopTravel();
+    if (this.travel) return; // already on the way: the journey runs to the end
     overlays.closeAll();
     const W = this.world, P = this.player, H = W.hospital, A = W.apartment;
     const goal = slot.nursePos.clone(); goal.y = slot.y;
     const T = (this.travel = { p, stop: false });
-    this.hud.setTravel(`🚶 Walking to ${p.name} · ${slot.label}${slot.y > 2 ? ' (Floor 2)' : ''}`, () => this.stopTravel());
+    this.hud.setTravel(`🚶 Walking to ${p.name} · ${slot.label}${slot.y > 2 ? ' (Floor 2)' : ''}`);
     P.enabled = false;
     const doors = (this._doorSet ||= new Set([...H.doors.flatMap((x) => x.doors), ...H.sliding, ...W.reg.interactables.filter((i) => i.doors).flatMap((i) => i.doors)].map((d) => d.collider).filter(Boolean)));
     const leg = async (to) => {
@@ -564,7 +565,6 @@ class Game {
       if (arrived) { P.yaw = P.camYaw = Math.atan2(slot.head.x - P.position.x, slot.head.z - P.position.z); this.attend(p); }
     }
   }
-  stopTravel() { const T = this.travel; if (!T) return; T.stop = true; this.player.stopAuto(false); this.travel = null; this.hud.setTravel(null); this.player.enabled = !overlays.open && !this.enc.active; toast('Stopped — you are in control.', 'info', 2000); }
   /** The patient the objective points at (urgent first, then the next task). */
   nextPatient() { const u = this.cases?.active.find((p) => p.comp); if (u) return u; const t = this.cases?.allTasks?.()[0]; return t?.p || this.keepCaring()?.p || null; }
 
@@ -679,7 +679,7 @@ class Game {
         audio.setAmbience?.(z?.home ? 'home' : z?.building === 'hospital' ? 'hospital' : 'city');
         for (const c of W.hospital.clocks) c.userData.setTime?.(Math.floor(S.minutes / 60), S.minutes % 60);
         this.hud.update();
-        const [a, b] = this.objective(); this.hud.setObjective(a, b, S.onShift && !this.travel ? this.nextPatient() : null);
+        const [a, b] = this.objective(); this.hud.setObjective(a, b); this.hud.setGo(S.onShift && !this.travel && !overlays.open && !this.enc.active && !this.menuCam ? this.nextPatient() : null);
         const urgent = this.cases.active.find((p) => p.comp); this.hud.setAlert(urgent ? `🚨 ${urgent.name} deteriorating — ${this.cases.slot(urgent.slotId)?.label}` : null);
         if (!overlays.open && !this.enc.active) { const n = this.nearest(); this.hud.setPrompt(n?.label); } else this.hud.setPrompt(null);
         this.drawBoard();

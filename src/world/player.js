@@ -29,6 +29,7 @@ export class Player {
     addEventListener('blur', () => { this.keys = {}; });
     dom.addEventListener('click', () => { if (this.enabled && !this.focus && !matchMedia('(pointer: coarse)').matches) dom.requestPointerLock?.(); });
     addEventListener('mousemove', (e) => {
+      if (this.auto) return; // automatic walk: the camera follows the route
       if (document.pointerLockElement === dom && this.enabled) {
         this.camYaw -= e.movementX * 0.0025 * (this.sensitivity || 1);
         this.pitch = THREE.MathUtils.clamp(this.pitch + e.movementY * 0.002 * (this.sensitivity || 1), -0.35, 1.1);
@@ -40,7 +41,7 @@ export class Player {
     dom.addEventListener('mousedown', (e) => { if (e.button === 2) { this.dragging = true; this.dragX = e.clientX; this.dragY = e.clientY; } });
     addEventListener('mouseup', () => { this.dragging = false; });
     dom.addEventListener('contextmenu', (e) => e.preventDefault());
-    dom.addEventListener('wheel', (e) => { this.dist = THREE.MathUtils.clamp(this.dist + e.deltaY * 0.004, 1.8, 7); }, { passive: true });
+    dom.addEventListener('wheel', (e) => { if (this.auto) return; this.dist = THREE.MathUtils.clamp(this.dist + e.deltaY * 0.004, 1.8, 7); }, { passive: true });
     this.setupTouch(dom);
   }
 
@@ -70,7 +71,7 @@ export class Player {
           const dead = m < 0.12 ? 0 : 1; this.joy.x = dx * dead; this.joy.y = dy * dead; draw();
         }
         // right side: drag to look around (sideways turns, up/down tilts)
-        if (t0.identifier === lookId) { this.camYaw -= (p.x - lx) * 0.006; this.pitch = THREE.MathUtils.clamp(this.pitch + (p.y - ly) * 0.004, -0.2, 1.0); lx = p.x; ly = p.y; }
+        if (t0.identifier === lookId && !this.auto) { this.camYaw -= (p.x - lx) * 0.006; this.pitch = THREE.MathUtils.clamp(this.pitch + (p.y - ly) * 0.004, -0.2, 1.0); lx = p.x; ly = p.y; }
       }
       if (e.cancelable) e.preventDefault();
     }, { passive: false });
