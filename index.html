@@ -13,14 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <link rel="stylesheet" href="./src/style.css" />
-<style>
-  /* shown the moment the page arrives, before the game files finish downloading */
-  #boot { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: radial-gradient(ellipse at center, #0f2a30, #04080b 70%); color: #e8f1f5; font: 15px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; text-align: center; padding: 24px; }
-  #boot .spin { width: 46px; height: 46px; border-radius: 50%; border: 4px solid rgba(43, 211, 192, 0.2); border-top-color: #2bd3c0; animation: bootspin 0.9s linear infinite; }
-  #boot b { font-size: 22px; letter-spacing: 0.3px; } #boot b span { color: #2bd3c0; }
-  #boot .msg { max-width: 420px; color: #9fb3c0; } #boot .slow { color: #ffd479; } #boot button { display: none; padding: 10px 20px; border-radius: 10px; border: 1px solid #2bd3c0; background: rgba(43, 211, 192, 0.15); color: #e8f1f5; font: inherit; }
-  @keyframes bootspin { to { transform: rotate(360deg); } }
-</style>
+<link rel="stylesheet" href="./boot.css" />
 </head>
 <body>
 <div id="boot"><div class="spin"></div><b>Become A <span>Consultant</span></b><div class="msg">Please wait — loading…</div><button type="button">Try again</button></div>

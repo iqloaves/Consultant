@@ -206,12 +206,25 @@ src/ui/      DOM kit, HUD/minimap, quiz runner, ECG renderer, tablet, screens
 
 ## Hosting and protection (Vercel)
 
-The game is hosted on **Vercel**. `vercel.json` builds with `npm run build` (Vite) and serves `dist/`. It also sends the security headers: a strict Content-Security-Policy (the only outside hosts allowed are Wikipedia/Wikimedia, for hold-a-word definitions and pictures), no framing by other sites, HSTS, `nosniff` and a locked-down Permissions-Policy. Built files under `/assets` are cached for a year; `index.html` and `version.json` are always re-checked so updates are seen. Node 20.19 or newer is needed (`engines` in `package.json`).
+The game is hosted on **Vercel**. `vercel.json` builds with `npm run build` (Vite) and serves `dist/`, with these security headers on every response:
+- **Content-Security-Policy**: scripts and styles only from the site's own files (no inline scripts, no inline style blocks or attributes, no `eval`); no plugins, frames, form posts or `<base>` changes; the only outside hosts are Wikipedia/Wikimedia (hold-a-word definitions and pictures); never framed by another site; every request upgraded to HTTPS.
+- **HSTS** for two years (`includeSubDomains`). Add `preload` only once every subdomain serves HTTPS and you mean to submit the domain to the browser preload list.
+- **Permissions-Policy** switches off what the game never uses: camera, microphone, location, payment, USB, serial, HID, MIDI, screen capture, sensors, VR, wake lock, picture-in-picture, passkey prompts, ad-topic tracking, idle detection, local fonts, one-time codes, window management, clipboard reading and protected media. Only fullscreen and sound (own site) are allowed.
+- **Isolation and leak protection**: `Cross-Origin-Opener-Policy` and `Cross-Origin-Resource-Policy` same-origin, `Origin-Agent-Cluster`, `X-Frame-Options: DENY`, `nosniff`, `strict-origin-when-cross-origin` referrers, no cross-domain policy files, no DNS prefetching, `noarchive`.
+- **Caching**: built files under `/assets` for a year; `index.html` and `version.json` are always re-checked so updates are seen.
+
+Node 20.19 or newer is needed (`engines` in `package.json`). The boot screen's styles live in `public/boot.css` so the policy needs no inline styles.
+
+**Vercel dashboard settings worth turning on** (they cannot be set from the repository):
+- *Deployment Protection → Vercel Authentication* for preview deployments, so only your team can open previews.
+- *Firewall*: the managed bot protection rule set, and *Attack Challenge Mode* if the site is ever flooded with traffic.
+- *Git → fork protection* (on by default) so pull requests from forks cannot run builds with your settings.
+- Two-factor sign-in on the Vercel and GitHub accounts.
 
 `netlify.toml` holds the same settings, so the game can still be deployed on Netlify too.
 
 Copy deterrents:
-- The production build only runs on the hosts it was deployed to. On Vercel, the production domain, the deployment's own address, its branch address and the project's `*.vercel.app` preview addresses are baked in at build time (from `VERCEL_PROJECT_PRODUCTION_URL`, `VERCEL_URL` and `VERCEL_BRANCH_URL`); on Netlify, `URL` / `DEPLOY_PRIME_URL` and the site's deploy previews. Add any other custom domains with the `ALLOWED_HOSTS` environment variable (comma-separated) in the project settings. A copied build re-hosted elsewhere shows "not authorised" instead of the game.
+- The production build only runs on the hosts it was deployed to. On Vercel, the production domain, `<project>.vercel.app`, and preview addresses that end in your own team's name are baked in at build time (from `VERCEL_PROJECT_PRODUCTION_URL`, `VERCEL_URL` and `VERCEL_BRANCH_URL`), so a look-alike project on another team's account is refused; on Netlify, `URL` / `DEPLOY_PRIME_URL` and the site's deploy previews. Add any other custom domains with the `ALLOWED_HOSTS` environment variable (comma-separated) in the project settings. A copied build re-hosted elsewhere shows "not authorised" instead of the game.
 - No source maps; code is minified with comments stripped.
 - Right-click, text selection and the usual save, view-source and developer-tool shortcuts are switched off.
 
