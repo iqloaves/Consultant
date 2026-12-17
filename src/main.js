@@ -1,6 +1,7 @@
 // Become A Consultant — game bootstrap and controller.
 import { guard } from './core/guard.js';
 import './core/viewport.js';
+import { fullscreenTip } from './core/fullscreen.js';
 import * as THREE from 'three';
 import { World } from './world/world.js';
 import { startUpdater, justUpdated } from './core/updater.js';
@@ -82,14 +83,12 @@ class Game {
     if (params.get('autostart') === '1') return this.quickStart();
     mainMenu({ hasSave: !!saved, bankTotal: bankTotalHint(), stats: this.menuStats(), career: saved ? this.careerSnapshot(saved) : null, onBank: onBankReady, onContinue: () => this.startGame(false), onNew: () => this.newCareer(), onSettings: () => this.settingsQuick() });
     addEventListener('pointerdown', () => audio.init(), { once: true });
-    // Landscape only: on touch devices go fullscreen and lock the orientation
-    // where the browser allows it; otherwise viewport.js turns the page sideways.
-    if (matchMedia('(pointer: coarse)').matches) {
-      addEventListener('pointerup', () => {
-        const el = document.documentElement;
-        Promise.resolve(document.fullscreenElement || el.requestFullscreen?.({ navigationUI: 'hide' })).catch(() => {})
-          .then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
-      }, { once: true });
+    // full screen + landscape is handled by core/fullscreen.js on the first tap
+    const tip = fullscreenTip(); if (tip) setTimeout(() => toast(`📱 ${tip}`, 'info', 9000), 1500);
+    // keep the game files on the device so the next visit starts quickly, even on a weak network
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && !params.get('nosw')) {
+      const reg = () => setTimeout(() => navigator.serviceWorker.register('./sw.js').catch(() => {}), 3000);
+      if (document.readyState === 'complete') reg(); else addEventListener('load', reg, { once: true });
     }
   }
 

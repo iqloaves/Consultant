@@ -33,7 +33,18 @@ export default defineConfig({
   plugins: [versionFile()],
   base: './',
   define: { __BUILD_ID__: JSON.stringify(BUILD_ID), __ALLOWED_HOSTS__: JSON.stringify([...new Set(allowed)]), __NETLIFY_SITE__: JSON.stringify(site), __VERCEL_PROJECT__: JSON.stringify(vercelProject), __VERCEL_TEAM__: JSON.stringify(vercelTeam) },
-  build: { chunkSizeWarningLimit: 4000, target: 'es2020', sourcemap: false, minify: 'esbuild' },
+  build: {
+    chunkSizeWarningLimit: 4000, target: 'es2020', sourcemap: false, minify: 'esbuild', modulePreload: { polyfill: false },
+    // Split into long-lived chunks: the 3D engine rarely changes, so after an
+    // update returning players only download the parts that did change, and the
+    // browser fetches the pieces in parallel on the first visit.
+    rollupOptions: { output: { manualChunks(id) {
+      if (id.includes('node_modules/three')) return 'engine';
+      if (id.includes('/src/data/questions/')) return 'bank';
+      if (id.includes('/src/data/')) return 'data';
+      if (id.includes('/src/world/')) return 'world';
+    } } },
+  },
   esbuild: { legalComments: 'none' },
   server: { host: true }
 });
