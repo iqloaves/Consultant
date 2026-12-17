@@ -498,3 +498,28 @@ html.calm .enc-body.turn > *, html.calm .rationale, html.calm .terms, html.calm 
 .calm .go-center { animation: none; }
 .in-enc .go-center { display: none; }
 .v-short .go-center { padding: 10px 18px 10px 14px; } .v-short .go-center b { font-size: 16px; }
+
+/* values memorisation */
+.memo { max-width: 980px; }
+.memo-lead { line-height: 1.55; color: var(--mute); margin: 0 0 10px; }
+.memo-prog { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--mute); margin-bottom: 12px; }
+.memo-prog b { color: var(--text); }
+.memo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.memo-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: rgba(255, 255, 255, 0.04); display: flex; flex-direction: column; gap: 6px; }
+.memo-top { display: flex; justify-content: space-between; gap: 6px; align-items: center; }
+.memo-cat { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: #8fd8ff; }
+.memo-new, .memo-box { font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: rgba(43, 211, 192, 0.18); color: #bff7ef; }
+.memo-box { background: rgba(61, 139, 253, 0.18); color: #cfe0ff; }
+.memo-q { font-size: 14px; line-height: 1.4; }
+.memo-q.big { font-size: 18px; font-weight: 700; margin: 4px 0 12px; }
+.memo-a { font-size: 17px; font-weight: 800; color: #ffe08a; line-height: 1.35; }
+.memo-auth { font-size: 12px; color: var(--mute); line-height: 1.4; margin-top: 2px; }
+.memo-ask { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--dim); }
+.memo-fb { margin-top: 12px; padding: 10px 12px; border-radius: 10px; line-height: 1.5; }
+.memo-fb.good { background: rgba(67, 201, 127, 0.12); border: 1px solid rgba(67, 201, 127, 0.5); }
+.memo-fb.bad { background: rgba(239, 90, 111, 0.1); border: 1px solid rgba(239, 90, 111, 0.5); }
+.memo-done { text-align: center; margin: 8px 0 14px; }
+.memo-score { font-size: 42px; font-weight: 900; color: #ffe08a; }
+.memo-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.memo-row { display: grid; grid-template-columns: 1fr minmax(140px, 38%); gap: 10px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255, 255, 255, 0.03); }
+.memo-val { font-weight: 700; color: #ffe08a; }
