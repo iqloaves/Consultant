@@ -1,13 +1,15 @@
 // Copy deterrents. Anything a browser can run can in principle be saved, so
 // these raise the cost of lifting the game rather than make it impossible:
-// - the build only runs on the hosts it was deployed to (see vite.config.js),
+// - the build only runs on the hosts it was deployed to (Vercel or Netlify;
+//   see vite.config.js),
 //   so a downloaded copy re-hosted elsewhere refuses to start;
 // - it refuses to run inside another site's frame;
 // - right-click, text selection/dragging and the usual save/view-source/
 //   developer-tool shortcuts are switched off.
-/* global __ALLOWED_HOSTS__, __NETLIFY_SITE__ */
+/* global __ALLOWED_HOSTS__, __NETLIFY_SITE__, __VERCEL_PROJECT__ */
 const HOSTS = typeof __ALLOWED_HOSTS__ !== 'undefined' ? __ALLOWED_HOSTS__ : [];
 const SITE = typeof __NETLIFY_SITE__ !== 'undefined' ? __NETLIFY_SITE__ : '';
+const VPROJ = typeof __VERCEL_PROJECT__ !== 'undefined' ? __VERCEL_PROJECT__ : '';
 
 export function hostAllowed(h = location.hostname) {
   if (!HOSTS.length) return true; // local / unlocked build
@@ -15,6 +17,8 @@ export function hostAllowed(h = location.hostname) {
   // the same site with or without "www." is always the official site
   const bare = (x) => x.replace(/^www\./, '');
   if (HOSTS.some((a) => bare(a) === bare(h) || h.endsWith('.' + bare(a)))) return true;
+  // Vercel: the project's own address and its preview addresses
+  if (VPROJ && h.endsWith('.vercel.app') && (h === `${VPROJ}.vercel.app` || h.startsWith(`${VPROJ}-`))) return true;
   return !!SITE && (h === `${SITE}.netlify.app` || h.endsWith(`--${SITE}.netlify.app`));
 }
 
