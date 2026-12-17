@@ -1,4 +1,5 @@
 // Game state, persistence and the in-game clock.
+import { noteBankItem } from './notebook.js';
 export const SAVE_KEY = 'bac_save_v1';
 const BAK_KEY = 'bac_save_v1_backup';
 const SNAP_KEY = 'bac_save_v1_daily';
@@ -11,7 +12,7 @@ export function newState(profile) {
     day: 1, minutes: 6 * 60 + 40, energy: 100,
     onShift: false, shiftStart: 0, shiftTasks: 0,
     stats: { answered: 0, correct: 0, advCorrect: 0, expCorrect: 0, byCat: {}, byDiff: [0, 0, 0, 0, 0], byDiffC: [0, 0, 0, 0, 0], recent: [], shifts: 0, daysWorked: 0, discharged: 0, earlyDischarges: 0, procedures: {}, studyMinutes: 0, streak: 0, bestStreak: 0, exams: [], deaths: 0, errorsCaught: 0, errorsMissed: 0, transfers: 0 },
-    seen: [], missed: [],
+    seen: [], missed: [], notebook: [],
     patients: [], nextPatientId: 1,
     log: [],
     flags: { tutorial: true, firstShift: true },
@@ -90,6 +91,8 @@ export class Store {
       if (!correct && i < 0) { m.push(q.id); if (m.length > 600) m.shift(); }
       if (correct && i >= 0) m.splice(i, 1);
     }
+    // every wrong answer goes into the mistakes notebook, with its rationale
+    if (!correct && q.stem) noteBankItem(this.state, q, q.src || 'Practice');
     this.emit('answer', { q, correct });
     const xp = Math.round((correct ? 6 + q.d * 5 : partial * (4 + q.d * 2)) * (1 + Math.min(st.streak, 10) * 0.03));
     this.addXP(xp);

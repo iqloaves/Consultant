@@ -11,6 +11,8 @@ import { PATHO } from '../data/patho.js';
 import { DRUGS, SYSTEM_NAMES } from '../data/drugs.js';
 import { GLOSSARY } from '../data/glossary.js';
 import { NORMS } from '../data/careplans/index.js';
+import { VALUES } from '../data/values.js';
+import { FORMULARY } from '../data/formulary/index.js';
 import { shuffle, pick, similar } from '../data/questions/common.js';
 import { termsBox } from '../ui/terms.js';
 
@@ -113,7 +115,9 @@ export function checkQuestion(p, r = Math.random) {
 
 // ------------------------------------------------------------- did you know?
 export function didYouKnow(r = Math.random) {
-  const k = Math.floor(r() * 6);
+  const k = Math.floor(r() * 8);
+  if (k === 6) { const v = pick(r, VALUES); return `${v.q}: ${v.a} (source: ${v.auth}).`; }
+  if (k === 7) { const f = pick(r, FORMULARY.filter((x) => x.note)); return `${f.n} is a ${f.c.toLowerCase()} — nursing point: ${f.note.charAt(0).toLowerCase() + f.note.slice(1)}`; }
   if (k === 0) { const [t, d] = pick(r, GLOSSARY); return `“${t}” means: ${d}`; }
   if (k === 1) { const d = pick(r, DRUGS.filter((x) => x.ant)); return `The antidote or reversal for ${d.n} is ${d.ant}.`; }
   if (k === 2) { const d = pick(r, DRUGS.filter((x) => x.teach)); return `${d.n} (${d.c}): ${d.teach}.`; }

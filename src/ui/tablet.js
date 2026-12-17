@@ -22,8 +22,9 @@ import { renderMastery } from './masteryTab.js';
 import { renderValues } from './memo.js';
 import { summary as masterySummary } from '../sim/mastery.js';
 import { applyAccess } from './access.js';
+import { simpleBox } from '../sim/mastery.js';
 
-const TABS = [['career', '🎖️', 'Career'], ['today', '🗓️', 'Today’s condition'], ['mastery', '🏅', 'Mastery'], ['values', '🧠', 'Values'], ['patients', '🛏️', 'Patients'], ['practice', '📚', 'Practice'], ['library', '📖', 'Clinical Library'], ['stats', '📊', 'Statistics'], ['settings', '⚙️', 'Settings']];
+const TABS = [['career', '🎖️', 'Career'], ['today', '🗓️', 'Today’s condition'], ['mastery', '🏅', 'Mastery'], ['values', '🧠', 'Values'], ['mistakes', '📝', 'Mistakes'], ['patients', '🛏️', 'Patients'], ['practice', '📚', 'Practice'], ['library', '📖', 'Clinical Library'], ['stats', '📊', 'Statistics'], ['settings', '⚙️', 'Settings']];
 
 export function openTablet(game, tab = 'career') {
   const m = modal({ title: 'Clinical Tablet', icon: '📱', cls: 'wide' });
@@ -36,11 +37,40 @@ export function openTablet(game, tab = 'career') {
   const show = (id) => {
     audio.click(); [...tabs.querySelectorAll('.t')].forEach((t) => t.classList.toggle('on', t.dataset.id === id));
     body.innerHTML = ''; body.scrollTop = 0;
-    ({ career, today: (g, b) => renderDaily(g, b), mastery: (g, b) => renderMastery(g, b), values: (g, b) => renderValues(store, b), patients, practice, library, stats, settings })[id](game, body, m);
+    ({ career, today: (g, b) => renderDaily(g, b), mastery: (g, b) => renderMastery(g, b), values: (g, b) => renderValues(store, b), mistakes, patients, practice, library, stats, settings })[id](game, body, m);
   };
   for (const [id, ic, label] of TABS) { const t = h('button.t', { 'data-id': id, onclick: () => show(id) }, h('span', ic), label); tabs.append(t); }
   show(tab);
   return m;
+}
+
+// ---------------------------------------------------------------- mistakes
+/** The mistakes notebook: every wrong answer, with the answer, the answer
+ *  given and the reason; re-test until each is answered right twice. */
+function mistakes(g, body, m) {
+  const S = g.store.state; const list = S.notebook || [];
+  const cats = [...new Set(list.map((e) => e.cat))];
+  const filter = h('select.input', { style: { maxWidth: '260px' } }, h('option', { value: '' }, `All areas (${list.length})`), ...cats.map((c) => h('option', { value: c }, `${c} (${list.filter((e) => e.cat === c).length})`)));
+  const box = h('div.col');
+  const draw = () => {
+    box.innerHTML = '';
+    const shown = list.filter((e) => !filter.value || e.cat === filter.value);
+    if (!shown.length) return box.append(h('div.explain', list.length ? 'Nothing in this area.' : 'No mistakes written down yet. Every question you get wrong — practice, bedside or medication round — appears here with its answer and reason.'));
+    for (const e of shown.slice(0, 120)) box.append(h('details.card', { style: { padding: '8px 12px' } },
+      h('summary', { style: { cursor: 'pointer', fontSize: '13.5px' } }, h('span.tag', e.src), ' ', e.x > 1 ? h('span.tag', { style: { color: '#ffb0a0' } }, `missed ×${e.x}`) : null, ' ', e.ok ? h('span.tag', { style: { color: 'var(--good)' } }, `re-test ${e.ok}/2`) : null, ' ', `${e.stem.slice(0, 140)}${e.stem.length > 140 ? '…' : ''}`),
+      h('div.small', { style: { marginTop: '6px', lineHeight: 1.55 } }, h('div', e.stem), h('div', { style: { marginTop: '4px' } }, h('b', '✓ Answer: '), e.correct.join('; ')), e.mine?.length ? h('div', h('b', '✗ You chose: '), e.mine.join('; ')) : null, h('div', h('b', 'Why: '), e.rat), simpleBox(e.rat))));
+    if (shown.length > 120) box.append(h('p.small.mute', `Showing the newest 120 of ${shown.length}.`));
+  };
+  filter.onchange = draw;
+  const area = () => list.filter((e) => !filter.value || e.cat === filter.value);
+  body.append(h('h2', '📝 Mistakes notebook'),
+    h('p.small.mute', 'Every wrong answer anywhere in the game is written here with the answer, what you chose and why. Re-test them: an entry answered right twice is learnt and leaves the notebook. Mistakes revisited are the fastest way to learn.'),
+    h('div.summary-grid', h('div.card', h('b', String(list.length)), h('span.mute.small', 'To learn')), h('div.card', h('b', String(S.stats.learnt || 0)), h('span.mute.small', 'Learnt for good')), h('div.card', h('b', String(list.filter((e) => e.x > 1).length)), h('span.mute.small', 'Missed more than once'))),
+    h('div.row.wrap', { style: { margin: '10px 0' } }, filter,
+      h('button.btn.primary', { disabled: !list.length, onclick: () => { const l = area(); m.close(); g.reviewNotebook([...l].sort((a, b) => a.ok - b.ok || a.at - b.at).slice(0, 10)); } }, '🔁 Re-test 10'),
+      h('button.btn', { disabled: !list.some((e) => e.x > 1), onclick: () => { m.close(); g.reviewNotebook(list.filter((e) => e.x > 1).slice(0, 10), '📝 Re-test repeat mistakes'); } }, 'Repeat mistakes first')),
+    box);
+  draw();
 }
 
 // ------------------------------------------------------------------ career

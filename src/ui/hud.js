@@ -71,10 +71,13 @@ export class HUD {
     if (p) this.go.append(h('span.go-ic', '🚶'), h('span', h('b', 'Go there'), h('small', `${p.name} · ${slot?.label || ''}${slot?.y > 2 ? ' (Floor 2)' : ''}`)));
   }
   /** "Walking to…" chip while the nurse walks on their own (automatic: no stopping). */
-  setTravel(text) {
+  setTravel(text, pearl) {
     if (!this.trav) { this.trav = h('div.travel-chip.hidden'); this.root.append(this.trav); }
+    if (!this.pearl) { this.pearl = h('div.travel-pearl.hidden'); this.root.append(this.pearl); }
     this.trav.classList.toggle('hidden', !text); this.trav.innerHTML = '';
     if (text) this.trav.append(h('span', text), h('span.small.mute', 'automatic'));
+    // the walk is learning time: one fact about the patient you are going to
+    this.pearl.classList.toggle('hidden', !(text && pearl)); this.pearl.textContent = text && pearl ? pearl : '';
   }
   setPrompt(label) {
     if (this._p === label) return; this._p = label;
