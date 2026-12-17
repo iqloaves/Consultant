@@ -14,14 +14,15 @@ import { condById } from '../sim/cases.js';
 import { drawStrip } from './ecg.js';
 import { levelOf } from './hud.js';
 import { audio } from '../core/audio.js';
-import { CLOCK_SPEEDS } from '../core/state.js';
+import { CLOCK_SPEEDS, store } from '../core/state.js';
 import { autoQuality, describeNetwork } from '../core/netquality.js';
 import { renderDaily } from './daily.js';
 import { renderMastery } from './masteryTab.js';
+import { renderValues } from './memo.js';
 import { summary as masterySummary } from '../sim/mastery.js';
 import { applyAccess } from './access.js';
 
-const TABS = [['career', '🎖️', 'Career'], ['today', '🗓️', 'Today’s condition'], ['mastery', '🏅', 'Mastery'], ['patients', '🛏️', 'Patients'], ['practice', '📚', 'Practice'], ['library', '📖', 'Clinical Library'], ['stats', '📊', 'Statistics'], ['settings', '⚙️', 'Settings']];
+const TABS = [['career', '🎖️', 'Career'], ['today', '🗓️', 'Today’s condition'], ['mastery', '🏅', 'Mastery'], ['values', '🧠', 'Values'], ['patients', '🛏️', 'Patients'], ['practice', '📚', 'Practice'], ['library', '📖', 'Clinical Library'], ['stats', '📊', 'Statistics'], ['settings', '⚙️', 'Settings']];
 
 export function openTablet(game, tab = 'career') {
   const m = modal({ title: 'Clinical Tablet', icon: '📱', cls: 'wide' });
@@ -34,7 +35,7 @@ export function openTablet(game, tab = 'career') {
   const show = (id) => {
     audio.click(); [...tabs.querySelectorAll('.t')].forEach((t) => t.classList.toggle('on', t.dataset.id === id));
     body.innerHTML = ''; body.scrollTop = 0;
-    ({ career, today: (g, b) => renderDaily(g, b), mastery: (g, b) => renderMastery(g, b), patients, practice, library, stats, settings })[id](game, body, m);
+    ({ career, today: (g, b) => renderDaily(g, b), mastery: (g, b) => renderMastery(g, b), values: (g, b) => renderValues(store, b), patients, practice, library, stats, settings })[id](game, body, m);
   };
   for (const [id, ic, label] of TABS) { const t = h('button.t', { 'data-id': id, onclick: () => show(id) }, h('span', ic), label); tabs.append(t); }
   show(tab);

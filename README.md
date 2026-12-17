@@ -101,6 +101,28 @@ URL options:
 - In the game, a banner says when you are **offline or on a very slow connection**. Progress is saved on the device and play continues.
 - If you open practice before the question bank has finished building, a **Please wait** card (with a "Did you know?") shows while it finishes, instead of the screen freezing.
 
+### Values to memorise (1,334 values with their authorities)
+Every time you enter the game, before you can play, a compulsory memorisation session runs:
+1. **Summary**: you get 10 values to study. Each one shows the value and the authority that sets or publishes it, for example NEWS2 bands (Royal College of Physicians), KDIGO stages for acute kidney injury, BTS oxygen targets, WHO anaemia and BMI cut-offs, Resuscitation Council UK doses, JBDS criteria for diabetic ketoacidosis, and NICE thresholds.
+2. **Test**: six questions. Five ask for a value and one asks which authority it comes from. Every question must be answered correctly. If you miss one, you see the right answer and the question comes back before the end.
+
+The session uses spaced repetition. A value you answer right first time moves up a level and returns after a longer gap. A value you miss drops back to level 0 and returns at the next session. A value counts as mastered at level 4.
+
+The bank (`src/data/values.js`) covers:
+- laboratory reference ranges
+- vital signs and NEWS2
+- ECG conventions
+- resuscitation and emergency doses
+- scores and scales
+- respiratory, cardiovascular, renal and fluid, diabetes and endocrine, haematology and transfusion, sepsis and infection, obstetric and neonatal, paediatric and public-health values
+- drug levels
+- nursing practice values
+- Mental Health Act time limits
+- unit conversions
+- the usual adult dose of every medicine in the formulary
+
+You can search and browse the whole bank in the tablet's **Values** tab. The main menu shows how many values are in the bank, and your career card shows how many you have mastered. Laboratory ranges are typical adult ranges and are labelled as such. In practice, local ranges and the current edition of each guideline take precedence.
+
 ### Mastery: read to progress
 - **The goal is to master every care plan in the game** (238: the 54 bedside conditions and the care-plan catalogue). Tablet → **Mastery** shows plans mastered, plans started and overall mastery, with a search and filters. The Career tab and the objective panel show the goal too.
 - **Read to progress:** after every successful care (60% or better), the bedside panel shows a plan to read: the patient's own plan until it is mastered, then a care plan about the same problem (for example, aspiration pneumonia after community-acquired pneumonia), never an unrelated one. Read it through (scroll to the end), then answer one question on it. Other plans can be read any time from the Mastery tab.
@@ -173,10 +195,10 @@ WASD move · Shift run · click to capture the mouse to look around · mouse whe
 ## Code map
 ```
 src/world/   engine, textures, kit, props, characters, interiors, city, hospital, apartment, player
-src/data/    drugs, conditions, labs/rhythms, procedures, questions/ (cores + generators + bank)
+src/data/    drugs, conditions, labs/rhythms, values (memorisation bank), procedures, questions/ (cores + generators + bank)
 src/sim/     case manager, bedside encounters, procedure mini-games
 src/core/    state/save, ranks, careers, audio
-src/ui/      DOM kit, HUD/minimap, quiz runner, ECG renderer, tablet, screens
+src/ui/      DOM kit, HUD/minimap, quiz runner, ECG renderer, tablet, screens, memo (values session)
 ```
 
 ## Finding your way
