@@ -18,6 +18,8 @@ const site = allowed.map((h) => h.match(/^(?:[^.]*--)?([^.]+)\.netlify\.app$/)?.
 // when the production domain is a custom one
 const vercelProject = (E.VERCEL_BRANCH_URL && hostOf(E.VERCEL_BRANCH_URL).match(/^(.+?)-git-/)?.[1])
   || allowed.map((h) => h.match(/^([^.]+)\.vercel\.app$/)?.[1]).find(Boolean) || '';
+// the team's name, from this deployment's own address "<project>-<id>-<team>.vercel.app"
+const vercelTeam = (vercelProject && E.VERCEL_URL && hostOf(E.VERCEL_URL).match(new RegExp(`^${vercelProject.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}-[a-z0-9]{7,12}-(.+)\\.vercel\\.app$`))?.[1]) || '';
 
 // A build id for in-app updates: the running game compares it with
 // /version.json to know when a fresher version has been deployed.
@@ -30,7 +32,7 @@ const versionFile = () => ({
 export default defineConfig({
   plugins: [versionFile()],
   base: './',
-  define: { __BUILD_ID__: JSON.stringify(BUILD_ID), __ALLOWED_HOSTS__: JSON.stringify([...new Set(allowed)]), __NETLIFY_SITE__: JSON.stringify(site), __VERCEL_PROJECT__: JSON.stringify(vercelProject) },
+  define: { __BUILD_ID__: JSON.stringify(BUILD_ID), __ALLOWED_HOSTS__: JSON.stringify([...new Set(allowed)]), __NETLIFY_SITE__: JSON.stringify(site), __VERCEL_PROJECT__: JSON.stringify(vercelProject), __VERCEL_TEAM__: JSON.stringify(vercelTeam) },
   build: { chunkSizeWarningLimit: 4000, target: 'es2020', sourcemap: false, minify: 'esbuild' },
   esbuild: { legalComments: 'none' },
   server: { host: true }

@@ -6,10 +6,12 @@
 // - it refuses to run inside another site's frame;
 // - right-click, text selection/dragging and the usual save/view-source/
 //   developer-tool shortcuts are switched off.
-/* global __ALLOWED_HOSTS__, __NETLIFY_SITE__, __VERCEL_PROJECT__ */
+/* global __ALLOWED_HOSTS__, __NETLIFY_SITE__, __VERCEL_PROJECT__, __VERCEL_TEAM__ */
 const HOSTS = typeof __ALLOWED_HOSTS__ !== 'undefined' ? __ALLOWED_HOSTS__ : [];
 const SITE = typeof __NETLIFY_SITE__ !== 'undefined' ? __NETLIFY_SITE__ : '';
 const VPROJ = typeof __VERCEL_PROJECT__ !== 'undefined' ? __VERCEL_PROJECT__ : '';
+const VTEAM = typeof __VERCEL_TEAM__ !== 'undefined' ? __VERCEL_TEAM__ : '';
+const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export function hostAllowed(h = location.hostname) {
   if (!HOSTS.length) return true; // local / unlocked build
@@ -18,7 +20,12 @@ export function hostAllowed(h = location.hostname) {
   const bare = (x) => x.replace(/^www\./, '');
   if (HOSTS.some((a) => bare(a) === bare(h) || h.endsWith('.' + bare(a)))) return true;
   // Vercel: the project's own address and its preview addresses
-  if (VPROJ && h.endsWith('.vercel.app') && (h === `${VPROJ}.vercel.app` || h.startsWith(`${VPROJ}-`))) return true;
+  // Vercel: the project's own address, and its preview addresses, which carry
+  // the team's name at the end ("<project>-<id>-<team>.vercel.app" or
+  // "<project>-git-<branch>-<team>.vercel.app") — so another team's
+  // look-alike project name does not pass
+  if (VPROJ && h === `${VPROJ}.vercel.app`) return true;
+  if (VPROJ && VTEAM && new RegExp(`^${esc(VPROJ)}-(?:git-[a-z0-9-]+|[a-z0-9]{7,12})-${esc(VTEAM)}\\.vercel\\.app$`).test(h)) return true;
   return !!SITE && (h === `${SITE}.netlify.app` || h.endsWith(`--${SITE}.netlify.app`));
 }
 
