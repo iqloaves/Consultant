@@ -1,7 +1,8 @@
 // Hold a word to look it up: press and hold any word in the game's text
-// (a question, a care plan, a rationale, a toast) and a small pop-up opens
-// over the game with the game's own definition, a short encyclopaedia
-// summary and pictures of the term. ✕, Esc or a tap outside closes it.
+// (a question, a care plan, a rationale, a toast) and a Google search for it
+// opens in a panel over the game — the game keeps running underneath and
+// nothing navigates away. The game's own definition, when it has one, sits
+// above the results. ✕, Esc or a tap outside closes it.
 import { h, overlays } from './dom.js';
 import { findTerms } from '../data/glossary.js';
 
@@ -56,46 +57,33 @@ export function initAsk() {
 }
 
 // ------------------------------------------------------------------ pop-up
+/** Google's embeddable results page (igu=1 lets it show inside a frame). */
+const googleUrl = (w) => `https://www.google.com/search?igu=1&hl=en&safe=active&q=${encodeURIComponent(w)}`;
+
 export function openAsk(word) {
   if (open) open.close();
-  const q = h('input.input.ask-q', { type: 'text', placeholder: 'Type a word to look up…' }); q.value = word;
-  const answer = h('div.ask-ans'); const pics = h('div.ask-pics');
-  const google = h('a.small.ask-g', { target: '_blank', rel: 'noopener noreferrer' }, 'Open in Google ↗');
-  const run = () => { const w = q.value.trim(); if (!w) return; google.href = `https://www.google.com/search?q=${encodeURIComponent(w)}`; lookup(w, answer); pictures(w, pics); };
-  const go = h('button.btn.primary.small', { onclick: run }, 'Look up 🔎');
-  q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); run(); } e.stopPropagation(); });
+  const q = h('input.input.ask-q', { type: 'search', placeholder: 'Search Google…', enterkeyhint: 'search' }); q.value = word;
+  const def = h('div.ask-defs');
+  const frame = h('iframe.ask-frame', { title: 'Google search', referrerpolicy: 'no-referrer', sandbox: 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox' });
+  const status = h('div.small.mute.ask-status');
+  const out = h('a.small.ask-g', { target: '_blank', rel: 'noopener noreferrer' }, 'Open in browser ↗');
+  const run = () => {
+    const w = q.value.trim(); if (!w) return;
+    out.href = `https://www.google.com/search?q=${encodeURIComponent(w)}`;
+    def.innerHTML = ''; const g = findTerms(w, 1);
+    if (g.length) def.append(...g.map(({ term, def: d }) => h('div.ask-def', h('b', `${term}: `), d)));
+    if (!navigator.onLine) { frame.removeAttribute('src'); status.textContent = 'Google search needs the internet — you are offline.'; return; }
+    status.textContent = '🔎 Searching Google…'; frame.onload = () => { status.textContent = ''; };
+    frame.src = googleUrl(w);
+  };
+  const go = h('button.btn.primary.small', { onclick: run }, 'Search');
+  q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); run(); } if (e.key !== 'Escape') e.stopPropagation(); });
   const close = () => closeFn();
-  const box = h('div.askpop', h('div.ask-head', h('b', '🔎 Look it up'), h('span.grow'), h('button.x', { onclick: close, title: 'Close (Esc)' }, '×')),
-    h('div.row.ask-row', q, go), answer, pics, h('div.row', h('span.small.mute.grow', 'For learning only — check against your course and local protocols.'), google));
+  const box = h('div.askpop', h('div.ask-head', h('b', '🔎 Google'), h('span.grow'), out, h('button.x', { onclick: close, title: 'Close (Esc)' }, '×')),
+    h('div.row.ask-row', q, go), def, status, frame);
   const root = h('div.ask-wrap', box);
   root.addEventListener('pointerdown', (e) => { if (e.target === root) close(); });
   const closeFn = overlays.push(root, { onClose: () => { open = null; } });
   open = { close: closeFn };
   run();
-}
-
-// ---------------------------------------------------------------- answers
-/** The game's own glossary, then a short encyclopaedia summary. */
-async function lookup(word, answer) {
-  answer.innerHTML = '';
-  const g = findTerms(word, 2);
-  if (g.length) answer.append(...g.map(({ term, def }) => h('div.ask-def', h('b', `${term}: `), def)));
-  try {
-    const r = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(word.replace(/\s+/g, '_'))}`);
-    if (r.ok) { const j = await r.json(); if (j.extract && j.type !== 'disambiguation') answer.append(h('div.ask-def', h('b', `${j.title}: `), j.extract.split(/(?<=\.)\s/).slice(0, 3).join(' '), h('div.small.mute', 'Source: Wikipedia'))); }
-  } catch { /* offline */ }
-  if (!answer.children.length) answer.append(h('div.small.mute', 'No short definition found for that word — try another word, or open it in Google.'));
-}
-
-/** Pictures of the term. */
-async function pictures(word, pics) {
-  pics.innerHTML = ''; pics.append(h('div.small.mute', '🖼️ Finding pictures…'));
-  try {
-    const u = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(`${word} filetype:bitmap`)}&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=260&format=json&origin=*`;
-    const j = await (await fetch(u)).json();
-    const list = Object.values(j.query?.pages || {}).sort((a, b) => a.index - b.index).map((p) => p.imageinfo?.[0]).filter((x) => x?.thumburl);
-    pics.innerHTML = '';
-    if (!list.length) return pics.append(h('div.small.mute', 'No pictures found for that word.'));
-    pics.append(...list.map((x) => h('img', { src: x.thumburl, alt: word, loading: 'lazy', onclick: (e) => e.target.classList.toggle('big') })), h('div.small.mute', 'Pictures: Wikimedia Commons · tap to enlarge'));
-  } catch { pics.innerHTML = ''; pics.append(h('div.small.mute', 'Pictures need the internet.')); }
 }
