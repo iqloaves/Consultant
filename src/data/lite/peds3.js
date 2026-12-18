@@ -56,7 +56,6 @@ Childhood hypertension (renal cause)|c @p d3-5|High BP found at check|Bruit|Ultr
 @teach Seizure first aid and safety;When to call an ambulance
 @pri Keep the child safe and treat the cause
 @rx Paracetamol 15 mg/kg PO 6-hourly
-Simple febrile seizure|k @p d0-1|Short generalised seizure with fever|Normal after|Clinical;Find fever source|Treat fever source;Reassure|Recurrence > education
 Reflex anoxic seizures|k @p d0-1|Goes pale and stiff after a bump|Normal|ECG|Reassure|None > reassure
 Benign paroxysmal vertigo of childhood|k @p d0-1|Sudden brief unsteadiness episodes|Normal|Clinical|Reassure|Migraine later > review
 PANDAS-like tics after strep|c M @p d1-3|Sudden tics and OCD after sore throat|Tics|ASO|Penicillin;Behavioural therapy|Persistence > review
