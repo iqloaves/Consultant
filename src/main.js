@@ -25,6 +25,7 @@ import { findPath } from './sim/autowalk.js';
 import { initAsk } from './ui/ask.js';
 import { runMemo, memoSummary } from './ui/memo.js';
 import { runDrugTest, drugSummary } from './ui/drugtest.js';
+import { practiceRooms, pickStations, runStations, stationState } from './ui/stations.js';
 import { VALUES } from './data/values.js';
 import { scenarioCount } from './sim/scenarios.js';
 import { loadLite, liteReady, onLite, POOL, conditionCount } from './sim/pool.js';
@@ -458,7 +459,7 @@ class Game {
       store.addProcedure(id); store.recordAnswer({ id: null, d: 2, cat: 'Clinical Skills Stations' }, res.quality >= 0.7, res.quality); store.advance(proc.mins);
       toast(`${proc.name}: ${Math.round(res.quality * 100)}%${res.notes?.[0] ? ' — ' + res.notes[0] : ''}`, res.quality >= 0.7 ? 'good' : 'warn', 5000);
     };
-    m.body.append(h('p.small.mute', 'Practise procedures on the manikin. Each counts toward your procedure requirement.'), h('div.col', Object.entries(PROCEDURES).map(([id, p]) => h('button.btn.small', { style: { justifyContent: 'space-between' }, onclick: () => go(id) }, p.name, h('span.mute', `${p.mins} min`)))),
+    m.body.append(h('button.btn.primary', { style: { marginBottom: '10px' }, onclick: () => { m.close(); practiceRooms(store); } }, '🧪 Procedure Practice Rooms — clinical skills stations'), h('p.small.mute', 'Or practise a procedure on the manikin. Each counts toward your procedure requirement.'), h('div.col', Object.entries(PROCEDURES).map(([id, p]) => h('button.btn.small', { style: { justifyContent: 'space-between' }, onclick: () => go(id) }, p.name, h('span.mute', `${p.mins} min`)))),
       h('button.btn.primary', { style: { marginTop: '12px' }, onclick: () => { m.close(); this.runModule('stations'); } }, 'Clinical skills stations (question set)'));
   }
   reception() {
