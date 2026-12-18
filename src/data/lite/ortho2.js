@@ -62,7 +62,6 @@ Malunion of distal radius|m F @w d1-2|Deformed painful wrist after fracture|Defo
 Complex regional pain syndrome|m F @w d3-7|Burning swollen hand after wrist fracture|Allodynia;Colour change|Clinical (Budapest criteria)|Physiotherapy;Neuropathic pain relief|Chronic disability > early therapy
 Plaster cast too tight|c @p d0-1|Throbbing pain under a new cast|Swollen fingers|Clinical|Split the cast|Compartment syndrome > review
 Pressure sore under a cast|e @w d1-2|Smell and pain under plaster|Burning spot|Clinical|Window or change cast|Ulcer > dressings
-Frozen shoulder after mastectomy|m F @w d0-1|Shoulder stiff after breast surgery|Restricted movement|Clinical|Physiotherapy|Lymphoedema > care
 Shoulder hemiarthroplasty for fracture|e F @w d5-7|Four-part proximal humerus fracture|Bruised arm|CT: four-part fracture|Hemiarthroplasty;Rehab|Stiffness > physio
 Elbow dislocation|y @w d0-2|Fall on outstretched hand|Deformed elbow|X-ray: posterior dislocation|Reduction;Early movement|Stiffness > physio
 Terrible triad injury of the elbow|y @w d2-4|Elbow dislocation with fractures|Unstable elbow|CT: radial head and coronoid fractures|Surgical fixation|Stiffness > rehab

@@ -32,6 +32,7 @@ import peds2 from './peds2.js';
 import tox2 from './tox2.js';
 import rare from './rare.js';
 import ortho2 from './ortho2.js';
+import onc3 from './onc3.js';
 
 export const FILES = [
   ['cardio', cardio],
@@ -67,4 +68,5 @@ export const FILES = [
   ['immune', tox2],
   ['immune', rare],
   ['msk', ortho2],
+  ['onc', onc3],
 ];
