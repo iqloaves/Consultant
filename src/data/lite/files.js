@@ -55,6 +55,7 @@ import rare3 from './rare3.js';
 import trauma2 from './trauma2.js';
 import obs3 from './obs3.js';
 import endo3 from './endo3.js';
+import skin4 from './skin4.js';
 
 export const FILES = [
   ['cardio', cardio],
@@ -113,4 +114,5 @@ export const FILES = [
   ['msk', trauma2],
   ['repro', obs3],
   ['endo', endo3],
+  ['skin', skin4],
 ];
