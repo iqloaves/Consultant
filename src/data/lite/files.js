@@ -17,6 +17,7 @@ import eyeent from './eyeent.js';
 import tox from './tox.js';
 import genetic from './genetic.js';
 import onc2 from './onc2.js';
+import infect2 from './infect2.js';
 
 export const FILES = [
   ['cardio', cardio],
@@ -37,4 +38,5 @@ export const FILES = [
   ['immune', tox],
   ['immune', genetic],
   ['onc', onc2],
+  ['infect', infect2],
 ];
