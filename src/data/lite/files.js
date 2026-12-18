@@ -65,6 +65,7 @@ import onc5 from './onc5.js';
 import neuro4 from './neuro4.js';
 import postop4 from './postop4.js';
 import postop5 from './postop5.js';
+import postop6 from './postop6.js';
 
 export const FILES = [
   ['cardio', cardio],
@@ -133,4 +134,5 @@ export const FILES = [
   ['neuro', neuro4],
   ['gi', postop4],
   ['msk', postop5],
+  ['gi', postop6],
 ];
