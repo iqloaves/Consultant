@@ -53,6 +53,7 @@ import ortho3 from './ortho3.js';
 import rare2 from './rare2.js';
 import rare3 from './rare3.js';
 import trauma2 from './trauma2.js';
+import obs3 from './obs3.js';
 
 export const FILES = [
   ['cardio', cardio],
@@ -109,4 +110,5 @@ export const FILES = [
   ['renal', rare2],
   ['heme', rare3],
   ['msk', trauma2],
+  ['repro', obs3],
 ];
