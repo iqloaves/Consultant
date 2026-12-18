@@ -61,6 +61,7 @@ import renheme from './renheme.js';
 import peds4 from './peds4.js';
 import cardio3 from './cardio3.js';
 import postop3 from './postop3.js';
+import onc5 from './onc5.js';
 
 export const FILES = [
   ['cardio', cardio],
@@ -125,4 +126,5 @@ export const FILES = [
   ['infect', peds4],
   ['cardio', cardio3],
   ['gi', postop3],
+  ['onc', onc5],
 ];
