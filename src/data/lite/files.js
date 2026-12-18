@@ -48,6 +48,7 @@ import onc4 from './onc4.js';
 import gen2 from './gen2.js';
 import infect4 from './infect4.js';
 import adr2 from './adr2.js';
+import eye3 from './eye3.js';
 
 export const FILES = [
   ['cardio', cardio],
@@ -99,4 +100,5 @@ export const FILES = [
   ['endo', gen2],
   ['infect', infect4],
   ['endo', adr2],
+  ['neuro', eye3],
 ];
