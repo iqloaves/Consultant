@@ -47,7 +47,7 @@ URL options:
 - Procedural characters act out walking, typing, talking, reaching, procedures, CPR and waving. Patients lie in beds, cots and stretchers with live bedside monitors.
 
 ### Patient care, acted out
-- Patients with conditions picked at random (54 conditions across adult, maternal, paediatric, mental health and emergency care) are admitted into real beds. **Every patient is their own case**: a severity (mild, moderate or severe) sets how far their observations are from normal and how long they need in hospital, and each has their own weight, long-term medicines and allergy.
+- Patients with conditions picked at random (32,500+ conditions across adult, maternal, paediatric, mental health and emergency care) are admitted into real beds. **Every patient is their own case**: a severity (mild, moderate or severe) sets how far their observations are from normal and how long they need in hospital, and each has their own weight, long-term medicines and allergy.
 - **Realistic discharge.** A patient goes home only once they have had the days their illness and severity need (within the condition's usual stay) and recovery is on target with no active complication. Extra care cannot turn a six-day stay into two days, even at 4 game days per real day. If a patient is **not improving**, the stay is extended with the reason (a complication still active, patchy care, or slower recovery than expected), a senior review is asked for, and the review teaches how to find the reason. If they still do not improve, or a complication is left untreated for two days, they are **moved to intensive care** (or a high-dependency team) and leave your list.
 - **Constant observations.** A patient's observations are set once per hospital day and are the same on the monitor, the chart, the medicine round and every question until the next day. Only a complication changes them, and then to the numbers its own description gives. Hold-parameter checks on the medicine round agree with the charted numbers, and the patient's long-term medicines, weight, date of birth and hospital number never change.
 - **Admission**:
@@ -85,7 +85,7 @@ URL options:
 ### Learning in every answer
 - Every rationale is followed by **"Key words explained"**: a plain-language breakdown of the difficult words in the question, answer and rationale. This comes from a glossary of 140+ terms, such as ischaemia, oliguria and asterixis.
 - **Condition of the day** (Tablet → Today's condition): every game day brings one condition, which is four a day at the default clock. Each comes with its pathophysiology shown as a numbered chain of events, why the patient looks the way they do, what it means for nursing care, the key words, and a quiz. Reading it gives +15 XP once a day.
-- The bank includes **pathophysiology questions** for all 54 bedside conditions: the summary, the chain of events in order, "what happens next?", why the signs appear, and the nursing care that follows. It also has "what does this word mean?" questions for every glossary term.
+- The bank includes **pathophysiology questions** for every bedside condition family: the summary, the chain of events in order, "what happens next?", why the signs appear, and the nursing care that follows. It also has "what does this word mean?" questions for every glossary term.
 
 ### Learning that flows
 - Bedside pages **slide in smoothly**, their parts appearing one after another (Calm mode turns this off).
@@ -104,8 +104,8 @@ URL options:
 - In the game, a banner says when you are **offline or on a very slow connection**. Progress is saved on the device and play continues.
 - If you open practice before the question bank has finished building, a **Please wait** card (with a "Did you know?") shows while it finishes, instead of the screen freezing.
 
-### Specific diagnoses (32,500+)
-Every patient's condition comes as a specific diagnosis, shown with the results after clerking. It records details such as:
+### Conditions (32,500+)
+Every patient has one of 32,500+ conditions, each a specific diagnosis, shown with the results after clerking. It records details such as:
 - the organism grown and its resistance
 - the cause, stage or grade, and scores (CURB-65, NIHSS, Forrest, Child–Pugh, CHA₂DS₂-VASc and others)
 - the site, the complication and the treatment given
@@ -149,7 +149,7 @@ Every part of the game teaches, and every answer has a reason.
   - "Did you know?" now also draws on the values bank and the formulary
 
 ### Ward scenarios (61,000+ realistic combinations)
-Each new patient is one of the 54 conditions plus a scenario (`src/sim/scenarios.js`):
+Each new patient has one of the 32,500+ conditions plus a scenario (`src/sim/scenarios.js`):
 - **What started it**: matched to the body system, and fixed where the history already names the cause. For example, sepsis after bowel surgery, a hip fracture from a night-time fall, a burn from a house fire.
 - **Background**: other long-term conditions and the medicines that go with them. Backgrounds that would repeat the condition itself are left out.
 - **Circumstances**: living alone, caring for someone, needing an interpreter, and so on.
@@ -190,7 +190,7 @@ The bank (`src/data/values.js`) covers:
 You can search and browse the whole bank in the tablet's **Values** tab. The main menu shows how many values are in the bank, and your career card shows how many you have mastered. Laboratory ranges are typical adult ranges and are labelled as such. In practice, local ranges and the current edition of each guideline take precedence.
 
 ### Mastery: read to progress
-- **The goal is to master every care plan in the game** (238: the 54 bedside conditions and the care-plan catalogue). Tablet → **Mastery** shows plans mastered, plans started and overall mastery, with a search and filters. The Career tab and the objective panel show the goal too.
+- **The goal is to master every care plan in the game** (238: the bedside condition families and the care-plan catalogue). Tablet → **Mastery** shows plans mastered, plans started and overall mastery, with a search and filters. The Career tab and the objective panel show the goal too.
 - **Read to progress:** after every successful care (60% or better), the bedside panel shows a plan to read: the patient's own plan until it is mastered, then a care plan about the same problem (for example, aspiration pneumonia after community-acquired pneumonia), never an unrelated one. Read it through (scroll to the end), then answer one question on it. Other plans can be read any time from the Mastery tab.
 - **How mastery grows:** reading a plan +20, its check question +15, caring well for a patient who has it +15, and each correct bank answer about it +3. A plan is mastered at 100% with at least two full readings. Any plan can also be read from the Mastery tab.
 - **Did you know?** A short fact (a key word explained, an antidote, drug teaching, why signs appear, a normal range or "if this happens, do this") appears on every reading, in the Mastery tab, and every few minutes while you walk about.
@@ -215,7 +215,7 @@ The hospital is staffed by a full multidisciplinary team, men and women in every
   - emergencies and resuscitation: recognition, first action, emergency drugs and doses, next steps and pitfalls
   - contraindications to procedures, positions, vaccines and drugs
   - nursing diagnosis and care planning (NANDA-I taxonomy style) with NIC/NOC-style interventions and outcomes, ICD-11 classification and SNOMED CT terminology
-  - conditions and care plans for 238 conditions across every body system (184 catalogue plans plus the 54 simulated ward conditions): key features, typical vital signs, the confirming test, each test's expected abnormal result next to its normal range, ruling out differentials, nursing diagnoses, interventions, first-line management, condition-specific "if this happens, do this" events (the patient starts gasping, bleeds, seizes, becomes hypotensive…), complications and discharge teaching, plus an unfolding case for each condition
+  - conditions and care plans for 238 conditions across every body system (184 catalogue plans plus the simulated ward condition families): key features, typical vital signs, the confirming test, each test's expected abnormal result next to its normal range, ruling out differentials, nursing diagnoses, interventions, first-line management, condition-specific "if this happens, do this" events (the patient starts gasping, bleeds, seizes, becomes hypotensive…), complications and discharge teaching, plus an unfolding case for each condition
   - correcting medication and clinical errors, error-prone abbreviations, lab results in context (how each result contributes to the patient's condition) and drug–lab monitoring
   - nursing and medical school syllabus: anatomy, physiology, biochemistry, genetics, microbiology, pathology, pharmacokinetics, nutrition, community and public health, research, clinical signs, fractures, investigations, surgery and specialties
   - clinical reasoning and diagnosis, management and prioritisation, situational judgement, patient education
