@@ -47,6 +47,7 @@ import postop2 from './postop2.js';
 import onc4 from './onc4.js';
 import gen2 from './gen2.js';
 import infect4 from './infect4.js';
+import adr2 from './adr2.js';
 
 export const FILES = [
   ['cardio', cardio],
@@ -97,4 +98,5 @@ export const FILES = [
   ['onc', onc4],
   ['endo', gen2],
   ['infect', infect4],
+  ['endo', adr2],
 ];
