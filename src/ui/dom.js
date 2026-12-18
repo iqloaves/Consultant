@@ -22,6 +22,8 @@ export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '
 const stack = [];
 export const overlays = {
   get open() { return stack.length > 0; },
+  /** A window that covers the world (not a side panel) is open. */
+  get covering() { return stack.some((e) => !e.el.classList?.contains('side')); },
   push(el, { onClose, closable = true } = {}) {
     const entry = { el, onClose, closable };
     stack.push(entry); ui().append(el);

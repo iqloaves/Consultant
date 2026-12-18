@@ -85,6 +85,7 @@ export class Engine {
     this.sun.shadow.mapSize.set(Q.shadowSize, Q.shadowSize);
     if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; }
     this.scene.traverse((o) => { if (o.material) { const m = Array.isArray(o.material) ? o.material : [o.material]; m.forEach((mm) => (mm.needsUpdate = true)); } });
+    this.shadowDirty = true;
     this.buildComposer();
   }
 
@@ -165,6 +166,12 @@ export class Engine {
     this._fa = (this._fa || 0) + raw;
     if (this._fa < 2) return; this._fa = 0;
     let s = this.resScale;
+    // already at the lowest resolution and still slow: drop the costliest
+    // effects one at a time (ambient occlusion, then glow) for this session
+    if (this._ft > 1 / 32 && s <= 0.55) {
+      if (this.aoPass?.enabled) { this.aoPass.enabled = false; return; }
+      if (this.bloomPass?.enabled) { this.bloomPass.enabled = false; return; }
+    }
     if (this._ft > 1 / 38 && s > 0.55) s = Math.max(0.55, s * 0.85);
     else if (this._ft < 1 / 56 && s < 1) s = Math.min(1, s * 1.1);
     if (s !== this.resScale) {
@@ -177,16 +184,27 @@ export class Engine {
     // overall game speed: movement, animation and the world run at 1.75x
     // (the in-game clock keeps its own rate, see main.js)
     this.speed = this.speed ?? 1.75;
+    // Shadows are re-rendered every other frame: halves their cost and the
+    // difference cannot be seen at walking speed.
+    this.renderer.shadowMap.autoUpdate = false;
+    let frame = 0;
     const loop = () => {
       requestAnimationFrame(loop);
+      // a full-screen window is open over the world (quiz, station, tablet):
+      // the scene behind it barely changes, so draw it ~10 times a second and
+      // leave the processor and graphics card to the window
+      const bg = this.background?.();
+      if (bg && (frame++ % 6)) return;
       this.timer.update();
       const raw = this.timer.getDelta();
-      this.adaptResolution(raw);
+      if (!bg) this.adaptResolution(raw); // throttled frames are slow on purpose
       const dt = Math.min(raw, 0.05) * this.speed;
       const time = this.timer.getElapsed();
       if (this.sky.material.uniforms.time) this.sky.material.uniforms.time.value = time;
       for (const fn of this.updaters) fn(dt, time);
       if (this.paused) return;
+      if (this.Q.shadows) this.renderer.shadowMap.needsUpdate = (frame++ & 1) === 0 || this.shadowDirty;
+      this.shadowDirty = false;
       this.composer.render(dt);
     };
     loop();

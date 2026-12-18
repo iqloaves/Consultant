@@ -482,6 +482,16 @@ html.calm .enc-body.turn > *, html.calm .rationale, html.calm .terms, html.calm 
 .ask-status:empty { display: none; }
 .ask-def { margin: 0; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); }
 .ask-g { color: #8ab4f8; white-space: nowrap; }
+.ask-tabs { margin: 0; }
+.ask-results { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+.ask-mean { padding: 8px 10px; border-radius: 10px; background: rgba(138, 180, 248, 0.1); display: flex; flex-direction: column; gap: 4px; }
+.ask-art { border-radius: 10px; background: rgba(255, 255, 255, 0.05); }
+.ask-art-head { all: unset; display: block; cursor: pointer; padding: 8px 10px; line-height: 1.4; }
+.ask-art-body { display: none; padding: 0 10px 10px; }
+.ask-art.open .ask-art-body { display: block; }
+.ask-sum { overflow: hidden; }
+.ask-sum p { margin: 0 0 6px; line-height: 1.5; }
+.ask-img { float: right; max-width: 38%; max-height: 160px; margin: 0 0 6px 10px; border-radius: 8px; background: #fff; }
 .askpop a { color: #8ab4f8; }
 .brief-sec { margin: 10px 0; }
 .brief-sec h4 { margin: 0 0 4px; font-size: 14px; }
@@ -526,3 +536,41 @@ html.calm .enc-body.turn > *, html.calm .rationale, html.calm .terms, html.calm 
 .memo-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
 .memo-row { display: grid; grid-template-columns: 1fr minmax(140px, 38%); gap: 10px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255, 255, 255, 0.03); }
 .memo-val { font-weight: 700; color: #ffe08a; }
+
+/* ---------------------------------------------------------------- skills stations */
+.station .modal-body { max-height: 72vh; overflow: auto; }
+.st-clock { margin-left: 8px; font-variant-numeric: tabular-nums; }
+.st-cat { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim, #9fb3c0); }
+.st-title { margin: 2px 0 8px; }
+.st-h { margin: 6px 0; }
+.st-var { padding: 8px 12px; border-radius: 10px; background: rgba(240, 178, 58, 0.14); border: 1px solid rgba(240, 178, 58, 0.45); margin-bottom: 8px; }
+.st-brief { padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); margin-bottom: 8px; line-height: 1.55; }
+.st-brief p { margin: 6px 0 0; }
+.st-eq { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.st-item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 6px; border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.04); color: inherit; font: inherit; font-size: 12px; line-height: 1.25; text-align: center; cursor: pointer; }
+.st-item img { width: 56px; height: 56px; padding: 4px; border-radius: 10px; background: #eef4f7; }
+.st-item.on { border-color: #2bb3a3; background: rgba(43, 179, 163, 0.16); }
+.st-item.ok { border-color: #5bb96b; }
+.st-item.miss { border-color: #f0b23a; border-style: dashed; }
+.st-item.bad { border-color: #e0574f; }
+.st-item.dim { opacity: 0.45; }
+.st-fb { margin-top: 10px; padding: 8px 12px; border-radius: 10px; line-height: 1.5; }
+.st-fb.good { background: rgba(91, 185, 107, 0.15); }
+.st-fb.warn { background: rgba(240, 178, 58, 0.15); }
+.st-q { font-weight: 700; margin: 10px 0 6px; }
+.st-done { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+.st-done li { padding: 6px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); }
+.st-done li.ok { border-left: 3px solid #5bb96b; }
+.st-done li.bad { border-left: 3px solid #e0574f; }
+.st-why { color: #9fd3c7; margin-top: 2px; }
+.st-wrong { color: #f3a49d; margin-top: 2px; }
+.st-crit { color: #f0b23a; font-size: 11px; text-transform: uppercase; }
+.st-result { font-size: 18px; padding: 10px 14px; border-radius: 12px; }
+.st-result.pass { background: rgba(91, 185, 107, 0.2); }
+.st-result.fail { background: rgba(224, 87, 79, 0.18); }
+.st-marks { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 0; font-size: 13px; }
+.st-vars ul { margin: 0; padding-left: 18px; line-height: 1.5; }
+.st-list { display: flex; flex-direction: column; gap: 4px; max-height: 56vh; overflow: auto; margin-top: 8px; }
+.st-row { display: grid; grid-template-columns: 40px 1fr auto; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 10px; border: 0; background: rgba(255, 255, 255, 0.04); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.st-row img { width: 36px; height: 36px; padding: 2px; border-radius: 8px; background: #eef4f7; }
+.st-row:hover { background: rgba(43, 179, 163, 0.12); }

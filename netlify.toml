@@ -13,7 +13,7 @@
     # The only outside hosts: Wikipedia/Wikimedia (hold-a-word definitions
     # and pictures).
     X-Frame-Options = "DENY"
-    Content-Security-Policy = "default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self'; style-src-attr 'none'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; frame-src https://www.google.com; child-src https://www.google.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self'; style-src-attr 'none'; img-src 'self' data: blob: https://upload.wikimedia.org; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://en.wikipedia.org https://en.wiktionary.org; worker-src 'self' blob:; manifest-src 'self'; frame-src https://www.google.com; child-src https://www.google.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests"
     Strict-Transport-Security = "max-age=63072000; includeSubDomains"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
