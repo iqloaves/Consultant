@@ -25,3 +25,9 @@ if (i > 0) {
     console.log('  Rationale: ' + q.rat);
   }
 }
+
+// Clinical skills stations: counts and the same trademark scan.
+const { loadStations } = await import('../src/data/stations/index.js');
+const SB = await loadStations();
+const badSt = SB.procs.filter((p) => banned.test(JSON.stringify(p)));
+console.log(`\nClinical skills stations: ${SB.procs.length} procedures, ${SB.stations.length} stations in ${SB.cats.length} categories · trademark scan: ${badSt.length ? badSt.map((p) => p.title).join(', ') : 'clean'}`);

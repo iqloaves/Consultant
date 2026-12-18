@@ -26,6 +26,15 @@ import { initAsk } from './ui/ask.js';
 import { runMemo, memoSummary } from './ui/memo.js';
 import { runDrugTest, drugSummary } from './ui/drugtest.js';
 import { practiceRooms, pickStations, runStations, stationState } from './ui/stations.js';
+
+/** A short, unskippable notice before mandatory stations. */
+function alertStations(title, text) {
+  return new Promise((resolve) => {
+    const m = modal({ title, icon: '🧪', cls: 'narrow', closable: false });
+    m.body.append(h('p', { style: { lineHeight: 1.6 } }, text));
+    m.foot.append(h('button.btn.primary', { onclick: () => { m.close(); resolve(); } }, 'Start the stations'));
+  });
+}
 import { VALUES } from './data/values.js';
 import { scenarioCount } from './sim/scenarios.js';
 import { loadLite, liteReady, onLite, POOL, conditionCount } from './sim/pool.js';
@@ -76,6 +85,7 @@ class Game {
     L.set(0.03, 'Loading saved scenery…');
     await preloadTextureCache();
     this.world = new World(document.getElementById('game'), { quality, audio });
+    this.world.engine.background = () => overlays.covering && !this.menuCam;
     window.__game = this; this.bank = getBank; this.values = VALUES; this.findPath = findPath;
     if (/[?&]debug=1/.test(location.search)) window.__THREE = THREE;
     await this.world.build((p, t) => L.set(p * 0.9, t));
@@ -204,6 +214,7 @@ class Game {
     if (!fresh) this.resumeWard();
     if (fresh) this.intro();
     else toast(store.restored ? `Your progress was restored from a backup, ${S.profile.name}. Day ${S.day}, ${fmtClock(S.minutes)}.` : `Welcome back, ${S.profile.name}. Day ${S.day}, ${fmtClock(S.minutes)}.`, 'good', 6000);
+    this.armSessionStation();
   }
 
   /** Coming back: a care episode you had started must be finished if you
@@ -326,12 +337,39 @@ class Game {
     void S;
   }
 
+  // ------------------------------------------------------------------ skills stations
+  /** Two random clinical skills stations before the first clock-in of each day. */
+  async dailyStations() {
+    if (this.stationBusy) return; this.stationBusy = true;
+    const S = store.state;
+    try {
+      await alertStations('Before today’s duty', 'Every day starts with two random clinical skills stations: real procedures, step by step, with the rationale for each step. Pass or fail, you then clock in, and you can practise more any time in the Skills Lab.');
+      const list = await pickStations(S, 2);
+      const res = await runStations(store, list, { title: 'Pre-duty skills station', mandatory: true });
+      stationState(S).day = S.day; store.save();
+      toast(`🧪 Pre-duty stations done: ${res.filter((r) => r.pass).length} of ${res.length} passed.`, res.every((r) => r.pass) ? 'good' : 'info', 5000);
+    } finally { this.stationBusy = false; }
+    this.shiftToggle();
+  }
+  /** Seven minutes into every session, one skills station appears. */
+  armSessionStation() {
+    clearTimeout(this.sessionStationT);
+    const due = async () => {
+      if (document.hidden || overlays.open || this.enc?.active || this.stationBusy) { this.sessionStationT = setTimeout(due, 20000); return; }
+      this.stationBusy = true;
+      try { const list = await pickStations(store.state, 1); await runStations(store, list, { title: 'Skills check', mandatory: true }); store.save(); }
+      finally { this.stationBusy = false; }
+    };
+    this.sessionStationT = setTimeout(due, 7 * 60 * 1000);
+  }
+
   // ------------------------------------------------------------------ shifts
   shiftToggle() {
     const S = store.state; const hr = S.minutes / 60;
     if (!S.onShift) {
       if (hr < 6 || hr > 21) return toast('Shifts run between 06:00 and 21:00. Go home and rest.', 'warn');
       if (S.energy < 15) return toast('You are exhausted. Eat and sleep before your next shift.', 'warn');
+      if (stationState(S).day !== S.day) return this.dailyStations();
       S.onShift = true; S.shiftStart = S.minutes; S.shiftDay = S.day; S.shiftTasks = 0; this.shiftSnap();
       audio.notify();
       const adm = this.cases.reallocate(S.pending?.pid).admitted;
@@ -770,15 +808,18 @@ class Game {
         if (!overlays.open && !this.enc.active && (this._dyk = (this._dyk || 0) + 0.25) > 210) { this._dyk = 0; const mine = S.onShift ? this.cases.active.filter((x) => x.status !== 'new') : []; const pt = mine[Math.floor(Math.random() * mine.length)]; toast(pt ? `💡 ${pt.name.split(' ')[0]} (${this.cases.slot(pt.slotId)?.label}): ${didYouKnowFor(condById(pt.condId), pt)}` : `💡 Did you know? ${didYouKnow()}`, 'info', 9000); }
         if (S.energy <= 0 && !this._tired) { this._tired = true; toast('😴 You are exhausted — eat and sleep soon.', 'warn', 6000); } if (S.energy > 20) this._tired = false;
       }
-      const markers = [];
-      if (S.onShift) for (const p of this.cases.active) { const s = this.cases.slot(p.slotId); const tasks = this.cases.tasks(p); if ((tasks.length || p.status !== 'new') && Math.abs(s.y - P.position.y) < 2) markers.push({ x: s.pos.x, z: s.pos.z, color: p.comp ? '#ff3b55' : p.status === 'new' ? '#ffb020' : '#3d8bfd', r: 6, ring: !!p.comp }); }
-      if (this.waypoint) markers.push({ x: this.waypoint.x, z: this.waypoint.z, color: '#2bd3c0', r: 7, ring: true });
       // guidance arrow + beacon + HUD compass
       if (!this.guide) this.guide = new Guide(W.scene);
       const busy = overlays.open || this.enc.active || this.menuCam;
       if ((this._gs = (this._gs || 0) + dt) > 0.3 || !this._step) { this._gs = 0; this._step = busy ? null : this.guideStep(); }
       this.guide.update(dt, P, busy ? null : this._step);
       this.hud.setGuide(busy ? null : this._step, P, E.camera);
+      // minimap: 30 times a second is plenty, and nothing to draw
+      // while a window covers the screen
+      if ((this._mf = (this._mf || 0) + 1) & 1 || overlays.covering) return;
+      const markers = [];
+      if (S.onShift) for (const p of this.cases.active) { const s = this.cases.slot(p.slotId); const tasks = this.cases.tasks(p); if ((tasks.length || p.status !== 'new') && Math.abs(s.y - P.position.y) < 2) markers.push({ x: s.pos.x, z: s.pos.z, color: p.comp ? '#ff3b55' : p.status === 'new' ? '#ffb020' : '#3d8bfd', r: 6, ring: !!p.comp }); }
+      if (this.waypoint) markers.push({ x: this.waypoint.x, z: this.waypoint.z, color: '#2bd3c0', r: 7, ring: true });
       if (this._step) markers.push({ x: this._step.pos.x, z: this._step.pos.z, color: '#7dffe9', r: 5, ring: true });
       this.hud.drawMap(P, markers);
     });
