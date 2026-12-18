@@ -27,6 +27,8 @@ import cardio2 from './cardio2.js';
 import gi2 from './gi2.js';
 import neuro2 from './neuro2.js';
 import heme2 from './heme2.js';
+import obs2 from './obs2.js';
+import peds2 from './peds2.js';
 
 export const FILES = [
   ['cardio', cardio],
@@ -57,4 +59,6 @@ export const FILES = [
   ['gi', gi2],
   ['neuro', neuro2],
   ['heme', heme2],
+  ['repro', obs2],
+  ['resp', peds2],
 ];
