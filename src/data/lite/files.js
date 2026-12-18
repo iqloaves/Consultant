@@ -34,6 +34,7 @@ import rare from './rare.js';
 import ortho2 from './ortho2.js';
 import onc3 from './onc3.js';
 import fract from './fract.js';
+import congen from './congen.js';
 
 export const FILES = [
   ['cardio', cardio],
@@ -71,4 +72,5 @@ export const FILES = [
   ['msk', ortho2],
   ['onc', onc3],
   ['msk', fract],
+  ['immune', congen],
 ];
