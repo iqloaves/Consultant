@@ -1,5 +1,5 @@
 // Mastery of every care plan in the game — the long-term goal. Each plan (the
-// 54 simulated ward conditions and the care-plan catalogue) earns mastery
+// ward conditions in every specialty and the care-plan catalogue) earns mastery
 // points from reading it, answering its check question, caring for a patient
 // who has it, and answering bank questions about it. A plan is mastered at 100
 // points with at least two full readings. "Did you know?" facts come from the
@@ -15,6 +15,7 @@ import { VALUES } from '../data/values.js';
 import { FORMULARY } from '../data/formulary/index.js';
 import { shuffle, pick, similar } from '../data/questions/common.js';
 import { termsBox } from '../ui/terms.js';
+import { POOL, onLite, asPlan } from './pool.js';
 
 export const MASTER_PTS = 100;
 export const MASTER_READS = 2;
@@ -31,11 +32,15 @@ export function allPlans() {
       nd: [c.priority], i: c.nursing, m: c.mx, e: c.comps.map((x) => [`${x[0]} — ${x[1]}`, x[2]]), comps: c.comps.map((x) => x[0]).join(', '), ed: c.teach, los: c.los, patho: PATHO[c.id] })),
     ...CAREPLANS.map((c) => ({ key: `c:${slug(c.n)}`, name: c.n, sys: CP_SYSTEMS[c.s], sysKey: c.s,
       f: c.f, v: c.v, dx: `${c.dx[0]} → ${c.dx[1]}`, tests: c.t, ro: c.ro, nd: c.nd, i: c.i, m: c.m, e: c.e, comps: c.c, ed: c.ed })),
+    // every distinct ward condition in every specialty is a care plan too
+    ...POOL.filter((c) => c.lite).map((c) => asPlan(c, vitalsText, SYSTEM_NAMES[c.sys] || c.sys)),
   ];
   return PLANS;
 }
 const byKey = () => (byKey.m ||= new Map(allPlans().map((p) => [p.key, p])));
 const byName = () => (byName.m ||= new Map(allPlans().map((p) => [p.name.toLowerCase(), p])));
+// when the full condition pool arrives, the plan list is rebuilt to include it
+onLite(() => { PLANS = null; byKey.m = null; byName.m = null; });
 export const planByKey = (k) => byKey().get(k);
 export const planForCond = (condId) => byKey().get(`w:${condId}`);
 

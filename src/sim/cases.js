@@ -2,7 +2,7 @@
 // runs a multi-day course (length of stay drawn from the condition's normal
 // range), trends vitals with the quality of care, triggers complications and
 // explains the real-world timeline when the player gets there faster.
-import { ALL_CONDITIONS } from '../data/questions/genClinical.js';
+import { POOL, condById as poolById } from './pool.js';
 import { FIRST_F, FIRST_M, LAST, mulberry, hashStr, pick, randInt } from '../data/questions/common.js';
 import { SKIN_TONES, HAIR_COLORS } from '../world/character.js';
 import { scenarioFor } from './scenarios.js';
@@ -12,7 +12,7 @@ import { findDrug } from '../data/drugs.js';
 const UNIT_OF = { icu: 'icu', ward: 'ward', er: 'er', maternity: 'maternity', peds: 'peds' };
 const ALLERGIES = [null, null, null, 'Penicillin', 'Sulfonamides', 'Morphine', 'NSAIDs', 'Latex', 'Codeine', 'Chlorhexidine', null, 'Iodine contrast', null];
 const NORMAL = { hr: 78, sbp: 122, dbp: 76, rr: 16, t: 36.8, spo2: 97 };
-export const condById = (id) => ALL_CONDITIONS.find((c) => c.id === id);
+export const condById = poolById;
 const GONE = new Set(['discharged', 'transferred', 'handed']);
 const SEVERITY = [['mild', 0.6, 0.35], ['moderate', 1, 0.45], ['severe', 1.25, 0.2]]; // [label, how far vitals are from normal, chance]
 const COLLEAGUES = ['Nurse Ada', 'Nurse Bisi', 'Nurse Chidi', 'Nurse Femi', 'Nurse Grace', 'Nurse Kemi', 'Nurse Tunde', 'Nurse Zainab'];
@@ -50,7 +50,7 @@ export class CaseManager {
     const S = this.S; const seed = hashStr(`${S.created}:${S.nextPatientId}:${Date.now()}`); const r = mulberry(seed); // new faces and cases every time
     const used = new Set(this.active.map((p) => p.slotId));
     const recent = S.patients.slice(-12).map((p) => p.condId);
-    let cands = ALL_CONDITIONS.filter((c) => this.slots.some((s) => s.unit === UNIT_OF[c.unit] && !used.has(s.id)));
+    let cands = POOL.filter((c) => this.slots.some((s) => s.unit === UNIT_OF[c.unit] && !used.has(s.id)));
     if (condId) cands = cands.filter((c) => c.id === condId);
     else {
       // pick the ward first (each with a free bed equally likely), then a condition there:
@@ -58,6 +58,13 @@ export class CaseManager {
       const units = [...new Set(cands.map((c) => c.unit))];
       const unit = units.length ? units[Math.floor(r() * units.length)] : null;
       if (unit) cands = cands.filter((c) => c.unit === unit);
+      // then a quarter of the time one of the richly written core cases, otherwise
+      // any of the thousands of conditions, spread evenly across the systems
+      const core = cands.filter((c) => !c.lite); const lite = cands.filter((c) => c.lite);
+      if (core.length && lite.length) {
+        if (r() < 0.25) cands = core;
+        else { const systems = [...new Set(lite.map((c) => c.sys))]; const sys = systems[Math.floor(r() * systems.length)]; cands = lite.filter((c) => c.sys === sys); }
+      }
     }
     const fresh = cands.filter((c) => !recent.includes(c.id));
     const cond = pick(r, fresh.length ? fresh : cands); if (!cond) return null;

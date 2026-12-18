@@ -195,7 +195,7 @@ export const ANTIDOTES = [
   ['Lead', 'Succimer / EDTA'], ['Noradrenaline extravasation', 'Phentolamine'], ['Anticholinergic toxicity', 'Physostigmine'], ['Methanol / ethylene glycol', 'Fomepizole'],
 ];
 
-export const SYSTEM_NAMES = { cardio: 'Cardiovascular', resp: 'Respiratory', infect: 'Anti-infectives', endo: 'Endocrine', neuro: 'Neurology & Analgesia', psych: 'Mental Health', gi: 'Gastrointestinal', renal: 'Renal, Fluids & Electrolytes', repro: 'Maternal & Reproductive', heme: 'Haematology & Anticoagulation', onc: 'Oncology & Immunosuppression', msk: 'Musculoskeletal', immune: 'Immunology & Emergency' };
+export const SYSTEM_NAMES = { cardio: 'Cardiovascular', resp: 'Respiratory', infect: 'Anti-infectives', endo: 'Endocrine', neuro: 'Neurology & Analgesia', psych: 'Mental Health', gi: 'Gastrointestinal', renal: 'Renal, Fluids & Electrolytes', repro: 'Maternal & Reproductive', heme: 'Haematology & Anticoagulation', onc: 'Oncology & Immunosuppression', msk: 'Musculoskeletal', immune: 'Immunology & Emergency', skin: 'Skin, Eye, Ear, Nose & Throat' };
 
 export function findDrug(name) {
   const k = name.toLowerCase();

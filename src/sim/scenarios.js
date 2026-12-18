@@ -163,8 +163,11 @@ export function scenarioFor(c, r, age, female) {
  *  of severity × precipitant × background × circumstances that a patient of
  *  this condition (at any age and either sex it allows) can be given. */
 export function scenarioCount(conditions) {
-  let n = 0;
+  let n = 0; const memo = new Map();
   for (const c of conditions) {
+    // conditions with no scenario lists of their own share their system's, so count each shape once
+    const shape = TRIG_ID[c.id] || SKIP_BG[c.id] || c.id === 'neojaundice' ? null : `${c.sys}|${c.unit}|${c.age}|${c.sex}`;
+    if (shape && memo.has(shape)) { n += memo.get(shape); continue; }
     const seen = new Set();
     // the lists only change at these ages, so checking them covers every age
     const ages = c.age[1] <= 0 ? [0] : c.age[1] <= 1 ? [0.5] : [...new Set([c.age[0], c.age[1], 11, 12, 13, 14, 15, 16])].filter((a) => a >= c.age[0] && a <= c.age[1]);
@@ -173,7 +176,7 @@ export function scenarioCount(conditions) {
       const g = groupOf(c, age);
       for (const t of trigsOf(c, g, age, female)) for (const b of bgsOf(c, g, age)) for (const so of SOCIAL[socialGroup(g)]) seen.add(`${t[0]}|${b[0]}|${so[0]}`);
     }
-    n += seen.size * SEV.length;
+    n += seen.size * SEV.length; if (shape) memo.set(shape, seen.size * SEV.length);
   }
   return n;
 }
