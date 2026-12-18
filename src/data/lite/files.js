@@ -18,6 +18,8 @@ import tox from './tox.js';
 import genetic from './genetic.js';
 import onc2 from './onc2.js';
 import infect2 from './infect2.js';
+import adr from './adr.js';
+import postop from './postop.js';
 
 export const FILES = [
   ['cardio', cardio],
@@ -39,4 +41,6 @@ export const FILES = [
   ['immune', genetic],
   ['onc', onc2],
   ['infect', infect2],
+  ['immune', adr],
+  ['gi', postop],
 ];
