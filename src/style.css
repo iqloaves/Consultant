@@ -482,6 +482,16 @@ html.calm .enc-body.turn > *, html.calm .rationale, html.calm .terms, html.calm 
 .ask-status:empty { display: none; }
 .ask-def { margin: 0; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); }
 .ask-g { color: #8ab4f8; white-space: nowrap; }
+.ask-tabs { margin: 0; }
+.ask-results { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+.ask-mean { padding: 8px 10px; border-radius: 10px; background: rgba(138, 180, 248, 0.1); display: flex; flex-direction: column; gap: 4px; }
+.ask-art { border-radius: 10px; background: rgba(255, 255, 255, 0.05); }
+.ask-art-head { all: unset; display: block; cursor: pointer; padding: 8px 10px; line-height: 1.4; }
+.ask-art-body { display: none; padding: 0 10px 10px; }
+.ask-art.open .ask-art-body { display: block; }
+.ask-sum { overflow: hidden; }
+.ask-sum p { margin: 0 0 6px; line-height: 1.5; }
+.ask-img { float: right; max-width: 38%; max-height: 160px; margin: 0 0 6px 10px; border-radius: 8px; background: #fff; }
 .askpop a { color: #8ab4f8; }
 .brief-sec { margin: 10px 0; }
 .brief-sec h4 { margin: 0 0 4px; font-size: 14px; }

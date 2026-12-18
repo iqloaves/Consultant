@@ -93,7 +93,7 @@ URL options:
 - **"In simple words"** retells each rationale in plain language, with the meaning of hard words in brackets, before the "Key words explained" box.
 
 ### Hold a word to look it up
-- **Press and hold any word** in the game's text (a question, rationale, care plan, the care panel or a toast). A **Google search** for it opens in a panel over the game, without leaving it.
+- **Press and hold any word** in the game's text (a question, rationale, care plan, the care panel or a toast). A **look-up panel** opens over the game, without leaving it. It shows the game's own definition, the dictionary meaning and the matching encyclopedia articles, drawn by the game itself, so there is no cookie-consent page to click through each time (Wiktionary and Wikipedia, open sources). Tap an article to read its summary there. A Google tab and a "Google ↗" link are one tap away; Google inside a frame may still ask for consent, because a browser never lets one site click inside another site's frame.
 - ✕, Esc or a tap outside closes the panel, and the care panel underneath stays where it was.
 - The game's own definition, if it has one, shows above the results.
 - The search box can be edited to search for something else. "Open in browser" opens the same search in a new tab.
@@ -297,7 +297,7 @@ src/ui/      DOM kit, HUD/minimap, quiz runner, ECG renderer, tablet, screens, m
 ## Hosting and protection (Vercel)
 
 The game is hosted on **Vercel**. `vercel.json` builds with `npm run build` (Vite) and serves `dist/`, with these security headers on every response:
-- **Content-Security-Policy**: scripts and styles only from the site's own files (no inline scripts, no inline style blocks or attributes, no `eval`); no plugins, form posts or `<base>` changes; the only frame allowed is Google search (hold a word), and the page makes no outside network requests; never framed by another site; every request upgraded to HTTPS.
+- **Content-Security-Policy**: scripts and styles only from the site's own files (no inline scripts, no inline style blocks or attributes, no `eval`); no plugins, form posts or `<base>` changes; the only frame allowed is Google search (hold a word), and the only outside requests are the look-up panel's Wikipedia and Wiktionary queries (and Wikipedia images); never framed by another site; every request upgraded to HTTPS.
 - **HSTS** for two years (`includeSubDomains`). Add `preload` only once every subdomain serves HTTPS and you mean to submit the domain to the browser preload list.
 - **Permissions-Policy** switches off what the game never uses: camera, microphone, location, payment, USB, serial, HID, MIDI, screen capture, sensors, VR, wake lock, picture-in-picture, passkey prompts, ad-topic tracking, idle detection, local fonts, one-time codes, window management, clipboard reading and protected media. Only fullscreen and sound (own site) are allowed.
 - **Isolation and leak protection**: `Cross-Origin-Opener-Policy` and `Cross-Origin-Resource-Policy` same-origin, `Origin-Agent-Cluster`, `X-Frame-Options: DENY`, `nosniff`, `strict-origin-when-cross-origin` referrers, no cross-domain policy files, no DNS prefetching, `noarchive`.
