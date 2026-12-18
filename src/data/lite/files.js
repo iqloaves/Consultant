@@ -23,6 +23,7 @@ import postop from './postop.js';
 import trauma from './trauma.js';
 import skin2 from './skin2.js';
 import psych2 from './psych2.js';
+import cardio2 from './cardio2.js';
 
 export const FILES = [
   ['cardio', cardio],
@@ -49,4 +50,5 @@ export const FILES = [
   ['msk', trauma],
   ['skin', skin2],
   ['psych', psych2],
+  ['cardio', cardio2],
 ];
