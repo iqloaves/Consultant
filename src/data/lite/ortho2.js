@@ -11,7 +11,6 @@ export default `
 Lumbar spinal stenosis with neurogenic claudication|o @w d1-3|Leg pain walking, eased by leaning on a trolley|Normal pulses|MRI: multilevel stenosis|Physiotherapy;Decompression surgery|Cauda equina > urgent
 Cervical radiculopathy|m @w d1-2|Arm pain and tingling in thumb|Weak biceps;Reduced reflex|MRI: C5-6 disc|Analgesia;Physiotherapy;Surgery if progressive|Myelopathy > review
 Mechanical low back pain with red-flag screen|y @w d0-1|Acute back pain after lifting|Paraspinal spasm|No red flags|Keep active;Analgesia|Chronic pain > reassure
-Vertebral osteomyelitis (discitis)|o @w d14-42|Back pain and fever after urine infection|Spinal tenderness|MRI: discitis;Blood cultures: E. coli|IV antibiotics 6 weeks|Epidural abscess > review
 Spinal metastasis with instability|o @w d5-10|Back pain worse lying down;cancer history|Tender spine|MRI: vertebral collapse;SINS: unstable|Dexamethasone;Spinal stabilisation;Radiotherapy|Cord compression > urgent
 Coccydynia|y F @w d0-1|Pain sitting after a fall on the bottom|Tender coccyx|X-ray: normal|Cushion;Injection|Persistence > review
 Sacroiliac joint dysfunction|y F @w d0-1|Buttock pain after pregnancy|Positive provocation tests|Clinical|Physiotherapy|Chronic pain > review
@@ -50,7 +49,6 @@ Turf toe|y M @w d0-1|Big-toe injury on artificial turf|Swollen MTP joint|MRI: pl
 Hallux rigidus|m @w d0-1|Stiff painful big toe|Dorsal osteophyte|X-ray: MTP arthritis|Rocker sole;Cheilectomy|Progression > fusion
 Freiberg disease|t F @w d0-1|Pain under second toe|Tender second metatarsal head|X-ray: flattened head|Offloading|Arthritis > review
 Charcot foot (acute)|m @w d5-10|Hot swollen foot with little pain;diabetic|Warm swollen foot|MRI: bone oedema;Temperature difference 3°C|Total-contact cast|Rocker-bottom deformity > casting
-Ingrown toenail (recurrent)|t M @w d0-1|Third infected toenail|Granulation|Clinical|Partial nail avulsion with phenol|Recurrence > review
 Chronic osteomyelitis with sinus|m M @w d14-28|Discharging wound years after open fracture|Sinus|MRI: sequestrum|Debridement;Antibiotics by culture|Squamous cancer in sinus > biopsy
 Brodie abscess|t M @w d3-7|Chronic shin pain at night|Tender tibia|X-ray: lucent lesion with sclerosis|Curettage;Antibiotics|Recurrence > review
 Giant cell tumour of bone|y @w d3-7|Knee pain and swelling|Tender distal femur|X-ray: lytic epiphyseal lesion|Curettage|Recurrence > review

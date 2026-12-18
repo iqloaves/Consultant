@@ -16,7 +16,6 @@ Epiglottitis|k|Drooling, sitting forward and soft stridor;unvaccinated|Toxic, tr
 Inhaled foreign body (child)|k|Sudden coughing while eating peanuts|Unilateral wheeze|Chest X-ray: hyperinflated right lung|Rigid bronchoscopy|Pneumonia > fever > antibiotics
 Community-acquired pneumonia in a child|k|Fever and fast breathing|Crackles at the left base|Chest X-ray: left lower lobe consolidation|Amoxicillin 40 mg/kg/day PO in 2 doses for 5 days|Empyema > ongoing fever > ultrasound, drain
 Pleural empyema in a child|c|Fever for 10 days despite antibiotics|Dull to percussion|Ultrasound: loculated effusion|Chest drain with urokinase;IV antibiotics|Lung abscess > persistent fever > CT
-Pertussis in an infant|i|Coughing fits with whoop and pauses in breathing|Apnoea|Nasal PCR: Bordetella pertussis|Clarithromycin by weight;Monitor apnoea|Apnoea > cyanosis > respiratory support
 Cystic fibrosis presentation (meconium ileus)|n|Newborn not passing meconium with distension|Distended abdomen|Contrast enema: microcolon;Sweat test later: positive|Gastrografin enema;Surgery if fails|Perforation > peritonitis > surgery
 Primary ciliary dyskinesia|c|Constant wet cough and runny nose since birth|Situs inversus|Nasal nitric oxide: low;Cilia testing: abnormal|Airway clearance physiotherapy;Antibiotics for exacerbations|Bronchiectasis > chronic sputum > physiotherapy
 Tonsillitis with dehydration|c|Sore throat, fever and refusing to drink|Exudative tonsils|Throat swab: Group A Streptococcus|Phenoxymethylpenicillin by age PO for 10 days;IV fluids if unable to drink|Quinsy > trismus > ENT drainage
@@ -44,7 +43,6 @@ Chickenpox with secondary bacterial infection|k|Spots now red and spreading with
 Measles in a child|k|Fever, cough, red eyes and rash from the face down|Koplik spots|Measles IgM: positive|Vitamin A 200,000 IU PO for 2 days (over 1 year);Airborne isolation|Pneumonia > breathless > oxygen
 Roseola infantum|i|High fever for 3 days then a rash as fever falls|Rose-pink rash|Clinical diagnosis|Paracetamol;Reassure|Febrile convulsion > fit > recovery position
 Slapped cheek syndrome (parvovirus B19)|c|Red cheeks then lacy rash|Lacy limb rash|Clinical diagnosis|Supportive care|Aplastic crisis in haemolytic disease > pale > FBC
-Scarlet fever with toxin|c|Fever and sandpaper rash|Strawberry tongue|Throat swab: Group A Streptococcus|Phenoxymethylpenicillin for 10 days|Invasive Group A strep > rapidly unwell > IV antibiotics
 Septic arthritis of the knee (child)|c|Hot swollen knee and fever|Refuses to bend the knee|Joint aspirate: Staphylococcus aureus|Washout;Flucloxacillin IV|Growth plate damage > follow-up
 Mycoplasma encephalitis|c|Confusion after a chest infection|Drowsy|CSF PCR: Mycoplasma|Macrolide;Supportive care|Seizures > fit > anticonvulsants
 Malaria in a returning child traveller|c|Fever after visiting relatives in Nigeria|Splenomegaly|Blood film: P. falciparum 3%|Artesunate IV by weight|Hypoglycaemia > glucose 2.5 > IV dextrose

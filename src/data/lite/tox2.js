@@ -18,14 +18,12 @@ Levetiracetam overdose|y @w d0-1|Overdose of antiseizure tablets|Drowsy|ECG: nor
 Phenytoin overdose|m @w d2-4|Large phenytoin ingestion|Nystagmus;Ataxia|Phenytoin level: 40|Supportive;Falls care|Falls > safety
 Diphenhydramine overdose|t @w d1-2|Hallucinating after sleep tablets|Dry hot skin;Dilated pupils|ECG: QRS 120 ms|Benzodiazepine;Bicarbonate for wide QRS|Seizures > review
 Promethazine overdose in a child|k @p d1-2|Toddler found with the bottle|Drowsy|Clinical|Observation|Respiratory depression > monitor
-Codeine overdose in a child|k @p d1-2|Took sibling's codeine linctus|Pinpoint pupils;RR 10|Clinical|Naloxone 100 micrograms/kg IV|Respiratory arrest > support
 Tramadol overdose with seizures|y M @w d1-3|Seizure after taking tramadol tablets|Drowsy|Clinical|Benzodiazepine;Naloxone if respiratory depression|Serotonin toxicity > review
 Buprenorphine exposure in a toddler|k @p d1-2|Toddler chewed a film|Drowsy|Clinical|Naloxone infusion;Observation 24 hours|Delayed respiratory depression > monitor
 Oxycodone extended-release overdose|m @w d1-3|Crushed and swallowed slow-release tablets|RR 8|Clinical|Naloxone infusion|Recurrent sedation > prolonged observation
 Gabapentin and opioid co-overdose|m M @w d1-3|Found drowsy;both drugs at home|RR 9|Clinical|Naloxone;Airway support|Aspiration > airway
 Zopiclone overdose|e F @w d1-2|Took 15 sleeping tablets|Drowsy|Clinical|Supportive|Aspiration > airway
 Metformin overdose|m F @i d2-4|Took 60 metformin tablets|Vomiting|Lactate: 12|Bicarbonate;Haemodialysis|Shock > ICU
-Sulfonylurea overdose (gliclazide)|y F @w d2-4|Took mother's diabetes tablets|Sweaty|Glucose: 1.8|Glucose IV;Octreotide 50 micrograms SC 6-hourly|Rebound hypoglycaemia > monitor
 Thyroxine overdose|t F @w d1-3|Took a month's thyroid tablets|Tachycardia|Free T4: very high|Propranolol;Observation for days|Arrhythmia > monitor
 Vitamin D overdose in a child|k @p d3-5|Given wrong dose drops for weeks|Vomiting|Calcium: 3.6|Fluids;Steroids|Kidney injury > review
 Potassium chloride overdose|m @i d1-3|Swallowed potassium tablets|Weak|Potassium: 7.4|Calcium gluconate;Insulin–dextrose;Dialysis|Arrest > monitor
@@ -35,13 +33,10 @@ Dapsone overdose|y @w d2-4|Blue lips after overdose|Cyanosis;SpO2 85%|Methaemogl
 Disulfiram–alcohol reaction|m M @w d0-1|Flushing and vomiting after drinking on disulfiram|Flushing;Hypotension|Clinical|Fluids;Supportive|Arrhythmia > monitor
 Caffeine tablet overdose|t @i d2-4|Took 40 caffeine pills|Tachycardia;Vomiting|Potassium: 2.5|Benzodiazepine;Potassium;Dialysis if severe|Arrhythmia > monitor
 Nicotine poisoning from e-liquid|k @p d1-2|Toddler drank e-liquid|Vomiting;Drowsy|Clinical|Supportive|Seizures > review
-Anticoagulant rodenticide in a child|k @p d0-1|Toddler ate rat bait|Normal|INR at 48 hours: normal|Observation;INR check|Bleeding if superwarfarin > vitamin K
 Cannabis edible ingestion in a child|k @p d1-2|Toddler ate gummies|Drowsy;Ataxic|Urine: cannabinoids|Supportive|Safeguarding > assess
 Methamphetamine toxicity|y M @w d1-3|Agitated and hot after smoking crystal|Temperature 39.5;HR 150|CK: 5000|Benzodiazepine;Cooling;Fluids|Rhabdomyolysis > kidney injury
 Synthetic cathinone toxicity|y M @w d1-3|Agitated after bath salts|Hyperthermia|CK: raised|Benzodiazepine;Cooling|Excited delirium > ICU
 LSD intoxication|y @w d0-1|Frightened and hallucinating at festival|Dilated pupils|Clinical|Calm environment;Benzodiazepine|Injury > supervise
-Alcohol and benzodiazepine overdose|m M @w d1-2|Found drunk with empty diazepam packet|GCS 10|Clinical|Supportive airway care|Aspiration > recovery position
-Ethylene glycol in a child|k @p d2-4|Toddler drank antifreeze|Drowsy|Anion gap: high;Osmolar gap: high|Fomepizole;Dialysis|Kidney failure > review
 Diethylene glycol poisoning from contaminated syrup|c @p d7-14|Kidney failure after cough syrup|Oliguria|Creatinine: very high|Fomepizole;Dialysis;Report|Death > urgent
 Hand sanitiser ingestion|e @w d1-2|Confused person drank hand gel|Drowsy|Ethanol level: high|Supportive|Hypoglycaemia > glucose
 Button battery in the nose|k @p d0-1|Battery pushed up the nose|Black discharge|X-ray: battery|Urgent removal|Septal perforation > review
@@ -74,23 +69,16 @@ Riot-control agent exposure|y @w d0-1|Stinging eyes and skin after spray|Lacrima
 @pri Recognise environmental illness and treat the physiology
 @rx Paracetamol 1 g PO 6-hourly as needed
 Frostnip and trench foot|y M @w d3-7|Numb white wet feet after days outdoors|Swollen pale feet|Clinical|Warm, dry, elevate;Analgesia|Gangrene > review
-Sunstroke in a child left in a car|k @i d3-7|Found in a hot car|Temperature 41;Drowsy|Sodium: 150|Rapid cooling;Fluids|Brain injury > review
-Hyponatraemia at a music festival|y F @w d1-3|Confused after drinking lots of water with MDMA|Seizure|Sodium: 118|Hypertonic saline 3% 150 mL IV bolus|Cerebral oedema > ICU
 Lightning injury with keraunoparalysis|y M @w d1-3|Struck by lightning;legs temporarily paralysed|Fern-like marks|ECG: normal|Monitoring;Supportive|Arrhythmia > monitor
 Avalanche burial|y @i d3-7|Dug out after 40 minutes|Hypothermia|Potassium: 4.5|Rewarming;Supportive|Asphyxia > review
 Immersion pulmonary oedema|m @w d1-2|Breathless after open-water swim|Crackles|CXR: oedema|Oxygen;Diuretic|Recurrence > cardiology
-Carbon monoxide from a barbecue in a tent|y @i d2-4|Headache and confusion after camping|Cherry red unusual|Carboxyhaemoglobin: 30%|100% oxygen;Hyperbaric if severe|Delayed neurological syndrome > review
 Barotrauma of the lung after diving|y M @i d2-4|Chest pain and confusion after rapid ascent|Surgical emphysema|CT: pneumomediastinum|Oxygen;Recompression if gas embolism|Stroke > urgent
 Travellers' diarrhoea|y @w d1-2|Watery diarrhoea on holiday|Dry|Stool: ETEC|Oral rehydration;Azithromycin if severe|Dehydration > fluids
-Acute mountain sickness in a trekker|y @w d0-1|Headache at 3500 m|Normal|Clinical|Rest;Descend if worsening;Acetazolamide|HACE > descend now
 Jet lag with delirium in an older traveller|e @w d1-3|Confused after long-haul flight|Disoriented|Bloods: normal|Reorientation;Sleep hygiene|Falls > safety
-Economy class syndrome (flight-related DVT)|m F @w d2-3|Swollen calf after a 12-hour flight|Swollen calf|Duplex: DVT|Anticoagulation|PE > review
 Fever in a returning traveller (undifferentiated)|y @w d2-5|Fever after Nigeria trip|Febrile|Malaria films ×3: negative;Blood cultures|Repeat films;Treat by findings|Missed malaria > repeat films
-Dengue in a returning traveller|y @w d3-5|Fever, rash and aches after Thailand|Rash|NS1: positive|Fluids;Avoid NSAIDs|Plasma leak > haematocrit
 Sea urchin spine injury|a @w d0-1|Stepped on an urchin|Embedded spines|X-ray: spines|Hot water;Remove spines|Infection > review
 Stingray injury|a @w d1-2|Severe foot pain after stingray|Laceration|X-ray: barb fragment|Hot water;Wound exploration|Infection > antibiotics
 Marine Vibrio wound infection|o M @i d7-14|Leg wound after sea fishing;liver disease|Haemorrhagic bullae|Culture: Vibrio vulnificus|Doxycycline with ceftriaxone;Debridement|Septic shock > ICU
-Dog-related rabies exposure in a child abroad|c @p d0-1|Licked on broken skin by a stray|Scratch|Clinical|Wound washing;Rabies vaccine and immunoglobulin|Rabies > prevention
 Bed bug bites|a @w d0-1|Itchy bites in lines after hotel stay|Papules in rows|Clinical|Antihistamine;Decontaminate luggage|Infection > review
 Altitude-related retinal haemorrhage|y @w d0-1|Blurred vision after high climb|Retinal haemorrhages|Fundoscopy|Descend;Observe|Macular involvement > review
 

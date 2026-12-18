@@ -18,7 +18,6 @@ Haemolytic anaemia from a mechanical heart valve|o @w d2-4|Dark urine and tired;
 March haemoglobinuria|y M @w d0-1|Red urine after marathon|Normal|Haptoglobin: low;Recovery within a day|Better shoes;Reassure|Mistaken for kidney disease > reassure
 Sickle cell disease with priapism|t M @w d1-2|Painful erection for 4 hours|Priapism|Clinical|Analgesia;Aspiration and phenylephrine by urology|Impotence > urgent
 Sickle cell hepatic crisis|y @w d5-7|Right upper pain and jaundice|Tender liver|Bilirubin: high;ALT: raised|Fluids;Analgesia;Exchange transfusion if severe|Liver failure > review
-Sickle cell disease in pregnancy|w F @m d3-7|Painful crisis at 26 weeks|Tender limbs|Haemoglobin: 70|Analgesia;Fluids;VTE prophylaxis;Obstetric haematology|Pre-eclampsia > monitor
 Sickle cell trait with exertional collapse|y M @i d3-7|Collapsed during military training|Hyperthermic|CK: very high|Cooling;Fluids|Rhabdomyolysis > review
 Haemoglobin H disease|y @w d1-3|Moderate anaemia with big spleen|Splenomegaly|Haemoglobin electrophoresis: HbH|Folate;Transfusion if needed|Iron overload > review
 Thalassaemia intermedia with extramedullary haemopoiesis|y @w d5-7|Back pain and leg weakness|Spastic legs|MRI: paraspinal masses|Transfusion;Radiotherapy|Cord compression > urgent
@@ -26,15 +25,12 @@ Transfusion-dependent iron overload|y @w d1-3|Rising ferritin on regular transfu
 Pure red cell aplasia|m @w d3-5|Severe anaemia with no reticulocytes|Pale|Reticulocytes: 0.1%;CT: thymoma|Thymectomy;Immunosuppression|Transfusion dependence > review
 Diamond–Blackfan anaemia|i @p d3-5|Very pale baby at 3 months|Thumb anomalies|Reticulocytes: low;Marrow: no red precursors|Transfusion;Steroids|Iron overload > review
 Fanconi anaemia|c @p d5-10|Bruising and short stature|Café-au-lait;Absent thumbs|Chromosome breakage: positive|Stem cell transplant|Leukaemia > surveillance
-Thrombotic thrombocytopenic purpura relapse|y F @i d7-14|Confused and bruised|Petechiae|ADAMTS13: under 10%|Plasma exchange;Caplacizumab;Steroids;Rituximab|Stroke > urgent
 Vaccine-induced immune thrombocytopenia and thrombosis|y F @i d7-14|Severe headache days after vaccination|Papilloedema|Platelets: 40;CT venogram: sinus thrombosis;Anti-PF4: positive|Immunoglobulin IV;Non-heparin anticoagulant|Brain haemorrhage > review
-Immune thrombocytopenia in pregnancy|w F @m d2-4|Low platelets at 34 weeks|Petechiae|Platelets: 30|Prednisolone or immunoglobulin before delivery|Neonatal thrombocytopenia > check baby
 Gestational thrombocytopenia|w F @m d0-1|Platelets 110 at 36 weeks|Normal|Platelets: 110|Reassure;Recheck|Mislabel > reassure
 Haemophilia A with intracranial bleed|c M @i d7-14|Head bump then vomiting;haemophilia|Drowsy|CT: subdural haematoma|Factor VIII concentrate immediately before CT|Death > treat first
 Haemophilia with inhibitor|y M @w d5-10|Joint bleed not responding to factor VIII|Swollen knee|Inhibitor titre: high|Bypassing agent;Emicizumab|Arthropathy > review
 Mild haemophilia found before surgery|y M @w d1-2|Prolonged APTT on pre-op check|Normal|Factor VIII: 20%|Desmopressin trial|Surgical bleeding > plan
 Factor XI deficiency|y @w d1-2|Bleeding after dental extraction|Oozing socket|Factor XI: low|Tranexamic acid;Factor XI concentrate|Bleeding > review
-Vitamin K deficiency bleeding in a newborn|n @p d3-7|Bleeding from umbilical stump at day 5;no vitamin K|Oozing|PT: very prolonged|Vitamin K IV;FFP if severe|Intracranial bleed > review
 Vitamin K deficiency from malabsorption|m @w d2-3|Bruising with steatorrhoea|Bruises|INR: 3.0 not on warfarin|Vitamin K 10 mg IV|Bleeding > review
 Acquired von Willebrand from aortic stenosis|e @w d3-5|GI bleeding with aortic stenosis|Ejection murmur|Large VWF multimers: absent;Angiodysplasia|Valve replacement|Rebleed > review
 Inherited platelet function disorder|y F @w d1-2|Heavy periods and nosebleeds|Normal|Platelet aggregation: abnormal|Tranexamic acid;Platelets for surgery|Bleeding at birth > plan
@@ -53,13 +49,11 @@ Cyclical neutropenia|c @p d2-4|Mouth ulcers and fevers every 3 weeks|Ulcers|Seri
 Infectious lymphocytosis versus leukaemia|y @w d1-2|High white count after a virus|Lymphadenopathy|Film: reactive lymphocytes|Repeat count|Missed leukaemia > film review
 Eosinophilia from parasites|y @w d1-3|Itchy and high eosinophils after travel|Normal|Eosinophils: 3.5;Strongyloides serology: positive|Ivermectin|Hyperinfection on steroids > treat first
 Hypereosinophilic syndrome|m M @w d5-10|Breathless and rash with very high eosinophils|Rash|Eosinophils: 8;FIP1L1-PDGFRA: positive|Imatinib or steroids|Heart damage > echo
-Systemic mastocytosis|m @w d3-5|Flushing and fainting episodes|Urticaria pigmentosa|Tryptase: 80;KIT D816V: positive|Antihistamines;Mast cell stabiliser|Anaphylaxis > adrenaline pen
 Castleman disease|m @w d5-10|Fever and enlarged nodes|Lymphadenopathy|Biopsy: Castleman;IL-6: high|Siltuximab or rituximab|Organ failure > review
 Rosai–Dorfman disease|y @w d2-4|Massive painless neck nodes|Lymphadenopathy|Biopsy: emperipolesis|Observation or steroids|Airway > review
 Kikuchi disease|y F @w d2-4|Fever and tender neck nodes|Tender nodes|Biopsy: necrotising lymphadenitis|Supportive|Lupus later > follow-up
 Monoclonal gammopathy of undetermined significance|o @w d0-1|Paraprotein found incidentally|Normal|Paraprotein: 8 g/L;No end-organ damage|Surveillance|Myeloma > annual review
 Smouldering myeloma|o @w d0-1|Paraprotein 35 g/L without symptoms|Normal|Marrow: 15% plasma cells|Close surveillance|Progression > review
-Myeloma with spinal cord compression|o M @i d7-14|Back pain and weak legs|Spastic weakness|MRI: plasmacytoma compressing cord|Dexamethasone 16 mg PO daily;Radiotherapy|Paraplegia > urgent
 Myeloma with hyperviscosity|o @i d3-7|Headache, blurred vision and bleeding gums|Retinal haemorrhages|Viscosity: high|Plasma exchange;Chemotherapy|Stroke > urgent
 Richter transformation of chronic lymphocytic leukaemia|o M @w d7-14|Rapidly growing node in known CLL|Large node|Biopsy: DLBCL|Chemoimmunotherapy|Poor prognosis > discuss
 Autoimmune haemolysis in CLL|o @w d3-7|Jaundice and anaemia with CLL|Jaundice|DAT: positive|Prednisolone|Thrombosis > prophylaxis
@@ -104,7 +98,6 @@ Behçet disease with uveitis|y M @w d3-5|Mouth ulcers and red painful eye|Hypopy
 TNF receptor-associated periodic syndrome|y @w d3-7|Fever and muscle pain for weeks|Migratory rash|Genetic: TNFRSF1A|Steroids;Biologic|Amyloidosis > review
 Cryopyrin-associated periodic syndrome|c @p d1-3|Hives and fever after cold|Urticaria|Genetic: NLRP3|IL-1 blocker|Deafness > review
 Gout in a transplant patient on ciclosporin|m M @w d2-3|Hot big toe after transplant|Podagra|Urate: 0.6|Steroid;Avoid colchicine interactions;Febuxostat|Kidney injury > review
-Septic bursitis of the olecranon|m M @w d1-3|Red swollen elbow|Fluctuant bursa|Aspirate: Staphylococcus aureus|Flucloxacillin;Aspiration|Spread > review
 Hydroxyapatite deposition (calcific tendinitis)|m F @w d0-1|Sudden severe shoulder pain|Painful arc|X-ray: calcific deposit|Steroid injection;Barbotage|Frozen shoulder > physio
 Adhesive capsulitis|m F @w d0-1|Stiff painful shoulder;diabetic|Restricted external rotation|X-ray: normal|Physiotherapy;Steroid injection|Prolonged course > reassure
 Diffuse idiopathic skeletal hyperostosis|o M @w d1-3|Stiff back and difficulty swallowing|Reduced spinal movement|X-ray: flowing osteophytes|Physiotherapy|Dysphagia > review
@@ -112,7 +105,6 @@ SAPHO syndrome|y F @w d2-4|Chest wall pain and pustules on palms|Sternoclavicula
 Chronic recurrent multifocal osteomyelitis|c @p d3-7|Bone pains in several places|Tender bones|MRI: multifocal lesions;Cultures: negative|NSAID;Bisphosphonate|Fractures > review
 Juvenile lupus|t F @p d5-10|Rash, joint pain and protein in urine|Malar rash|dsDNA: high;Urine protein: 3+|Steroids;Mycophenolate|Kidney failure > review
 Macrophage activation syndrome|c @i d7-14|Persistent fever with falling counts in systemic arthritis|Hepatosplenomegaly|Ferritin: 20,000|Methylprednisolone;Anakinra|Organ failure > ICU
-Multisystem inflammatory syndrome in children|c @i d5-10|Fever, rash and shock weeks after COVID|Conjunctivitis;Hypotension|Troponin: raised;CRP: high|Immunoglobulin IV;Steroids|Coronary aneurysms > echo
 Hyper-IgE syndrome|c @p d5-10|Recurrent skin abscesses and pneumonias|Eczema|IgE: very high|Antibiotic prophylaxis|Pneumatoceles > review
 Wiskott–Aldrich syndrome|i M @p d5-10|Bloody diarrhoea, eczema and bruising in a boy|Petechiae|Platelets: low and small|Stem cell transplant|Bleeding > review
 Complement deficiency with meningococcal disease|t @i d7-10|Second meningococcal infection|Rash|CH50: absent|Treat;Vaccination;Prophylaxis|Recurrence > family testing

@@ -20,7 +20,6 @@ Small bowel adenocarcinoma|o @w|Anaemia and colicky pain|Pale|Capsule endoscopy:
 Neuroendocrine tumour of the pancreas|m @w|Incidental pancreatic lesion|Normal examination|CT: enhancing pancreatic mass;Chromogranin A: raised|Surgical resection or somatostatin analogue|Liver metastases > surveillance
 Gallbladder cancer|o F @w|Jaundice and weight loss;gallstones|Palpable mass|CT: gallbladder mass invading liver|Surgery if possible;Biliary stent|Cholangitis > fever
 Ampullary carcinoma|o @w|Intermittent painless jaundice|Jaundice|Endoscopy: ampullary tumour|Whipple resection|Pancreatic leak > drain output
-Hepatic metastases from neuroendocrine tumour|m @w|Flushing and diarrhoea|Hepatomegaly|Gallium PET: avid liver lesions|Somatostatin analogue;Liver-directed therapy|Carcinoid crisis > hypotension > octreotide
 Anal intraepithelial neoplasia|y M @w d0-1|Anal itching;HIV positive|Anal lesions|High-resolution anoscopy: high-grade AIN|Ablation and surveillance|Anal cancer > biopsy
 Appendiceal mucinous neoplasm (pseudomyxoma peritonei)|m F @w d10-21|Swollen abdomen|Jelly belly|CT: mucinous ascites|Cytoreductive surgery with heated intraperitoneal chemotherapy|Bowel obstruction > vomiting
 Renal pelvis transitional cell carcinoma|o M @w|Visible haematuria|Normal|CT urogram: filling defect|Nephroureterectomy|Bladder recurrence > cystoscopy
@@ -89,7 +88,5 @@ Immunotherapy-induced type 1 diabetes|m @i d3-6|Thirst and vomiting on immunothe
 Central line-associated bloodstream infection|m @w d10-14|Rigors when the line is flushed|Line site clean|Blood cultures from line: positive first|Line removal or lock therapy;IV antibiotics per culture|Endocarditis > echo
 PICC line thrombosis|m @w d3-6|Swollen arm with a PICC|Arm swelling|Duplex: brachial vein thrombosis|Anticoagulation;Keep the line if working|PE > breathless
 Tumour flare with hormone therapy|o M @w d2-4|Bone pain worse after starting hormone therapy|Tender spine|Clinical|Analgesia;Anti-androgen cover|Cord compression > weakness
-Avascular necrosis from steroids in leukaemia|t @w d2-4|Hip pain during leukaemia treatment|Painful hip movement|MRI: femoral head necrosis|Analgesia;Protected weight-bearing|Collapse > surgery
-Posterior reversible encephalopathy after chemotherapy|m @w d4-8|Seizure and visual loss on chemotherapy|BP high|MRI: posterior oedema|BP control;Antiseizure medicine|Status > review
 Hyperleukocytosis with leukostasis|m @i d5-10|Confused and breathless;new leukaemia|Hypoxic|White cell count: 280 × 10⁹/L|Hydroxycarbamide;Leukapheresis;Avoid transfusion before cytoreduction|Intracranial haemorrhage > review
 `;

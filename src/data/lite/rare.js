@@ -21,9 +21,7 @@ Copper deficiency after bariatric surgery|m F @w d5-10|Unsteady legs and anaemia
 Selenium deficiency cardiomyopathy|m @w d5-10|Heart failure on long-term parenteral nutrition|Raised JVP|Selenium: very low|Selenium replacement|Arrhythmia > monitor
 Iodine deficiency goitre|y F @w d0-1|Large neck swelling;inland mountain region|Diffuse goitre|TSH: high-normal|Iodised salt or iodine|Hypothyroidism > review
 Severe obesity with immobility|m F @w d7-14|Bed-bound at 250 kg|Pressure areas|BMI: 85|Bariatric equipment;Weight management;Skin care|Pressure ulcers > turns
-Obesity hypoventilation exacerbation|m F @i d5-10|Drowsy and swollen|Obese;Oedema|ABG: pH 7.28, CO2 9.5 kPa|NIV|Respiratory arrest > ICU
 Parenteral nutrition-associated liver disease|y @w d7-14|Jaundice on long-term PN|Jaundice|Bilirubin: raised|Adjust lipid;Cycle PN|Cirrhosis > review
-Hypophosphataemia after starting feed|o @w d3-5|Weak and confused 2 days after NG feeding started|Weak|Phosphate: 0.3|Phosphate IV;Slow feed|Respiratory failure > review
 Malnutrition from dysphagia after head and neck radiotherapy|o M @w d7-14|Cannot swallow, losing weight|Cachectic|Albumin: low|Gastrostomy;Dietitian|Aspiration > SALT
 Avoidant feeding in a toddler|k @p d1-3|Eats only three foods;losing weight|Thin|Clinical|Feeding team|Nutritional deficiencies > screen
 
@@ -38,7 +36,6 @@ Avoidant feeding in a toddler|k @p d1-3|Eats only three foods;losing weight|Thin
 Hereditary transthyretin amyloidosis|m M @w d3-7|Numb feet, diarrhoea and fainting|Sensory neuropathy;Postural drop|Genetic: TTR variant|Gene-silencing therapy|Cardiomyopathy > echo
 AA amyloidosis with nephrotic syndrome|m @w d5-10|Swelling;long-standing rheumatoid arthritis|Oedema|Fat biopsy: AA amyloid;Urine protein: 6 g/day|Control inflammation|Kidney failure > review
 Erdheim–Chester disease|m M @w d5-10|Bone pain and excessive thirst|Xanthelasma|CT: hairy kidney;BRAF V600E|Targeted therapy|Cardiac involvement > review
-Hereditary haemochromatosis with arthropathy|m M @w d1-3|Painful knuckles and tired|Second and third MCP swelling|Ferritin: 1800;HFE: C282Y homozygous|Venesection|Liver cirrhosis > screen
 Acute porphyria attack triggered by a drug|y F @w d5-10|Severe abdominal pain and red urine after new antibiotic|Tachycardia|Urine PBG: very high|Haem arginate IV;Stop trigger;Glucose|Paralysis > review
 Variegate porphyria|y F @w d3-5|Blisters on hands and abdominal attacks|Fragile skin|Plasma porphyrin scan: positive|Avoid triggers;Haem arginate in attacks|Neuropathy > review
 Hereditary coproporphyria|y @w d3-5|Abdominal attacks|Normal|Faecal coproporphyrin: high|Haem arginate|Paralysis > review
@@ -77,14 +74,11 @@ Alpha-mannosidosis|c @p d2-4|Hearing loss and learning difficulty|Coarse face|En
 Neuronal ceroid lipofuscinosis|c @p d7-14|Vision loss then seizures in a school child|Retinal changes|Genetic testing|Enzyme therapy in CLN2;Palliative care|Death > family support
 Niemann–Pick disease type A/B|i @p d5-10|Huge spleen and lung problems|Hepatosplenomegaly|Acid sphingomyelinase: low|Enzyme therapy (type B)|Lung disease > review
 Cystinosis with corneal crystals|c @p d3-7|Photophobia and kidney problems|Photophobia|Slit lamp: crystals|Cysteamine drops and oral|Kidney failure > review
-Primary hyperoxaluria in an adult|y M @w d5-10|Recurrent stones and kidney failure|Normal|Oxalate: very high|Hydration;RNA therapy|Systemic oxalosis > transplant
 Dent disease|c M @p d2-4|Protein in urine and kidney stones|Normal|Low-molecular-weight proteinuria|Thiazide;Monitor|Kidney failure > review
 Nephronophthisis|t @w d5-10|Kidney failure with large urine volumes|Pale|Ultrasound: small cystic kidneys|Dialysis;Transplant|Retinal disease > review
-Hereditary fructose intolerance in an adult|y @w d1-3|Avoids sweets;vomiting after IV sorbitol|Normal|Genetic: ALDOB|Avoid fructose and sorbitol|Liver failure > avoid triggers
 Wolfram syndrome|t @w d3-5|Diabetes then vision loss|Optic atrophy|Genetic: WFS1|Supportive|Diabetes insipidus > review
 Alström syndrome|c @p d3-5|Obesity, poor vision and deafness|Nystagmus|Genetic: ALMS1|Supportive|Cardiomyopathy > review
 Bardet–Biedl syndrome|c @p d3-5|Obesity, extra fingers and night blindness|Polydactyly|Genetic testing|Weight management;Kidney checks|Kidney failure > review
-Kartagener syndrome in an adult|y @w d3-7|Recurrent sinusitis and bronchiectasis with infertility|Dextrocardia|Ciliary studies: abnormal|Airway clearance|Bronchiectasis > review
 Cystic fibrosis liver disease|t @w d5-10|Big spleen and low platelets with CF|Splenomegaly|Ultrasound: cirrhosis|Ursodeoxycholic acid|Variceal bleed > review
 Cystic fibrosis distal intestinal obstruction syndrome|y @w d3-7|Right lower mass and vomiting;CF|Palpable mass|X-ray: faecal loading|Osmotic laxative;Fluids|Surgery > rare
 Cystic fibrosis with massive haemoptysis|y @i d5-10|Coughing up 300 mL of blood|Pale|CT angiogram: bronchial artery|Bronchial artery embolisation|Asphyxia > airway
@@ -102,7 +96,6 @@ Gorlin syndrome|y @w d1-3|Many basal cell carcinomas and jaw cysts|Palmar pits|G
 Cowden syndrome|m F @w d1-3|Thyroid and breast lumps;large head|Facial papules|Genetic: PTEN|Surveillance|Breast cancer > screening
 Birt–Hogg–Dubé syndrome|m @w d2-4|Pneumothorax with skin bumps|Fibrofolliculomas|CT: lung cysts;Genetic: FLCN|Renal surveillance|Kidney cancer > imaging
 Hereditary leiomyomatosis and renal cell cancer|m F @w d2-4|Painful skin lumps and fibroids|Cutaneous leiomyomas|Genetic: FH|Renal MRI surveillance|Aggressive kidney cancer > review
-Familial hypokalaemic periodic paralysis in pregnancy|w F @m d1-2|Weak legs at 24 weeks|Weak|Potassium: 2.4|Potassium replacement|Arrhythmia > monitor
 Spinal muscular atrophy type 3 in an adult|y @w d2-4|Proximal weakness since childhood|Weak legs|Genetic: SMN1|Disease-modifying therapy|Respiratory weakness > review
 Pompe disease (late-onset)|m @w d3-5|Weak legs and breathless lying flat|Proximal weakness|Acid alpha-glucosidase: low|Enzyme replacement;NIV|Respiratory failure > review
 Kennedy disease|m M @w d2-4|Weak face and gynaecomastia|Tongue fasciculation|Genetic: androgen receptor repeat|Supportive|Aspiration > review
@@ -112,7 +105,6 @@ Limb-girdle muscular dystrophy|y @w d2-4|Difficulty climbing stairs|Proximal wea
 Myotonic dystrophy with anaesthetic complication|m @i d3-5|Slow to wake after surgery|Facial weakness|Clinical|Ventilatory support|Pneumonia > review
 Spinocerebellar ataxia with swallowing problems|m @w d3-7|Choking and unsteady|Ataxia|Clinical|SALT;Physiotherapy|Aspiration > review
 Ataxia with vitamin E deficiency|t @w d2-4|Friedreich-like ataxia|Ataxia|Vitamin E: very low|Vitamin E high-dose|Progression > early treatment
-Hereditary angioedema in pregnancy|w F @m d2-3|Swelling attacks in pregnancy|Facial swelling|C1 inhibitor: low|C1 inhibitor concentrate|Laryngeal attack > airway
 Sitosterolaemia|t @w d1-2|Xanthomas with normal cholesterol|Tendon xanthomas|Plant sterols: very high|Ezetimibe;Diet|Premature heart disease > review
 Abetalipoproteinaemia|c @p d3-5|Fatty diarrhoea and unsteady|Ataxia|Film: acanthocytes;Cholesterol: very low|Fat-soluble vitamins|Retinopathy > review
 Lipoprotein lipase deficiency with pancreatitis|y @w d5-7|Recurrent pancreatitis with milky blood|Eruptive xanthomas|Triglycerides: 40|Very low-fat diet|Pancreatitis > review

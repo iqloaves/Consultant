@@ -32,16 +32,13 @@ Trifascicular block with syncope|e @w d2-4|Collapse without warning|Normal|ECG: 
 Lyme carditis|y M @w d5-10|Heart block weeks after tick bite and rash|Bradycardia|ECG: high-grade AV block;Lyme serology: positive|Ceftriaxone 2 g IV daily;Temporary pacing if needed|Permanent block rarely > review
 Giant cell myocarditis|y @i d10-21|Rapidly worsening heart failure with VT|Shock|Endomyocardial biopsy: giant cells|Immunosuppression;Mechanical support|Death or transplant > urgent
 Eosinophilic myocarditis|m @i d7-14|Breathless with very high eosinophils|Raised JVP|Eosinophils: 6 × 10⁹/L;MRI: myocarditis|Steroids;Treat cause|Thrombus > anticoagulation
-Fabry cardiomyopathy|m M @w d2-4|Thick heart, burning hands, kidney protein|Angiokeratomas|Alpha-galactosidase: low|Enzyme replacement|Arrhythmia > monitor
 Haemochromatosis cardiomyopathy|m M @w d3-7|Heart failure with diabetes and bronze skin|Hepatomegaly|Ferritin: 3500;Transferrin saturation: 85%|Venesection;Heart-failure therapy|Arrhythmia > monitor
 Transthyretin cardiac amyloidosis (wild-type)|e M @w d5-10|Heart failure with carpal tunnel history|Raised JVP|Technetium scan: grade 3 uptake;No paraprotein|Tafamidis;Diuretics|Conduction disease > pacing
 Endomyocardial fibrosis|y @w d5-10|Swollen abdomen and breathless;tropical country|Ascites|Echo: apical obliteration|Diuretics;Surgery|Thrombus > anticoagulation
 Apical hypertrophic cardiomyopathy|m M @w d1-3|Abnormal ECG at a medical|Normal|ECG: giant T inversion;MRI: apical hypertrophy|Risk assessment|Apical aneurysm > review
-Hypertrophic obstructive cardiomyopathy with syncope|y M @w d3-5|Faints on exertion|Murmur louder on standing|Echo: LVOT gradient 80 mmHg|Beta-blocker;Avoid dehydration and vasodilators;Septal reduction|Sudden death > ICD assessment
 Athlete's heart versus cardiomyopathy|y M @w d1-2|Abnormal ECG on sports screening|Normal|Echo: mild thickening;Detraining improves|Detraining trial;Specialist review|Missed HCM > follow-up
 Chemotherapy-related cardiac dysfunction surveillance|m F @w d1-2|Falling ejection fraction on screening|Normal|Echo: EF 48%|ACE inhibitor and beta-blocker|Heart failure > review
 Severe tricuspid regurgitation|e F @w d5-10|Swollen legs and abdomen|Pulsatile liver;Giant V waves|Echo: torrential TR|Diuretics;Transcatheter repair|Liver congestion > review
-Ebstein anomaly in an adult|y F @w d2-4|Palpitations and blue lips|Cyanosis|Echo: apically displaced tricuspid|Ablation for pathways;Surgery|Paradoxical embolism > review
 Congenitally corrected transposition|m M @w d3-7|Heart failure at 45|Raised JVP|MRI: systemic right ventricle failing|Heart-failure therapy;Pacing if block|Complete heart block > pacing
 Paravalvular leak after valve replacement|o @w d5-10|Haemolysis and breathless after mitral valve surgery|Murmur|Echo: paravalvular leak;LDH: high|Transcatheter closure|Heart failure > review
 Post-pericardiotomy syndrome|m M @w d3-5|Fever and chest pain 2 weeks after bypass|Pericardial rub|Echo: effusion;CRP: high|Colchicine;NSAID|Tamponade > drain
@@ -61,8 +58,6 @@ Aortic intramural haematoma|o @i d5-10|Tearing back pain with high BP|BP 190/100
 Penetrating aortic ulcer|e M @w d5-7|Chest pain;heavy smoker|BP high|CT: ulcer in aortic wall|BP control;Endovascular repair if symptomatic|Rupture > urgent
 Thoracic aortic aneurysm|o M @w d3-5|Hoarse voice;found on CT|Normal|CT: 6.2 cm descending aneurysm|Endovascular repair|Rupture > review
 Marfan aortic root dilatation|y M @w d2-4|Tall with lens dislocation;root growing|Marfanoid habitus|Echo: aortic root 5 cm|Elective root replacement;Beta-blocker or losartan|Dissection > urgent
-Fibromuscular dysplasia with renal artery stenosis|y F @w d2-4|Hard-to-control hypertension at 30|Abdominal bruit|CT angiogram: string-of-beads|Angioplasty|Dissection > review
-Atherosclerotic renal artery stenosis with flash pulmonary oedema|e @i d5-7|Sudden breathlessness;kidney impairment|Crackles;BP 210/110|Renal angiogram: tight bilateral stenosis|Diuretics;Revascularisation in selected cases|Kidney failure on ACE inhibitor > monitor
 Aortoiliac occlusive disease (Leriche syndrome)|m M @w d3-5|Buttock claudication and impotence|Absent femoral pulses|CT angiogram: aortoiliac occlusion|Endovascular or bypass|Limb ischaemia > review
 Venous thoracic outlet syndrome (effort thrombosis)|y M @w d3-5|Swollen arm after weightlifting|Arm swelling;Distended veins|Duplex: subclavian vein thrombosis|Anticoagulation;Thrombolysis;First rib resection|PE > review
 Arterial thoracic outlet syndrome|y @w d3-5|Cold painful hand when arm raised|Reduced pulse with elevation|CT angiogram: subclavian compression with aneurysm|Rib resection and repair|Emboli to fingers > review
@@ -99,10 +94,8 @@ Nonspecific interstitial pneumonia|m F @w d3-7|Breathless with dry cough|Fine cr
 Respiratory bronchiolitis-associated ILD|m M @w d1-3|Breathless heavy smoker|Few crackles|CT: centrilobular nodules|Stop smoking|Progression > review
 Acute interstitial pneumonia|m @i d10-21|Rapidly worsening breathlessness over a week|Crackles;Hypoxia|CT: diffuse ground-glass|Supportive ventilation;Steroids|Death > ICU
 Rheumatoid arthritis-associated interstitial lung disease|o F @w d3-7|Breathless with long-standing arthritis|Crackles;Hand deformities|CT: UIP pattern|Antifibrotic;Review methotrexate|Respiratory failure > review
-Systemic sclerosis interstitial lung disease|m F @w d3-7|Breathless with tight skin|Crackles|CT: NSIP pattern;FVC: falling|Mycophenolate;Antifibrotic|Pulmonary hypertension > echo
 Antisynthetase syndrome|m F @w d5-10|Breathless with mechanic's hands and muscle weakness|Mechanic's hands;Crackles|Anti-Jo-1: positive;CK: raised|Steroids with immunosuppression|Respiratory failure > ICU
 Diffuse alveolar haemorrhage in lupus|y F @i d7-14|Coughing blood and hypoxic;lupus|Crackles|CT: diffuse ground-glass;Haemoglobin: falling|Methylprednisolone IV;Plasma exchange|Respiratory failure > ICU
-Anti-GBM disease (pulmonary–renal)|y M @i d10-21|Coughing blood and dark urine|Crackles|Anti-GBM antibodies: positive;Creatinine: high|Plasma exchange;Steroids;Cyclophosphamide|Kidney failure > dialysis
 Pulmonary veno-occlusive disease|y @w d5-7|Progressive breathlessness worse with vasodilator|Crackles|CT: septal lines;Low gas transfer|Transplant referral|Pulmonary oedema with vasodilators > caution
 Hepatopulmonary syndrome|m M @w d3-5|Breathless sitting up, better lying down;cirrhosis|Clubbing;Spider naevi|Bubble echo: delayed bubbles;PaO2 falls upright|Oxygen;Liver transplant assessment|Hypoxia > review
 Portopulmonary hypertension|m @w d3-5|Breathless with cirrhosis|Loud P2|Right heart catheter: raised pressure|Pulmonary vasodilator;Transplant assessment|Right heart failure > review
