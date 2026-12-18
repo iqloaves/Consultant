@@ -52,6 +52,32 @@ const SYS_DEFAULTS = {
 
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const list = (s) => (s || '').split(';').map((x) => x.trim()).filter(Boolean);
+// A test written without its result gets a result line that still teaches:
+// "None" is dropped, a clinical diagnosis says so, a tissue test confirms, and
+// after a procedure a test is a check against the patient's baseline.
+const CLIN_RE = /^clinical( diagnosis| assessment| examination| picture)?(\s*\(.*\))?$/i;
+// "CRP normal" carries its own result: split it rather than call it abnormal
+const RESULT_END_RE = /^(.+?)\s+(normal(?:ly)?|negative|positive|raised|high|low|elevated|reduced|absent|present|unremarkable|clear|(?:may be|often|usually) .+)$/i;
+const RESULT_WORD_RE = /\b(normal|negative|positive|raised|elevated|reduced|absent|unremarkable)\b/i;
+const TISSUE_RE = /biopsy|histology|cytology|genetic|culture|serology|antibod/i;
+function testPairs(ix, postop) {
+  const out = [];
+  for (const x of ix) {
+    if (/^none$/i.test(x)) continue;
+    const i = x.indexOf(':');
+    if (i > 0) {
+      const t = x.slice(0, i).trim(), r = x.slice(i + 1).trim();
+      out.push(CLIN_RE.test(t) ? ['Clinical assessment', r] : [t, r]);
+    } else if (RESULT_END_RE.test(x)) { const m = x.match(RESULT_END_RE); out.push([m[1].trim(), m[2].trim()]); }
+    else if (RESULT_WORD_RE.test(x)) out.push([x, 'As described: this finding is part of the picture']);
+    else if (CLIN_RE.test(x)) out.push(['Clinical assessment', 'History and examination are typical; no single test confirms it']);
+    else if (TISSUE_RE.test(x)) out.push([x, 'Confirms the diagnosis']);
+    else if (postop) out.push([x, 'Checked after the procedure and compared with the baseline']);
+    else out.push([x, 'Abnormal, in keeping with the diagnosis']);
+  }
+  return out.length ? out : [['Clinical assessment', postop ? 'Observations and wound checks guide care after the procedure' : 'History and examination are typical; no single test confirms it']];
+}
+
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const hash = (s) => { let x = 2166136261; for (let i = 0; i < s.length; i++) x = Math.imul(x ^ s.charCodeAt(i), 16777619); return x >>> 0; };
 
@@ -135,7 +161,7 @@ export function parseLite(src, fileSys) {
       for (const t of sec.rx ? list(sec.rx) : [kid ? 'Paracetamol 15 mg/kg PO 6-hourly as needed for pain or fever' : 'Paracetamol 1 g PO 6-hourly as needed for pain']) { const o = parseOrder(t); if (o) orders.push(o); }
     }
     const examPairs = ex.map((x) => { const i = x.indexOf(':'); return i > 0 && i < 28 ? [x.slice(0, i).trim(), x.slice(i + 1).trim()] : ['Examination', x]; });
-    const ixPairs = ix.map((x) => { const i = x.indexOf(':'); return i > 0 ? [x.slice(0, i).trim(), x.slice(i + 1).trim()] : [x, 'Abnormal']; });
+    const ixPairs = testPairs(ix, /^After /.test(name));
     const sysKey = sec.sys;
     const defs = SYS_DEFAULTS[sysKey] || SYS_DEFAULTS.immune;
     const priority = pri || sec.pri || `Assess ABCDE, start ${mx[0] ? mx[0].charAt(0).toLowerCase() + mx[0].slice(1) : 'treatment'} and escalate any deterioration`;
