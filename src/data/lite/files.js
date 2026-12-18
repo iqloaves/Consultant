@@ -7,6 +7,8 @@ import endo from './endo.js';
 import neuro from './neuro.js';
 import heme from './heme.js';
 import infect from './infect.js';
+import ortho from './ortho.js';
+import rheum from './rheum.js';
 
 export const FILES = [
   ['cardio', cardio],
@@ -17,4 +19,6 @@ export const FILES = [
   ['neuro', neuro],
   ['heme', heme],
   ['infect', infect],
+  ['msk', ortho],
+  ['msk', rheum],
 ];
