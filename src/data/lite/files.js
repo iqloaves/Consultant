@@ -51,6 +51,7 @@ import adr2 from './adr2.js';
 import eye3 from './eye3.js';
 import ortho3 from './ortho3.js';
 import rare2 from './rare2.js';
+import rare3 from './rare3.js';
 
 export const FILES = [
   ['cardio', cardio],
@@ -105,4 +106,5 @@ export const FILES = [
   ['neuro', eye3],
   ['msk', ortho3],
   ['renal', rare2],
+  ['heme', rare3],
 ];
