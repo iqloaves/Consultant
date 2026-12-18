@@ -56,6 +56,7 @@ import trauma2 from './trauma2.js';
 import obs3 from './obs3.js';
 import endo3 from './endo3.js';
 import skin4 from './skin4.js';
+import tox3 from './tox3.js';
 
 export const FILES = [
   ['cardio', cardio],
@@ -115,4 +116,5 @@ export const FILES = [
   ['repro', obs3],
   ['endo', endo3],
   ['skin', skin4],
+  ['neuro', tox3],
 ];
