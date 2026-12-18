@@ -27,7 +27,7 @@ import { runMemo, memoSummary } from './ui/memo.js';
 import { runDrugTest, drugSummary } from './ui/drugtest.js';
 import { VALUES } from './data/values.js';
 import { scenarioCount } from './sim/scenarios.js';
-import { dxCount } from './data/diagnoses.js';
+import { loadLite, liteReady, onLite, POOL, conditionCount } from './sim/pool.js';
 import { GENERIC_COUNT, PREPARATION_COUNT } from './data/formulary/index.js';
 import { didYouKnow, didYouKnowFor, fromAnswer as masteryFromAnswer, summary as masterySummary, allPlans } from './sim/mastery.js';
 import { getBank, selectItems, MODULES, DIFF, setScope, setDiffMix, inScope, PATHWAY_SCOPE, buildBankInBackground, bankTotalHint, bankCasesHint, onBankReady } from './data/questions/bank.js';
@@ -35,7 +35,6 @@ import { CaseManager, condById } from './sim/cases.js';
 import { Encounters } from './sim/encounter.js';
 import { PROCEDURES } from './data/procedures.js';
 import * as MG from './sim/minigames.js';
-import { ALL_CONDITIONS } from './data/questions/genClinical.js';
 import { DRUGS } from './data/drugs.js';
 import { mulberry, shuffle, pick } from './data/questions/common.js';
 
@@ -99,10 +98,11 @@ class Game {
     // the question bank finishes building in the background while the menu shows,
     // then newly painted scenery is saved so the next load is quicker
     buildBankInBackground();
+    loadLite(); // the thousands of ward conditions arrive while the menu shows
     watchNetwork();
     setTimeout(() => { this.texSave = saveTextureCache(); }, 4000);
     if (params.get('autostart') === '1') return this.quickStart();
-    mainMenu({ hasSave: !!saved, bankTotal: bankTotalHint(), stats: this.menuStats(), career: saved ? this.careerSnapshot(saved) : null, onBank: onBankReady, onContinue: () => this.startGame(false), onNew: () => this.newCareer(), onSettings: () => this.settingsQuick() });
+    mainMenu({ hasSave: !!saved, bankTotal: bankTotalHint(), stats: this.menuStats(), onStats: (fn) => onLite(() => { this._scn = null; fn(this.menuStats()); }), career: saved ? this.careerSnapshot(saved) : null, onBank: onBankReady, onContinue: () => this.startGame(false), onNew: () => this.newCareer(), onSettings: () => this.settingsQuick() });
     addEventListener('pointerdown', () => audio.init(), { once: true });
     // full screen + landscape is handled by core/fullscreen.js on the first tap
     const tip = fullscreenTip(); if (tip) setTimeout(() => toast(`📱 ${tip}`, 'info', 9000), 1500);
@@ -115,7 +115,7 @@ class Game {
 
   /** What the game holds, counted from the data itself (never out of date). */
   menuStats() {
-    return { cases: bankCasesHint(), plans: allPlans().length, drugs: GENERIC_COUNT, preps: PREPARATION_COUNT, scenarios: (this._scn ??= scenarioCount(ALL_CONDITIONS)), diagnoses: dxCount(), values: VALUES.length, procedures: Object.keys(PROCEDURES).length };
+    return { cases: bankCasesHint(), plans: allPlans().length, drugs: GENERIC_COUNT, preps: PREPARATION_COUNT, scenarios: (this._scn ??= scenarioCount(POOL)), conditions: conditionCount(), poolReady: liteReady(), values: VALUES.length, procedures: Object.keys(PROCEDURES).length };
   }
   /** Your own career at a glance, from the save. */
   careerSnapshot(S) {
@@ -141,6 +141,12 @@ class Game {
   }
 
   startGame(fresh) {
+    // the ward needs the whole condition pool (saved patients may have any of them)
+    if (!liteReady()) {
+      toast('⏳ Loading the ward’s conditions…', 'info', 5000);
+      loadLite().then(() => this.startGame(fresh));
+      return;
+    }
     const S = store.state;
     setScope(S.career); setDiffMix(S.settings.diffMix || 'random');
     audio.init(); audio.setVolume(S.settings.volume);
@@ -480,7 +486,7 @@ class Game {
   openDaily() { const m = modal({ title: 'Condition of the day', icon: '🗓️' }); renderDaily(this, m.body); m.foot.append(h('button.btn', { onclick: () => m.close() }, 'Close')); }
   eat() { const S = store.state; store.advance(30); S.energy = Math.min(100, S.energy + 35); audio.notify(); toast(`🍲 You cooked and ate a healthy meal. +35 energy. 🥗 Nutrition pearl: ${pick(mulberry(Date.now() % 1e6), NUTRITION)}`, 'good', 9000); }
   async documentary() {
-    const r = mulberry(Date.now() % 1e6); const c = pick(r, ALL_CONDITIONS);
+    const r = mulberry(Date.now() % 1e6); const c = pick(r, POOL);
     const m = modal({ title: `Documentary: ${c.name}`, icon: '📺' });
     m.body.append(h('p', { style: { lineHeight: 1.7 } }, `Tonight’s programme follows a patient with ${c.name}. “${c.cc}” The team notices ${c.clue}. ${c.timeline}`), h('div.explain', h('b', 'Key management: '), c.mx.slice(0, 3).join('; ')));
     m.foot.append(h('button.btn.primary', { onclick: async () => { m.close(); await bankWait(); store.advance(45); store.state.energy = Math.min(100, store.state.energy + 10); this.runModule(null, { items: selectItems({ cond: c.id, n: 4, seed: 'doc' + Date.now() }), title: `Quick quiz: ${c.name}` }); } }, 'Quiz me on it'));

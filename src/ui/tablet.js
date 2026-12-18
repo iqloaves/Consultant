@@ -9,7 +9,8 @@ import { DRUGS, SYSTEM_NAMES, findDrug } from '../data/drugs.js';
 import { FORMULARY, FORMULARY_SYS, PREPARATION_COUNT } from '../data/formulary/index.js';
 import { LABS, RHYTHMS } from '../data/labs.js';
 import { PROCEDURES } from '../data/procedures.js';
-import { ALL_CONDITIONS, vitalsText } from '../data/questions/genClinical.js';
+import { vitalsText } from '../data/questions/genClinical.js';
+import { POOL, asPlan } from '../sim/pool.js';
 import { CAREPLANS, CP_SYSTEMS, normFor } from '../data/careplans/index.js';
 import { condById } from '../sim/cases.js';
 import { drawStrip } from './ecg.js';
@@ -156,10 +157,10 @@ function library(g, body) {
   body.append(h('h2', 'Clinical Library'), h('p.small.mute', 'Educational reference. Always follow local protocols and current product information.'), sub, h('div', { style: { height: '12px' } }), area);
   stop = drugsView(area);
 }
-function listDetail(area, items, label, render) {
+function listDetail(area, items, label, render, search) {
   const q = h('input.input', { placeholder: 'Search…' }); const list = h('div.lib-items'); const det = h('div.card', { style: { overflow: 'auto', maxHeight: '64vh' } });
   let stopper = null;
-  const draw = () => { list.innerHTML = ''; const t = q.value.toLowerCase(); items.filter((x) => label(x).toLowerCase().includes(t)).forEach((x) => { const b = h('button', { onclick: () => { [...list.children].forEach((y) => y.classList.remove('on')); b.classList.add('on'); det.innerHTML = ''; if (stopper) stopper(); stopper = render(x, det); } }, label(x)); list.append(b); }); };
+  const draw = () => { list.innerHTML = ''; const t = q.value.toLowerCase(); const hits = items.filter((x) => (x._lc ??= (search ? search(x) : label(x)).toLowerCase()).includes(t)); hits.slice(0, 250).forEach((x) => { const b = h('button', { onclick: () => { [...list.children].forEach((y) => y.classList.remove('on')); b.classList.add('on'); det.innerHTML = ''; if (stopper) stopper(); stopper = render(x, det); } }, label(x)); list.append(b); }); if (hits.length > 250) list.append(h('div.small.mute', { style: { padding: '8px' } }, `Showing 250 of ${hits.length.toLocaleString()} — type to search by name or specialty.`)); };
   q.oninput = draw; draw();
   area.append(h('div.lib-list', h('div.col', q, list), det));
   list.firstChild?.click();
@@ -180,16 +181,17 @@ const drugsView = (area) => listDetail(area, [...DRUGS].sort((a, b) => a.n.local
   det.append(h('h3', d.n, d.ha ? h('span.tag.d4', { style: { marginLeft: '8px' } }, 'HIGH-ALERT') : null), h('div.small.mute', `${d.c} · ${SYSTEM_NAMES[d.s]}`), h('dl.kv', { style: { marginTop: '12px' } },
     ...[['Indications', d.ind], ['Hallmark adverse effects', d.ae], ['Before giving', d.pre], ['Monitor', d.mon], ['Antidote / reversal', d.ant], ['Teaching', d.teach], ['Contraindications', d.ci], ['Interactions', d.int.map((x) => `${x[0]} → ${x[1]}`).join('; ')], ['Typical dose', `${d.dose} (${d.route})`]].filter((x) => x[1]).flatMap(([k, v]) => [h('dt', k), h('dd', v)])));
 });
-const condView = (area) => listDetail(area, [...ALL_CONDITIONS].sort((a, b) => a.name.localeCompare(b.name)), (c) => c.name, (c, det) => {
-  det.append(h('h3', c.name), h('div.small.mute', `${SYSTEM_NAMES[c.sys] || c.sys} · usual stay ${c.los[0]}–${c.los[1]} days`), h('dl.kv', { style: { marginTop: '12px' } },
+const condView = (area) => listDetail(area, [...POOL].sort((a, b) => a.name.localeCompare(b.name)), (c) => c.name, (c, det) => {
+  det.append(h('h3', c.name), h('div.small.mute', `${c.spec || SYSTEM_NAMES[c.sys] || c.sys} · usual stay ${c.los[0]}–${c.los[1]} days`), h('dl.kv', { style: { marginTop: '12px' } },
     ...[['Typical complaint', `"${c.cc}"`], ['Key clue', c.clue], ['Differentials', c.ddx.join(', ')], ['Investigations', c.ix.map((x) => `${x[0]}: ${x[1]}`).join(' · ')], ['Priority', c.priority], ['Management', c.mx.join(' · ')], ['Nursing', c.nursing.join(' · ')], ['Complications', c.comps.map((x) => `${x[0]} → ${x[2]}`).join(' · ')], ['Teaching', c.teach.join(' · ')], ['Timeline', c.timeline]].flatMap(([k, v]) => [h('dt', k), h('dd', v)])));
-});
+}, (c) => `${c.name} ${c.spec || ''}`);
 // Care plans for every condition: the catalogue plus the simulated ward conditions
 const normOf = (t) => normFor(t) || normFor(t.replace(/^(serum|random|high-sensitivity|12-lead|arterial|capillary)\s+/i, '').replace(/^\w/, (x) => x.toUpperCase()));
 let PLANS = null;
 const plans = () => PLANS || (PLANS = [
   ...CAREPLANS.map((c) => ({ name: c.n, sys: CP_SYSTEMS[c.s], f: c.f, v: c.v, dx: `${c.dx[0]} → ${c.dx[1]}`, tests: c.t, ro: c.ro, nd: c.nd, i: c.i, m: c.m, e: c.e, comps: c.c, ed: c.ed })),
-  ...ALL_CONDITIONS.map((c) => ({ name: c.name, sys: SYSTEM_NAMES[c.sys] || c.sys, f: c.clue, v: vitalsText(c.vit), dx: c.clue, tests: c.ix, ro: c.ddx.map((d) => [d, `Favour ${c.name.toLowerCase()} when: ${c.clue}`]), nd: [c.priority], i: c.nursing, m: c.mx, e: c.comps.map((x) => [`${x[0]} — ${x[1]}`, x[2]]), comps: c.comps.map((x) => x[0]).join(', '), ed: c.teach, los: c.los })),
+  ...POOL.filter((c) => !c.lite).map((c) => ({ name: c.name, sys: SYSTEM_NAMES[c.sys] || c.sys, f: c.clue, v: vitalsText(c.vit), dx: c.clue, tests: c.ix, ro: c.ddx.map((d) => [d, `Favour ${c.name.toLowerCase()} when: ${c.clue}`]), nd: [c.priority], i: c.nursing, m: c.mx, e: c.comps.map((x) => [`${x[0]} — ${x[1]}`, x[2]]), comps: c.comps.map((x) => x[0]).join(', '), ed: c.teach, los: c.los })),
+  ...POOL.filter((c) => c.lite).map((c) => asPlan(c, vitalsText, SYSTEM_NAMES[c.sys] || c.sys)),
 ].sort((a, b) => a.name.localeCompare(b.name)));
 const planView = (area) => listDetail(area, plans(), (c) => c.name, (c, det) => {
   const sec = (t, ...kids) => [h('h4', { style: { margin: '14px 0 6px' } }, t), ...kids];
@@ -202,7 +204,7 @@ const planView = (area) => listDetail(area, plans(), (c) => c.name, (c, det) => 
     ...sec('Tests — expected vs normal', table), ...sec('Ruling out differentials', ul(c.ro.map(([d, w]) => `${d}: ${w}`))),
     ...sec('Nursing diagnoses / priority', ul(c.nd)), ...sec('Nursing interventions', ul(c.i)), ...sec('First-line management', ul(c.m)),
     ...sec('If this happens… do this', ul(c.e.map(([ev, a]) => h('span', h('b', ev), ' → ', a)))), ...sec('Complications to watch', h('p', c.comps)), ...sec('Discharge teaching', ul(c.ed)));
-});
+}, (c) => `${c.name} ${c.sys}`);
 const labsView = (area) => listDetail(area, LABS, (l) => l[0], (l, det) => { det.append(h('h3', l[0]), h('dl.kv', h('dt', 'Reference'), h('dd', `${l[2]}–${l[3]} ${l[1]}`), h('dt', 'Low'), h('dd', l[5]), h('dt', 'High'), h('dd', l[6]), h('dt', 'Nursing'), h('dd', l[7]))); });
 const rhythmView = (area) => listDetail(area, RHYTHMS, (r) => r.name, (r, det) => { const c = h('canvas.ecg-canvas'); det.append(h('h3', r.name), c, h('dl.kv', h('dt', 'Rate'), h('dd', r.hr[1] ? `${r.hr[0]}–${r.hr[1]}/min` : '—'), h('dt', 'Regularity'), h('dd', r.regular ? 'Regular' : 'Irregular'), h('dt', 'P waves'), h('dd', r.p), h('dt', 'QRS'), h('dd', r.qrs), h('dt', 'Action'), h('dd', r.action), h('dt', 'Drug/therapy'), h('dd', r.drug))); let s = null; requestAnimationFrame(() => (s = drawStrip(c, r.id, (r.hr[0] + r.hr[1]) / 2 || 0, 3))); return () => s?.(); });
 const procView = (area) => listDetail(area, Object.values(PROCEDURES), (p) => p.name, (p, det) => { det.append(h('h3', p.name), h('ol', { style: { lineHeight: 1.7, paddingLeft: '18px' } }, p.steps.map((s) => h('li', s))), h('div.explain', h('b', 'Check: '), p.check[0], ' → ', p.check[1][p.check[2]])); });

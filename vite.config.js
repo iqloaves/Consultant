@@ -40,6 +40,7 @@ export default defineConfig({
     // browser fetches the pieces in parallel on the first visit.
     rollupOptions: { output: { manualChunks(id) {
       if (id.includes('node_modules/three')) return 'engine';
+      if (id.includes('/src/data/lite/')) return 'conditions'; // loaded after the menu shows
       if (id.includes('/src/data/questions/')) return 'bank';
       if (id.includes('/src/data/')) return 'data';
       if (id.includes('/src/world/')) return 'world';
