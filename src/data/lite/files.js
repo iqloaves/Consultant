@@ -11,6 +11,9 @@ import ortho from './ortho.js';
 import rheum from './rheum.js';
 import obgyn from './obgyn.js';
 import peds from './peds.js';
+import psych from './psych.js';
+import skin from './skin.js';
+import eyeent from './eyeent.js';
 
 export const FILES = [
   ['cardio', cardio],
@@ -25,4 +28,7 @@ export const FILES = [
   ['msk', rheum],
   ['repro', obgyn],
   ['resp', peds],
+  ['psych', psych],
+  ['skin', skin],
+  ['skin', eyeent],
 ];
