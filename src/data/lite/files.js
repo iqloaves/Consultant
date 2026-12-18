@@ -59,6 +59,7 @@ import skin4 from './skin4.js';
 import tox3 from './tox3.js';
 import renheme from './renheme.js';
 import peds4 from './peds4.js';
+import cardio3 from './cardio3.js';
 
 export const FILES = [
   ['cardio', cardio],
@@ -121,4 +122,5 @@ export const FILES = [
   ['neuro', tox3],
   ['renal', renheme],
   ['infect', peds4],
+  ['cardio', cardio3],
 ];
