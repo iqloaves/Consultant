@@ -49,6 +49,9 @@ export class Store {
       const base = newState(s.profile);
       this.state = { ...base, ...s, v: 1, stats: { ...base.stats, ...s.stats }, settings: { ...base.settings, ...s.settings }, flags: { ...base.flags, ...s.flags } };
       if (s.ladder !== 2) migrateLadder(this.state);
+      // Nurse Lite has closed: its players continue on Nurse Plus with every
+      // rank, XP point, statistic and mastery record kept as it was
+      if (this.state.career === 'nurselite') { this.state.career = 'nurse'; this.state.flags.fromLite = true; }
       this.seenSet = new Set(this.state.seen || []);
       if (key !== SAVE_KEY) { this.restored = key; this.save(); }
       return this.state;

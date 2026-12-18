@@ -62,7 +62,7 @@ export function mainMenu({ hasSave, bankTotal, stats = {}, career = null, onBank
     onStats?.((s) => { condNum.textContent = fmt(s.conditions); scnNum.textContent = fmt(s.scenarios); planNum.textContent = fmt(s.plans); });
     const el = h('div.screen.dim', h('div.menu',
       h('div.hero', h('div.logo', h('div.cross'), h('h1', 'Become A ', h('span', 'Consultant'))),
-        h('p', 'A 3D clinical career simulator. Start as a BNSc graduate on the Nurse Plus or Nurse Lite pathway and climb a unified international ladder to Nurse Consultant — by clerking real cases, catching medication errors, performing procedures and mastering an exam-grade question bank.'),
+        h('p', 'A 3D clinical career simulator. Start as a BNSc graduate on the Nurse Plus pathway and climb a unified international ladder to Nurse Consultant — by clerking real cases, catching medication errors, performing procedures and mastering an exam-grade question bank.'),
         h('div.pill-stats', qPill, cPill, condPill, scnPill, planPill, h('div', h('b', (stats.drugs ?? 0).toLocaleString()), `medicines (${(stats.preps ?? 0).toLocaleString()} preparations)`), h('div', h('b', stats.values ?? '—'), 'values & authorities to memorise'), h('div', h('b', stats.procedures ?? '—'), 'procedures'), h('div', h('b', NURSE_RANKS.length), 'unified ranks'), h('div', h('b', '4'), 'difficulty tiers, interleaved')),
         career ? h('div.career-card', h('div', h('b', career.name), h('span.mute', ` · ${career.rank} · day ${career.day}`)),
           h('div.pill-stats.mini', ...career.rows.map(([k, v]) => h('div', h('b', v), k)))) : null,
@@ -82,12 +82,12 @@ export function pathwayScreen() {
     const grid = h('div.grid');
     for (const c of CAREERS) {
       const card = h(`div.path${c.open ? '.open' : '.locked'}`, h('div.ic', c.icon), h('h3', c.name), h('div.small', { style: { color: c.color, fontWeight: 700 } }, c.tagline), h('p.small.mute', { style: { margin: 0, lineHeight: 1.5 } }, c.desc),
-        c.ranks.length ? h('div.small.mute', `${c.ranks.length} ranks${c.open ? '' : ' (prepared)'}`) : null);
-      card.onclick = () => { if (!c.open) { audio.wrong(); toast(`${c.name} unlocks soon. Nurse Plus and Nurse Lite are open now.`, 'warn'); return; } audio.click(); el.remove(); resolve(c.id); };
+        c.lockMsg ? h('div.small', { style: { fontWeight: 700 } }, '🔒 Unavailable') : c.ranks.length ? h('div.small.mute', `${c.ranks.length} ranks${c.open ? '' : ' (prepared)'}`) : null);
+      card.onclick = () => { if (!c.open) { audio.wrong(); toast(c.lockMsg || `${c.name} unlocks soon. Nurse Plus is open now.`, 'warn'); return; } audio.click(); el.remove(); resolve(c.id); };
       grid.append(card);
     }
     const ladder = h('div.ladder', NURSE_RANKS.map((r, i) => h('div', h('b', i), r.title)));
-    const el = h('div.screen.dim', h('div.panel.paths', h('h2', 'Choose your pathway'), h('p.mute', 'Nurse Plus (full medical-doctor depth) and Nurse Lite (exam-complete, less depth) are open now. Both climb the same demanding ladder to Nurse Consultant — promotion is earned, never given. Other career fields unlock soon.'), grid,
+    const el = h('div.screen.dim', h('div.panel.paths', h('h2', 'Choose your pathway'), h('p.mute', 'Nurse Plus (full medical-doctor depth, every exam covered) is open now. It climbs a demanding ladder to Nurse Consultant: promotion is earned, never given. Nurse Lite is closed. Other career fields unlock soon.'), grid,
       h('h3', { style: { marginTop: '22px' } }, 'The unified nursing ladder'), h('p.small.mute', 'Merged from Nigerian, US, Canadian, UK and Australian nursing structures. Entry: BNSc graduate.'), ladder));
     document.getElementById('ui').append(el);
   });
