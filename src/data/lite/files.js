@@ -20,6 +20,7 @@ import onc2 from './onc2.js';
 import infect2 from './infect2.js';
 import adr from './adr.js';
 import postop from './postop.js';
+import trauma from './trauma.js';
 
 export const FILES = [
   ['cardio', cardio],
@@ -43,4 +44,5 @@ export const FILES = [
   ['infect', infect2],
   ['immune', adr],
   ['gi', postop],
+  ['msk', trauma],
 ];
