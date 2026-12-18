@@ -28,7 +28,7 @@ const AGES = {
 };
 const UNITS = { w: 'ward', i: 'icu', e: 'er', m: 'maternity', p: 'peds' };
 const ROUTES = 'PO|IV|IM|SC|SL|PR|INH|NEB|TOP|NG|PV|IO|EYE|EAR|NASAL|BUCCAL|IT|TD|IVI|ID|INTRAVITREAL|INTRA-ARTICULAR';
-const ORDER_RE = new RegExp(`^([A-Za-z][A-Za-z0-9\\-/(), ]*?) ((?:\\d|0\\.)[\\d.,/–-]*\\s?(?:mg|g|mcg|micrograms?|units?|mL|mmol|%|nanograms?|million units|drops?|puffs?|sachets?|tablets?)?(?:/kg|/m²|/h|/day|/min)*(?:/(?:kg|h|day|min))?) (${ROUTES})\\b\\s*(.*)$`);
+const ORDER_RE = new RegExp(`^([A-Za-z][A-Za-z0-9\\-/(),.% ]*?) ((?:\\d|0\\.)[\\d.,/–-]*\\s?(?:mg|g|mcg|micrograms?|units?|mL|L|mmol|%|nanograms?|million units|drops?|puffs?|sachets?|tablets?)?(?:/kg|/m²|/h|/day|/min)*(?:/(?:kg|h|day|min))?) (${ROUTES})\\b\\s*(.*)$`);
 const NORMAL = { hr: 78, sbp: 122, dbp: 76, rr: 16, t: 36.8, spo2: 97 };
 const CHILD = { hr: 110, sbp: 100, dbp: 62, rr: 24, t: 36.8, spo2: 98 };
 const BABY = { hr: 140, sbp: 75, dbp: 45, rr: 40, t: 36.9, spo2: 97 };

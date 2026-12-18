@@ -14,6 +14,7 @@ import peds from './peds.js';
 import psych from './psych.js';
 import skin from './skin.js';
 import eyeent from './eyeent.js';
+import tox from './tox.js';
 
 export const FILES = [
   ['cardio', cardio],
@@ -31,4 +32,5 @@ export const FILES = [
   ['psych', psych],
   ['skin', skin],
   ['skin', eyeent],
+  ['immune', tox],
 ];
