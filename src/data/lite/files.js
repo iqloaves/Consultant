@@ -36,6 +36,7 @@ import onc3 from './onc3.js';
 import fract from './fract.js';
 import congen from './congen.js';
 import eye2 from './eye2.js';
+import skin3 from './skin3.js';
 
 export const FILES = [
   ['cardio', cardio],
@@ -75,4 +76,5 @@ export const FILES = [
   ['msk', fract],
   ['immune', congen],
   ['skin', eye2],
+  ['skin', skin3],
 ];
