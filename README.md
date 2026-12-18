@@ -47,7 +47,7 @@ URL options:
 - Procedural characters act out walking, typing, talking, reaching, procedures, CPR and waving. Patients lie in beds, cots and stretchers with live bedside monitors.
 
 ### Patient care, acted out
-- Patients with conditions picked at random (32,500+ conditions across adult, maternal, paediatric, mental health and emergency care) are admitted into real beds. **Every patient is their own case**: a severity (mild, moderate or severe) sets how far their observations are from normal and how long they need in hospital, and each has their own weight, long-term medicines and allergy.
+- Patients with conditions picked at random (5,000+ distinct conditions across every specialty: adult, surgical and post-operative, maternal, paediatric, mental health and emergency care) are admitted into real beds. **Every patient is their own case**: a severity (mild, moderate or severe) sets how far their observations are from normal and how long they need in hospital, and each has their own weight, long-term medicines and allergy.
 - **Realistic discharge.** A patient goes home only once they have had the days their illness and severity need (within the condition's usual stay) and recovery is on target with no active complication. Extra care cannot turn a six-day stay into two days, even at 4 game days per real day. If a patient is **not improving**, the stay is extended with the reason (a complication still active, patchy care, or slower recovery than expected), a senior review is asked for, and the review teaches how to find the reason. If they still do not improve, or a complication is left untreated for two days, they are **moved to intensive care** (or a high-dependency team) and leave your list.
 - **Constant observations.** A patient's observations are set once per hospital day and are the same on the monitor, the chart, the medicine round and every question until the next day. Only a complication changes them, and then to the numbers its own description gives. Hold-parameter checks on the medicine round agree with the charted numbers, and the patient's long-term medicines, weight, date of birth and hospital number never change.
 - **Admission**:
@@ -104,8 +104,8 @@ URL options:
 - In the game, a banner says when you are **offline or on a very slow connection**. Progress is saved on the device and play continues.
 - If you open practice before the question bank has finished building, a **Please wait** card (with a "Did you know?") shows while it finishes, instead of the screen freezing.
 
-### Conditions (32,500+)
-Every patient has one of 32,500+ conditions, each a specific diagnosis, shown with the results after clerking. It records details such as:
+### Conditions (5,000+ distinct diseases and care plans)
+Every patient has one of 5,000+ distinct conditions. Each is a separate disease or post-operative care plan, never an age or population variant of another. They span every specialty, rare diseases and syndromes included, and each has its own history, examination, tests, treatment, complications, nursing priority and teaching (`src/data/lite/`). The diagnosis is shown with the results after clerking, with details such as:
 - the organism grown and its resistance
 - the cause, stage or grade, and scores (CURB-65, NIHSS, Forrest, Child–Pugh, CHA₂DS₂-VASc and others)
 - the site, the complication and the treatment given
@@ -148,8 +148,8 @@ Every part of the game teaches, and every answer has a reason.
   - the loading screen rotates clinical pearls
   - "Did you know?" now also draws on the values bank and the formulary
 
-### Ward scenarios (61,000+ realistic combinations)
-Each new patient has one of the 32,500+ conditions plus a scenario (`src/sim/scenarios.js`):
+### Ward scenarios (6,400,000+ realistic combinations)
+Each new patient has one of the 5,000+ distinct conditions plus a scenario (`src/sim/scenarios.js`):
 - **What started it**: matched to the body system, and fixed where the history already names the cause. For example, sepsis after bowel surgery, a hip fracture from a night-time fall, a burn from a house fire.
 - **Background**: other long-term conditions and the medicines that go with them. Backgrounds that would repeat the condition itself are left out.
 - **Circumstances**: living alone, caring for someone, needing an interpreter, and so on.
@@ -215,7 +215,7 @@ The hospital is staffed by a full multidisciplinary team, men and women in every
   - emergencies and resuscitation: recognition, first action, emergency drugs and doses, next steps and pitfalls
   - contraindications to procedures, positions, vaccines and drugs
   - nursing diagnosis and care planning (NANDA-I taxonomy style) with NIC/NOC-style interventions and outcomes, ICD-11 classification and SNOMED CT terminology
-  - conditions and care plans for 238 conditions across every body system (184 catalogue plans plus the simulated ward condition families): key features, typical vital signs, the confirming test, each test's expected abnormal result next to its normal range, ruling out differentials, nursing diagnoses, interventions, first-line management, condition-specific "if this happens, do this" events (the patient starts gasping, bleeds, seizes, becomes hypotensive…), complications and discharge teaching, plus an unfolding case for each condition
+  - conditions and care plans: the tablet's care plan catalogue holds 5,200+ plans (every one of the 5,000+ ward conditions is also a plan to master, plus 184 written-out catalogue plans). The bank's written-out questions cover 238 of them across every body system: key features, typical vital signs, the confirming test, each test's expected abnormal result next to its normal range, ruling out differentials, nursing diagnoses, interventions, first-line management, condition-specific "if this happens, do this" events (the patient starts gasping, bleeds, seizes, becomes hypotensive…), complications and discharge teaching, plus an unfolding case for each condition
   - correcting medication and clinical errors, error-prone abbreviations, lab results in context (how each result contributes to the patient's condition) and drug–lab monitoring
   - nursing and medical school syllabus: anatomy, physiology, biochemistry, genetics, microbiology, pathology, pharmacokinetics, nutrition, community and public health, research, clinical signs, fractures, investigations, surgery and specialties
   - clinical reasoning and diagnosis, management and prioritisation, situational judgement, patient education

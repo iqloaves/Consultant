@@ -64,7 +64,7 @@ After scrotal exploration|t M @w d1|Suspected torsion explored|Scrotal wound|Non
 After urethral meatotomy|c M @w d1|Narrow urethral opening|Normal|None|Ointment|Restenosis > review|Voiding checks|Apply ointment to prevent narrowing
 After cystolitholapaxy|o M @w d1|Bladder stones crushed|Catheter|Stone analysis|Fluids|Bleeding > washout|Urine checks|Treat the cause of retention
 After bladder neck incision|m M @w d1|Bladder neck obstruction|Catheter|None|Catheter removal|Retrograde ejaculation > counselling|Voiding checks|Dry ejaculation is common
-After urolift|o M @w d1|Enlarged prostate|Normal|None|Analgesia|Retention > catheter|Voiding checks|Sexual function is preserved
+After prostatic urethral lift|o M @w d1|Enlarged prostate|Normal|None|Analgesia|Retention > catheter|Voiding checks|Sexual function is preserved
 After prostate artery embolisation|o M @w d1|Enlarged prostate|Groin site|None|Analgesia|Non-target embolisation > review|Voiding checks|Symptoms improve over weeks
 After brachytherapy for prostate cancer|o M @w d1|Seed implants|Perineum|None|Alpha-blocker|Retention > catheter|Voiding checks|Avoid close contact with pregnant women and children for 2 months
 After cryotherapy of the kidney|o @w d1|Small kidney tumour frozen|Puncture site|Haemoglobin|Analgesia|Bleeding > embolisation|Urine checks|Follow-up scans check success

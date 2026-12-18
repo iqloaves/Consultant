@@ -54,9 +54,11 @@ export function mainMenu({ hasSave, bankTotal, stats = {}, career = null, onBank
     onBank?.((b) => { qNum.textContent = fmt(b.stats.total); const nc = b.stats.byType?.case || 0; if (nc) { cNum.textContent = fmt(nc); cPill.style.display = ''; } });
     // distinct conditions, the scenarios they make and the plans to master: counted again
     // once the full condition pool has loaded in the background
+    // until then show a placeholder, never the small core-only counts
     const [condPill, condNum] = pill(stats.conditions || 0, 'distinct conditions');
     const [scnPill, scnNum] = pill(stats.scenarios || 0, 'ward scenarios');
     const [planPill, planNum] = pill(stats.plans || 0, 'care plans to master');
+    if (!stats.poolReady) for (const b of [condNum, scnNum, planNum]) b.textContent = '…';
     onStats?.((s) => { condNum.textContent = fmt(s.conditions); scnNum.textContent = fmt(s.scenarios); planNum.textContent = fmt(s.plans); });
     const el = h('div.screen.dim', h('div.menu',
       h('div.hero', h('div.logo', h('div.cross'), h('h1', 'Become A ', h('span', 'Consultant'))),
