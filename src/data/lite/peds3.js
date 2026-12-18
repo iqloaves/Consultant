@@ -9,7 +9,6 @@ export default `
 @teach How to spot breathing difficulty;Fever and fluid advice
 @pri Support breathing and hydration and treat the cause
 @rx Paracetamol 15 mg/kg PO 6-hourly
-Croup (laryngotracheobronchitis)|k @p d0-1|Barking cough and stridor at night|Stridor at rest|Clinical|Dexamethasone 0.15 mg/kg PO;Nebulised adrenaline if severe|Respiratory failure > airway team
 Spasmodic croup|k @p d0-1|Recurrent sudden night-time croup without fever|Stridor|Clinical|Dexamethasone|Recurrence > review
 Recurrent croup with subglottic stenosis|k @p d2-4|Repeated croup after neonatal intubation|Biphasic stridor|Airway endoscopy|Laser or reconstruction|Airway obstruction > review
 Bronchiolitis in an ex-preterm infant|i @p d3-7|Coughing and poor feeding at 2 months;born at 30 weeks|Recession;Crackles|NPA: RSV|Oxygen;Nasogastric feeds|Apnoea > monitor

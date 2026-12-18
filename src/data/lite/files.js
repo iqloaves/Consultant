@@ -43,6 +43,7 @@ import med4 from './med4.js';
 import psych3 from './psych3.js';
 import immtox from './immtox.js';
 import peds3 from './peds3.js';
+import postop2 from './postop2.js';
 
 export const FILES = [
   ['cardio', cardio],
@@ -89,4 +90,5 @@ export const FILES = [
   ['psych', psych3],
   ['immune', immtox],
   ['resp', peds3],
+  ['gi', postop2],
 ];
