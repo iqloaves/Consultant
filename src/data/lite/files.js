@@ -39,6 +39,7 @@ import eye2 from './eye2.js';
 import skin3 from './skin3.js';
 import infect3 from './infect3.js';
 import med3 from './med3.js';
+import med4 from './med4.js';
 
 export const FILES = [
   ['cardio', cardio],
@@ -81,4 +82,5 @@ export const FILES = [
   ['skin', skin3],
   ['infect', infect3],
   ['cardio', med3],
+  ['renal', med4],
 ];
