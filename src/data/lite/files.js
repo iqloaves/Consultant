@@ -9,6 +9,8 @@ import heme from './heme.js';
 import infect from './infect.js';
 import ortho from './ortho.js';
 import rheum from './rheum.js';
+import obgyn from './obgyn.js';
+import peds from './peds.js';
 
 export const FILES = [
   ['cardio', cardio],
@@ -21,4 +23,6 @@ export const FILES = [
   ['infect', infect],
   ['msk', ortho],
   ['msk', rheum],
+  ['repro', obgyn],
+  ['resp', peds],
 ];
