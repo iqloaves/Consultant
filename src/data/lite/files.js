@@ -15,6 +15,8 @@ import psych from './psych.js';
 import skin from './skin.js';
 import eyeent from './eyeent.js';
 import tox from './tox.js';
+import genetic from './genetic.js';
+import onc2 from './onc2.js';
 
 export const FILES = [
   ['cardio', cardio],
@@ -33,4 +35,6 @@ export const FILES = [
   ['skin', skin],
   ['skin', eyeent],
   ['immune', tox],
+  ['immune', genetic],
+  ['onc', onc2],
 ];
