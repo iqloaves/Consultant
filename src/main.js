@@ -24,8 +24,10 @@ import { bankWait, watchNetwork } from './ui/netwait.js';
 import { findPath } from './sim/autowalk.js';
 import { initAsk } from './ui/ask.js';
 import { runMemo, memoSummary } from './ui/memo.js';
+import { runDrugTest, drugSummary } from './ui/drugtest.js';
 import { VALUES } from './data/values.js';
 import { scenarioCount } from './sim/scenarios.js';
+import { dxCount } from './data/diagnoses.js';
 import { GENERIC_COUNT, PREPARATION_COUNT } from './data/formulary/index.js';
 import { didYouKnow, didYouKnowFor, fromAnswer as masteryFromAnswer, summary as masterySummary, allPlans } from './sim/mastery.js';
 import { getBank, selectItems, MODULES, DIFF, setScope, setDiffMix, inScope, PATHWAY_SCOPE, buildBankInBackground, bankTotalHint, bankCasesHint, onBankReady } from './data/questions/bank.js';
@@ -113,13 +115,13 @@ class Game {
 
   /** What the game holds, counted from the data itself (never out of date). */
   menuStats() {
-    return { cases: bankCasesHint(), conditions: ALL_CONDITIONS.length, plans: allPlans().length, drugs: GENERIC_COUNT, preps: PREPARATION_COUNT, scenarios: (this._scn ??= scenarioCount(ALL_CONDITIONS)), values: VALUES.length, procedures: Object.keys(PROCEDURES).length };
+    return { cases: bankCasesHint(), conditions: ALL_CONDITIONS.length, plans: allPlans().length, drugs: GENERIC_COUNT, preps: PREPARATION_COUNT, scenarios: (this._scn ??= scenarioCount(ALL_CONDITIONS)), diagnoses: dxCount(), values: VALUES.length, procedures: Object.keys(PROCEDURES).length };
   }
   /** Your own career at a glance, from the save. */
   careerSnapshot(S) {
     const st = S.stats || {}; const ms = masterySummary(S); const R = NURSE_RANKS[S.rank] || NURSE_RANKS[0];
     return { name: S.profile?.name || 'Nurse', rank: R.short || R.title, day: S.day,
-      rows: [['questions answered', (st.answered || 0).toLocaleString()], ['accuracy', st.answered ? `${Math.round((st.correct / st.answered) * 100)}%` : '—'], ['patients home', st.discharged || 0], ['errors caught', st.errorsCaught || 0], ['plans mastered', `${ms.mastered}/${ms.total}`], ['values mastered', `${memoSummary(S).mastered}/${VALUES.length}`], ['shifts', st.shifts || 0]] };
+      rows: [['questions answered', (st.answered || 0).toLocaleString()], ['accuracy', st.answered ? `${Math.round((st.correct / st.answered) * 100)}%` : '—'], ['patients home', st.discharged || 0], ['errors caught', st.errorsCaught || 0], ['plans mastered', `${ms.mastered}/${ms.total}`], ['values mastered', `${memoSummary(S).mastered}/${VALUES.length}`], ['medicines mastered', `${drugSummary(S).mastered}/${drugSummary(S).total}`], ['shifts', st.shifts || 0]] };
   }
   settingsQuick() { const m = modal({ title: 'Settings', cls: 'narrow' }); const q = h('div.chips', ['low', 'medium', 'high', 'ultra'].map((k) => h('span.chip' + (this.world.engine.qualityName === k ? '.on' : ''), { onclick: (e) => { [...q.children].forEach((x) => x.classList.remove('on')); e.target.classList.add('on'); this.world.engine.setQuality(k); } }, k))); m.body.append(h('b', 'Graphics quality'), h('div', { style: { height: '8px' } }), q); }
 
@@ -187,7 +189,7 @@ class Game {
     addEventListener('beforeunload', () => this.autosave());
     this.started = true;
     // Compulsory every entry: study a set of values with their authorities, then pass the test
-    runMemo(store, () => this.enterWard(fresh), { title: fresh ? 'Before your first shift — values to memorise' : 'Values to memorise before you start' });
+    runMemo(store, () => runDrugTest(store, () => this.enterWard(fresh), { title: fresh ? 'Before your first shift — medicines to know' : 'Medicines to know before you start' }), { title: fresh ? 'Before your first shift — values to memorise' : 'Values to memorise before you start' });
   }
 
   enterWard(fresh) {

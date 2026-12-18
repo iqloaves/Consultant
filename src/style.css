@@ -503,6 +503,10 @@ html.calm .enc-body.turn > *, html.calm .rationale, html.calm .terms, html.calm 
 .memo-lead { line-height: 1.55; color: var(--mute); margin: 0 0 10px; }
 .memo-prog { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--mute); margin-bottom: 12px; }
 .memo-prog b { color: var(--text); }
+.dt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+.dt-card { font-size: 13px; line-height: 1.45; }
+.dt-row { display: grid; grid-template-columns: 118px 1fr; gap: 8px; padding-top: 4px; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+.dt-row b { color: var(--accent); font-size: 12px; }
 .memo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
 .memo-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: rgba(255, 255, 255, 0.04); display: flex; flex-direction: column; gap: 6px; }
 .memo-top { display: flex; justify-content: space-between; gap: 6px; align-items: center; }

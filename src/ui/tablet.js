@@ -114,6 +114,7 @@ function notes(p, c) {
     h('dt', 'Allergy'), h('dd', p.allergy || 'None known'), h('dt', 'Observations'), h('dd', `HR ${p.vit.hr}, BP ${p.vit.sbp}/${p.vit.dbp}, RR ${p.vit.rr}, T ${p.vit.t}, SpO₂ ${p.vit.spo2}%`)),
     p.status !== 'new' ? h('div.explain', h('b', 'Expected course: '), `${p.los ? `Home expected around hospital day ${p.los}${p.ext ? ` (extended by ${p.ext} day(s): ${p.slow})` : ''}. ` : ''}${c.timeline}`) : null,
     p.scn?.story ? h('div.small', { style: { marginTop: '8px' } }, h('b', 'Scenario: '), p.scn.story) : null,
+    p.dx && p.status !== 'new' ? h('div.small', { style: { marginTop: '4px' } }, h('b', 'Specific diagnosis: '), p.dx.label) : null,
     p.chronic?.length ? h('div.small', { style: { marginTop: '8px' } }, h('b', 'Long-term medicines: '), p.chronic.join(', ')) : null,
     p.notes?.length ? h('div', { style: { marginTop: '10px' } }, h('b', 'Notes'), h('ul.read-ul', p.notes.slice(-6).map((n) => h('li.small', n)))) : null);
 }

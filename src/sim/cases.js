@@ -6,6 +6,7 @@ import { ALL_CONDITIONS } from '../data/questions/genClinical.js';
 import { FIRST_F, FIRST_M, LAST, mulberry, hashStr, pick, randInt } from '../data/questions/common.js';
 import { SKIN_TONES, HAIR_COLORS } from '../world/character.js';
 import { scenarioFor } from './scenarios.js';
+import { dxFor } from '../data/diagnoses.js';
 import { findDrug } from '../data/drugs.js';
 
 const UNIT_OF = { icu: 'icu', ward: 'ward', er: 'er', maternity: 'maternity', peds: 'peds' };
@@ -92,7 +93,7 @@ export class CaseManager {
     const p = {
       pid: S.nextPatientId++, condId: cond.id, name, female, age, allergy, slotId: slot.id,
       look: { female, skin: SKIN_TONES[randInt(r, 0, SKIN_TONES.length - 1)], hair: HAIR_COLORS[randInt(r, 0, Math.min(3, HAIR_COLORS.length - 1))], hairStyle: pick(r, female ? ['long', 'bun', 'braids', 'wrap', 'afro'] : ['short', 'buzz', 'bald', 'afro']), height: age < 13 ? 0.6 + age * 0.03 : 0.95 + r() * 0.1 },
-      admitDay: S.day, hday: 1, los: stay, sev: sev[0], chronic, scn: { id: scn.id, story: scn.story, watch: scn.watch, bg: scn.bg }, wt, progress: 0, status: 'new', // new → admitted → review → ready → discharged (or handed / transferred)
+      admitDay: S.day, hday: 1, los: stay, sev: sev[0], chronic, scn: { id: scn.id, story: scn.story, watch: scn.watch, bg: scn.bg }, dx: dxFor(cond, r), wt, progress: 0, status: 'new', // new → admitted → review → ready → discharged (or handed / transferred)
       doneToday: [], lastDay: S.day, score: { ok: 0, total: 0 }, comp: null, compsSeen: [], notes: [], vit0, base: { ...vit0 }, baseDay: 1, vit: { ...vit0 }, vh: [], seed,
     };
     // about half the patients are handed over from the previous shift already
