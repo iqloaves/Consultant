@@ -104,6 +104,33 @@ URL options:
 - In the game, a banner says when you are **offline or on a very slow connection**. Progress is saved on the device and play continues.
 - If you open practice before the question bank has finished building, a **Please wait** card (with a "Did you know?") shows while it finishes, instead of the screen freezing.
 
+### Specific diagnoses (32,500+)
+Every patient's condition comes as a specific diagnosis, shown with the results after clerking. It records details such as:
+- the organism grown and its resistance
+- the cause, stage or grade, and scores (CURB-65, NIHSS, Forrest, Child–Pugh, CHA₂DS₂-VASc and others)
+- the site, the complication and the treatment given
+- the nutrition screen
+
+Each detail has its own teaching point (`src/data/diagnoses.js`). Details never contradict the case's fixed findings.
+
+### Prescribing, fluids, IV plans and ward-round decisions
+- **After clerking**, every new patient needs:
+  - an admission drug chart, with each medicine's mechanism as the reason
+  - a fluid plan matched to the condition (maintenance, resuscitation, DKA, heart failure, burns (Parkland), children (Holliday–Segar) and others), with the calculation for the patient's weight
+  - an IV plan: cannula care, when each IV medicine changes to oral or stops, and the IV-to-oral switch criteria (`src/data/wardplans.js`)
+- **Ward rounds** add technical decisions:
+  - discontinue one medicine and commence another, with the reason
+  - refer to the right team with a written SBAR consult, knowing what that team will do and which medicines they may start
+  - review the IV fluids
+  - decide whether an IV medicine can switch to oral today
+
+### Medicines to know (every return)
+Every return to the game (including after a reload) runs a drug session after the values session:
+- **Study**: three medicines on full cards — what each does, indications and why, contraindications, dose and route, interactions, side effects, monitoring, when to withhold, and what to teach the patient.
+- **Test**: six questions, all of which must be answered correctly.
+- **Repetition**: spaced repetition decides which medicines return and when. Mistakes go to the notebook.
+- Mechanisms come from `src/data/pharmacology.js`.
+
 ### Learning comes first
 Every part of the game teaches, and every answer has a reason.
 - **Mistakes notebook** (tablet → Mistakes): every wrong answer is written down with the right answer, what you chose and why. This covers practice, exams, bedside questions and medication rounds. Re-test the entries: one answered right twice is learnt and leaves the notebook. A repeat mistake goes back to the top.

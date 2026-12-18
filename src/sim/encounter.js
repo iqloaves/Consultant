@@ -18,6 +18,8 @@ import { PATHO } from '../data/patho.js';
 import { simpleBox, dykFor, readingFor, patientDrugs } from './mastery.js';
 import { readingEl, checkQuestion, gain, GAIN, pct, entry, summary, planForCond, MASTER_READS } from './mastery.js';
 import { noteMistake } from '../core/notebook.js';
+import { PLAN, FLUID_PLANS, CHANGES, CONSULTS, IVPO_GENERAL, IV_WRONG } from '../data/wardplans.js';
+import { moaOf } from '../data/pharmacology.js';
 
 const NORMAL = { hr: [60, 100], sbp: [95, 150], rr: [12, 20], t: [36, 37.9], spo2: [94, 100] };
 const ageText = (p) => (p.age === 0 ? 'Newborn' : p.age < 1 ? 'Infant' : `${p.age} y`);
@@ -241,7 +243,7 @@ export class Encounters {
 
   // ---------------------------------------------------------------- admission
   async admission() {
-    const { p, c, slot } = this.active; const r = this.r; let q = []; const N = 8;
+    const { p, c, slot } = this.active; const r = this.r; let q = []; const N = 9;
     // 1. Handover (SBAR)
     this.setSteps(N, 0); this.clear();
     this.ui.body.append(h('h3', 'Handover — new admission'), h('div.card', { style: { margin: '10px 0', lineHeight: 1.6, fontSize: '14px' } },
@@ -308,6 +310,7 @@ export class Encounters {
     this.clear(); this.ui.body.append(h('h3', 'Results'));
     await this.act('type', 900, 'keys');
     for (const [n, res] of c.ix) this.ui.body.append(h('div.found', h('b', n + ': '), res));
+    if (p.dx) this.ui.body.append(this.dxBox(p));
     await this.next('Agree the plan');
     // 6. Plan
     this.setSteps(N, 5); this.clear(); this.tick(5);
@@ -316,16 +319,130 @@ export class Encounters {
     q.push(await this.ask({ stem: `Working diagnosis: ${c.name}. Which belong in the initial management plan?`, correct: planRight, wrong: planWrong, multi: true, d: 3, cat: 'Management & Prioritisation', rat: `Management: ${c.mx.join('; ')}. Nursing: ${c.nursing.join('; ')}.` }));
     this.clear();
     q.push(await this.ask({ stem: 'What is your FIRST nursing priority?', correct: c.priority, wrong: distract(r, this.otherSys(c).map((o) => o.priority), [c.priority, ...c.nursing], 3, 0.3) || [], d: 3, cat: 'Management & Prioritisation', rat: c.priority }));
-    // 7. First medication
+    // 7. Prescribe: drug chart, fluid plan, IV plan and when to switch to oral
+    await this.next('Prescribe and plan fluids');
     this.setSteps(N, 6);
+    q.push(await this.prescribe());
+    // 8. First medication
+    this.setSteps(N, 7);
     q.push(await this.meds(true));
-    // 8. Summary + expected course
-    this.setSteps(N, 7); this.clear();
+    // 9. Summary + expected course
+    this.setSteps(N, 8); this.clear();
     const avg = q.reduce((a, b) => a + b, 0) / q.length;
     this.ui.body.append(h('h3', 'Admission complete'), h('div.explain', h('b', 'Expected course: '), c.timeline), h('div.explain', h('b', `Normal length of stay: ${c.los[0]}–${c.los[1]} days. `), 'Return each day for reviews, medication rounds and procedures. Complications can occur — call bells and monitor alarms will alert you.'),
       h('p', `Admission performance: ${Math.round(avg * 100)}%`));
     await this.next('Finish');
     return avg;
+  }
+
+  /** The specific (coded) diagnosis with a teaching point for each detail. */
+  dxBox(p) {
+    return h('div.explain', h('b', '🔬 Specific diagnosis on results: '), p.dx.label,
+      h('ul', { style: { margin: '6px 0 0', paddingLeft: '18px' } }, p.dx.parts.map(([k, v, tip]) => h('li', h('b', `${k}: `), `${v} — ${tip}`))));
+  }
+  fluidKey(p, c) { const k = PLAN[c.id]?.[0] || 'maint'; return p.age < 16 && k === 'maint' ? 'paeds' : k; }
+  ivpoApplies(c) { const pl = PLAN[c.id]?.[1]; return !!pl && (pl[2] === IVPO_GENERAL || /NO oral switch/.test(pl[1])); }
+
+  /** After clerking: write the drug chart, the fluid plan (with the numbers)
+   *  and the IV plan with when to switch to oral. Returns 0–1. */
+  async prescribe() {
+    const { p, c } = this.active; const r = this.r; const first = p.name.split(' ')[0]; const q = [];
+    const wt = p.wt || 70; const fmt = (o) => o.filter(Boolean).join(' ');
+    const head = () => { this.clear(); this.tick(3); this.ui.body.append(h('div.small.mute', `${first} · ${ageText(p)} · ${wt} kg · ${p.allergy ? `ALLERGY: ${p.allergy}` : 'no known allergies'} · ${vitalsText(p.vit)}`)); };
+    // 1. the drug chart
+    if (c.orders.length) {
+      head(); this.ui.body.append(h('h3', '🖊️ Prescribe — the admission drug chart'));
+      const right = shuffle(r, c.orders).slice(0, Math.min(4, c.orders.length)).map(fmt);
+      const wrong = [...new Set(shuffle(r, this.otherSys(c).flatMap((o) => o.orders)).filter((o) => !c.orders.some((x) => x[0] === o[0])).map(fmt))].slice(0, 3);
+      const why = c.orders.map((o) => { const d = findDrug(o[0]); return `${o[0]} (${fmt(o.slice(1))}): ${d ? `it ${moaOf(d)}` : 'part of the treatment for this condition'}`; }).join('. ');
+      q.push(await this.ask({ stem: `Write ${first}’s admission prescription for ${c.name}. Which orders belong on the chart?`, correct: right, wrong, multi: true, d: 3, cat: 'Pharmacology', rat: `${why}. Every order needs the drug, dose, route, frequency, start date, signature — and an allergy check first.` }));
+    }
+    // 2. the fluid plan
+    head(); this.ui.body.append(h('h3', '💧 Fluid plan'));
+    const fk = this.fluidKey(p, c); const [fp, fwhy] = FLUID_PLANS[fk];
+    const FAM = { maint: 'm', paeds: 'm', brain: 'm', oral: 'o', resus: 'r', sepsis: 'r', bleed: 'r', peripartum: 'r', addison: 'r', pancreatitis: 'r', paedsdehyd: 'r', dka: 'd', hf: 'h', hyperk: 'h', preeclampsia: 'h', malaria: 'h', sam: 'h', bronchiolitis: 'b', cirrhosis: 'c', sbo: 's', aki: 'a', burns: 'u', hypogly: 'g', neonate: 'n' };
+    const fWrong = shuffle(r, Object.entries(FLUID_PLANS).filter(([k]) => FAM[k] !== FAM[fk]).map(([, v]) => v[0])).slice(0, 3);
+    const calc = this.fluidCalc(fk, wt);
+    q.push(await this.ask({ stem: `${first} (${wt} kg) — ${c.name}. What is the right fluid plan?`, correct: fp, wrong: fWrong, d: 3, cat: 'Management & Prioritisation', rat: `${fwhy}${calc ? ` For ${first}: ${calc.text}` : ''}` }));
+    if (calc) { head(); this.ui.body.append(h('h3', '🧮 Fluid calculation')); q.push(await this.ask({ stem: calc.stem, correct: calc.ans, wrong: calc.wrong, d: 3, cat: 'Dosage Calculation', rat: calc.text })); }
+    // 3. the IV plan and when to switch to oral
+    const iv = PLAN[c.id]?.[1];
+    if (iv) {
+      head(); this.ui.body.append(h('h3', '🩸 IV plan'), h('div.explain', h('b', 'IV access: '), 'document the cannula, check the site every shift (phlebitis score), flush to keep it working, and remove it as soon as it is no longer needed — every cannula is an infection risk.'));
+      const [ivd, step, why] = iv;
+      q.push(await this.ask({ stem: `${ivd} is started. What is the plan for it — when does it change to oral or stop?`, correct: step, wrong: shuffle(r, ['Continue IV for the whole admission whatever the progress', 'Switch to oral straight after the first dose', 'Stop it when the cannula stops working and do not replace it', 'Double the IV dose daily until discharge']).slice(0, 3), d: 3, cat: 'Pharmacology', rat: why }));
+      if (why === IVPO_GENERAL) { head(); q.push(await this.ask({ stem: 'Which criteria must be met before an IV antibiotic is switched to oral?', correct: IVPO_GENERAL, wrong: shuffle(r, IV_WRONG).slice(0, 3), d: 2, cat: 'Pharmacology', rat: 'Switching early (usually by 48–72 hours) when these are met is as effective, shortens the stay and removes the cannula risk. Some infections always need a full IV course.' })); }
+    }
+    // the plan, written down
+    this.clear();
+    this.ui.body.append(h('h3', `📝 ${first}’s plan`), h('div.kv',
+      h('dt', 'Drug chart'), h('dd', c.orders.map(fmt).join('; ') || 'No regular medicines'),
+      h('dt', 'Fluids'), h('dd', `${fp}${calc ? ` (${calc.text})` : ''}`),
+      h('dt', 'IV plan'), h('dd', iv ? `${iv[0]}: ${iv[1]}` : 'No IV medicines'),
+      h('dt', 'Review'), h('dd', 'Every IV medicine and fluid is reviewed daily on the ward round.')));
+    p.notes.push(`Day ${p.hday}: drug chart, fluid plan and IV plan written.`);
+    await this.next('Continue');
+    return q.length ? q.reduce((a, b) => a + b, 0) / q.length : 1;
+  }
+  /** The numbers behind a fluid plan. */
+  fluidCalc(fk, wt) {
+    const o = (n) => `${Math.round(n)} mL/h`; const uniq = (ans, ws) => [...new Set(ws.filter((x) => x !== ans))].slice(0, 3);
+    if (fk === 'maint') { const a = o((wt * 25) / 24); return { text: `25 mL/kg/day × ${wt} kg = ${Math.round(wt * 25)} mL/day ÷ 24 = ${a} (up to ${o((wt * 30) / 24)} at 30 mL/kg/day).`, stem: `Maintenance fluid at 25 mL/kg/day for ${wt} kg. What is the hourly rate?`, ans: a, wrong: uniq(a, [o((wt * 25) / 12), o((wt * 25) / 48), o(wt * 4)]) }; }
+    if (fk === 'paeds') { const hs = wt <= 10 ? 4 * wt : wt <= 20 ? 40 + 2 * (wt - 10) : 60 + (wt - 20); const a = o(hs); return { text: `Holliday–Segar 4–2–1: ${wt <= 10 ? `4 × ${wt}` : wt <= 20 ? `40 + 2 × ${wt - 10}` : `60 + 1 × ${wt - 20}`} = ${a}.`, stem: `Holliday–Segar maintenance for a ${wt} kg child (4–2–1 rule). What is the hourly rate?`, ans: a, wrong: uniq(a, [o(4 * wt), o(hs * 2), o(hs / 2), o((100 * wt) / 24 + 7)]) }; }
+    if (fk === 'burns') { const tot = 4 * wt * 30; const a = o(tot / 2 / 8); return { text: `Parkland: 4 × ${wt} kg × 30% = ${tot} mL in 24 h; half (${tot / 2} mL) in the first 8 h = ${a}.`, stem: `Parkland formula, ${wt} kg, 30% TBSA. What is the rate for the first 8 hours?`, ans: a, wrong: uniq(a, [o(tot / 24), o(tot / 8), o(tot / 2 / 16)]) }; }
+    return null;
+  }
+
+  /** A technical ward-round decision. kind: change | consult | fluid | ivpo. Returns 0–1. */
+  async roundDecision(kind) {
+    const { p, c } = this.active; const r = this.r; const first = p.name.split(' ')[0];
+    const head = (t) => { this.clear(); this.tick(4); this.ui.body.append(h('h3', t), h('div.small.mute', `${first} · day ${p.hday} · recovery ${Math.round(p.progress)}% · ${vitalsText(p.vit)}`)); };
+    const sameSys = (src) => Object.entries(src).filter(([k]) => k !== c.id && condById(k)?.sys === c.sys).map(([, v]) => v[0]);
+    const otherRows = (src) => Object.entries(src).filter(([k]) => k !== c.id).map(([, v]) => v[0]);
+    if (kind === 'change') {
+      const ch = CHANGES[c.id]?.[0]; if (!ch) return null;
+      head('💊 Ward round — change the medicines');
+      const correct = `Discontinue ${ch[0]}; commence ${ch[1]}`;
+      const pool = [...shuffle(r, sameSys(CHANGES)), ...shuffle(r, otherRows(CHANGES))].map((x) => `Discontinue ${x[0]}; commence ${x[1]}`);
+      const wrong = [...new Set([...pool.slice(0, 2), `Make no changes — continue every current medicine unchanged until discharge`])].filter((x) => x !== correct).slice(0, 3);
+      const v = await this.ask({ stem: `The consultant asks you to rationalise ${first}’s chart today (${c.name}). Which change is right?`, correct, wrong, d: 3, cat: 'Pharmacology', rat: `${ch[2]} Cross off the old order with date, time and signature, write the new one, and tell the patient why it changed.` });
+      p.notes.push(`Day ${p.hday}: ${correct}.`); return v;
+    }
+    if (kind === 'consult') {
+      const cs = CONSULTS[c.id]?.[0]; if (!cs) return null;
+      const [team, why, does, starts] = cs;
+      head('📨 Ward round — refer to another team');
+      const others = [...shuffle(r, otherRows(CONSULTS))].filter((x) => x[0] !== team);
+      const a = await this.ask({ stem: `${first} needs a specialist opinion. Which referral is right?`, correct: `${team} — ${why}`, wrong: others.slice(0, 3).map((x) => `${x[0]} — ${x[1]}`), d: 3, cat: 'Management & Prioritisation', rat: `${team}: ${why}. Refer early, to the right team, with a clear question.` });
+      head('📨 Write the consult (SBAR)');
+      this.ui.body.append(h('div.card', { style: { margin: '8px 0', lineHeight: 1.6, fontSize: '13.5px' } },
+        h('div', h('b', 'To: '), `${team} team`),
+        h('div', h('b', 'S: '), `${first}, ${ageText(p)}, hospital day ${p.hday}, admitted with ${p.dx?.label || c.name}.`),
+        h('div', h('b', 'B: '), `${c.pmh || 'No significant history'}. ${p.scn?.story || ''}`),
+        h('div', h('b', 'A: '), `${vitalsText(p.vit)}. Recovery ${Math.round(p.progress)}%.`),
+        h('div', h('b', 'R: '), `Please review for ${why}. Question for you: what further management do you advise?`)));
+      const b = await this.ask({ stem: `What will the ${team} team most likely do, and what may they start?`, correct: `${does}; may start ${starts}`, wrong: others.slice(3, 6).map((x) => `${x[2]}; may start ${x[3]}`), d: 3, cat: 'Management & Prioritisation', rat: `Knowing what the team will do lets you prepare ${first} (fasting, consent, bloods, access) and explain what will happen next.` });
+      p.notes.push(`Day ${p.hday}: referred to ${team} (${why}).`); return (a + b) / 2;
+    }
+    if (kind === 'fluid') {
+      head('💧 Ward round — fluid review');
+      const fk = this.fluidKey(p, c); const drinking = p.progress >= 50;
+      const stopIV = 'Stop IV fluids — drinking enough; record oral intake and remove the cannula if no IV medicines need it';
+      const correct = drinking && !['oral', 'hf', 'hyperk'].includes(fk) ? stopIV : FLUID_PLANS[fk][0];
+      const wrong = shuffle(r, [stopIV, 'Run maintenance at double rate “to be safe”', 'Give 1 L of 5% glucose every 4 hours', 'Continue IV fluids until discharge whatever the intake', FLUID_PLANS.resus[0]]).filter((x) => x !== correct).slice(0, 3);
+      return this.ask({ stem: `Fluid review: ${first} is ${drinking ? 'eating and drinking well' : 'drinking only small amounts'}. What is today’s fluid plan?`, correct, wrong, d: 2, cat: 'Management & Prioritisation', rat: correct === stopIV ? 'IV fluids are a prescription: once the patient drinks enough they are stopped — continuing risks overload, hyponatraemia and cannula infections.' : FLUID_PLANS[fk][1] });
+    }
+    if (kind === 'ivpo') {
+      const [ivd, step, why] = PLAN[c.id][1];
+      head('🔁 Ward round — IV to oral?');
+      const never = /NO oral switch/.test(step);
+      const ready = !never && p.vit.t < 37.8 && p.progress >= 40 && !p.comp;
+      const yes = `Yes — switch today: ${step}`; const notYet = 'Not yet — the switch criteria are not met; continue IV and review tomorrow'; const no = never ? `No — ${step}` : 'No — this infection always needs a full IV course';
+      const correct = never ? no : ready ? yes : notYet;
+      const wrong = [yes, notYet, no, 'Stop antibiotics altogether — the patient feels better'].filter((x) => x !== correct).slice(0, 3);
+      return this.ask({ stem: `${ivd} is still given IV. Temperature ${p.vit.t} °C, recovery ${Math.round(p.progress)}%, ${p.progress >= 40 ? 'eating and drinking' : 'eating little'}. Can it switch to oral today?`, correct, wrong, d: 3, cat: 'Pharmacology', rat: never ? why : `${ready ? 'The criteria are met. ' : 'Not all criteria are met yet. '}Criteria: ${IVPO_GENERAL}` });
+    }
+    return null;
   }
 
   // --------------------------------------------------------- handover brief
@@ -351,6 +468,7 @@ export class Encounters {
       sec('🗣️ History taken on admission', li(c.hx.map(([q2, a]) => h('span', h('b', `${q2}: `), a)))),
       sec('🩺 Examination on admission', li(c.exam.map(([sys, f]) => h('span', h('b', `${sys}: `), f))), h('div.small.mute', `Admission observations: ${vitalsText(p.vit0 || c.vit)}`)),
       sec('🧪 Investigations', li(c.ix.map(([t, f]) => h('span', h('b', `${t}: `), f)))),
+      ...(p.dx ? [sec('🔬 Specific diagnosis', this.dxBox(p))] : []),
       sec('💊 Treatment started', li([...c.mx.slice(0, 4), ...c.orders.map((o) => `${o[0]} ${o[1]} ${o[2]} ${o[3]}`)])),
       sec('📈 Course so far', course.length ? li(course) : h('p.small', `Hospital ${day1}: progressing on the plan.`), h('div.small.mute', `Recovery ${Math.round(p.progress)}% · today: ${vitalsText(p.vit)}`)),
       ...[termsBox(c.cc, c.clue, c.exam.map((e) => e[1]).join(' '))].filter(Boolean));
@@ -372,7 +490,10 @@ export class Encounters {
     const roll = r();
     const compAvail = c.comps.map((x, i) => i).filter((i) => !p.compsSeen.includes(i));
     const happen = p.comp ? null : roll < 0.2 && compAvail.length && p.status !== 'ready' ? 'comp' : roll < 0.5 ? 'event' : null;
-    const N = happen ? 6 : 5; let si = 0;
+    // the technical part of the round: change medicines, refer, review fluids, IV to oral
+    const pool = ['change', 'consult', 'fluid', ...(p.hday >= 2 && this.ivpoApplies(c) ? ['ivpo', 'ivpo'] : [])];
+    const kinds = [...new Set(shuffle(r, pool))].slice(0, happen ? 1 : 2);
+    const N = (happen ? 6 : 5) + kinds.length; let si = 0;
     this.setSteps(N, si++); this.clear(); this.tick(5);
     const onTrack = p.progress >= Math.min(95, (100 * (p.hday - 1)) / Math.max(1, p.los) - 8);
     const feel = pick(r, p.progress > 70 ? ['I feel much better today — almost back to normal.', 'Much better, thank you. I even walked to the window.', 'I slept well and I am hungry for the first time!'] : p.progress > 35 ? ['A bit better than yesterday, but still not right.', 'Some improvement, but I tire quickly.', 'Better in the morning, worse in the evening.'] : ['I still feel quite unwell.', 'Not much better, nurse. I am worried.', 'I feel weak and I could not sleep.']);
@@ -401,7 +522,7 @@ export class Encounters {
       h('div.small.mute', { style: { margin: '6px 0' } }, prev ? `Overnight: compared with day ${prev.d}` : 'First review: today’s observations are the baseline for tomorrow.'),
       trendRow, this.vitalsBox(p.vit));
     this.say(feel);
-    this.ui.body.append(h('div.watch', h('div', h('b', `👀 Watch out for today (${first})`)), h('ul', ...watch, ...cautions, ...(p.scn?.watch || []).slice(0, 2).map((t) => h('li', h('b', 'This patient: '), t)))),
+    this.ui.body.append(h('div.watch', h('div', h('b', `👀 Watch out for today (${first})`)), h('ul', ...watch, ...cautions, ...(p.scn?.watch || []).slice(0, 2).map((t) => h('li', h('b', 'This patient: '), t)), ...(p.dx ? [pick(r, p.dx.parts)].map(([k, v, tip]) => h('li', h('b', `${k} (${v}): `), tip)) : []))),
       h('div.tips', h('div', h('b', '💡 Tips for today')), h('ul', ...tips)));
     if (p.slow) this.ui.body.append(h('div.explain', h('b', 'Not improving as expected? Think it through: '), '1) Is the diagnosis right? 2) Is the treatment working — cultures, drug levels, response to doses? 3) Were doses, fluids or reviews missed? 4) Is there a complication starting? 5) Escalate for senior review and agree a new plan.'));
     await this.act('reach', 1000);
@@ -427,7 +548,9 @@ export class Encounters {
       this.ui.body.append(h('div.small.mute', `${first} · ${ageText(p)} · ${p.wt || '—'} kg · ${vitalsText(p.vit)}`));
       q.push(await this.ask(item));
     }
-    // --- 3. the plan, with the reason
+    // --- 3. technical ward-round decisions
+    for (const k of kinds) { this.setSteps(N, si++); const v = await this.roundDecision(k); if (v != null) q.push(v); }
+    // --- 4. the plan, with the reason
     this.setSteps(N, si++); this.clear();
     const ready = p.status === 'ready' || (p.hday >= p.los - 1 && p.progress >= 70 && !p.comp);
     const optsTxt = ['Continue current management and monitoring; review tomorrow', 'Begin discharge planning: teaching, medicines reconciliation and follow-up', 'Escalate urgently to the medical emergency team', 'Stop all treatment as the patient feels better'];
