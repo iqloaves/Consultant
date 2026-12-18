@@ -41,6 +41,7 @@ import infect3 from './infect3.js';
 import med3 from './med3.js';
 import med4 from './med4.js';
 import psych3 from './psych3.js';
+import immtox from './immtox.js';
 
 export const FILES = [
   ['cardio', cardio],
@@ -85,4 +86,5 @@ export const FILES = [
   ['cardio', med3],
   ['renal', med4],
   ['psych', psych3],
+  ['immune', immtox],
 ];
