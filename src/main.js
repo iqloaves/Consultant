@@ -115,7 +115,7 @@ class Game {
 
   /** What the game holds, counted from the data itself (never out of date). */
   menuStats() {
-    return { cases: bankCasesHint(), conditions: ALL_CONDITIONS.length, plans: allPlans().length, drugs: GENERIC_COUNT, preps: PREPARATION_COUNT, scenarios: (this._scn ??= scenarioCount(ALL_CONDITIONS)), diagnoses: dxCount(), values: VALUES.length, procedures: Object.keys(PROCEDURES).length };
+    return { cases: bankCasesHint(), plans: allPlans().length, drugs: GENERIC_COUNT, preps: PREPARATION_COUNT, scenarios: (this._scn ??= scenarioCount(ALL_CONDITIONS)), diagnoses: dxCount(), values: VALUES.length, procedures: Object.keys(PROCEDURES).length };
   }
   /** Your own career at a glance, from the save. */
   careerSnapshot(S) {
