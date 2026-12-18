@@ -37,6 +37,7 @@ import fract from './fract.js';
 import congen from './congen.js';
 import eye2 from './eye2.js';
 import skin3 from './skin3.js';
+import infect3 from './infect3.js';
 
 export const FILES = [
   ['cardio', cardio],
@@ -77,4 +78,5 @@ export const FILES = [
   ['immune', congen],
   ['skin', eye2],
   ['skin', skin3],
+  ['infect', infect3],
 ];
