@@ -57,7 +57,6 @@ Cardiac contusion|y M @i d2-4|Steering-wheel chest injury|Bruised chest|Troponin
 Aortic intramural haematoma|o @i d5-10|Tearing back pain with high BP|BP 190/100|CT: crescentic aortic wall thickening|BP control to systolic under 120;Surgery if type A|Dissection > repeat CT
 Penetrating aortic ulcer|e M @w d5-7|Chest pain;heavy smoker|BP high|CT: ulcer in aortic wall|BP control;Endovascular repair if symptomatic|Rupture > urgent
 Thoracic aortic aneurysm|o M @w d3-5|Hoarse voice;found on CT|Normal|CT: 6.2 cm descending aneurysm|Endovascular repair|Rupture > review
-Marfan aortic root dilatation|y M @w d2-4|Tall with lens dislocation;root growing|Marfanoid habitus|Echo: aortic root 5 cm|Elective root replacement;Beta-blocker or losartan|Dissection > urgent
 Aortoiliac occlusive disease (Leriche syndrome)|m M @w d3-5|Buttock claudication and impotence|Absent femoral pulses|CT angiogram: aortoiliac occlusion|Endovascular or bypass|Limb ischaemia > review
 Venous thoracic outlet syndrome (effort thrombosis)|y M @w d3-5|Swollen arm after weightlifting|Arm swelling;Distended veins|Duplex: subclavian vein thrombosis|Anticoagulation;Thrombolysis;First rib resection|PE > review
 Arterial thoracic outlet syndrome|y @w d3-5|Cold painful hand when arm raised|Reduced pulse with elevation|CT angiogram: subclavian compression with aneurysm|Rib resection and repair|Emboli to fingers > review
@@ -89,7 +88,6 @@ Hypertension in a young adult needing secondary screen|y @w d1-2|BP 170/105 at 2
 Retrosternal goitre with tracheal compression|o F @w d3-7|Breathless lying flat;neck swelling|Goitre;Stridor on lying|CT: tracheal narrowing|Thyroidectomy (may need sternotomy)|Airway obstruction > anaesthetic plan
 Tracheal stenosis after intubation|m @w d2-5|Stridor months after ICU stay|Biphasic stridor|CT: subglottic narrowing|Dilation or resection|Airway emergency > review
 Tracheobronchomalacia|o @w d2-4|Barking cough and breathless|Expiratory wheeze|Dynamic CT: airway collapse|CPAP;Airway stent|Infection > review
-Relapsing polychondritis with airway involvement|m @w d5-10|Floppy ears and stridor|Red ear cartilage|CT: tracheal thickening|Steroids;Immunosuppression|Airway collapse > urgent
 Nonspecific interstitial pneumonia|m F @w d3-7|Breathless with dry cough|Fine crackles|CT: ground-glass with lower-lobe reticulation|Steroids;Immunosuppression|Fibrosis > review
 Respiratory bronchiolitis-associated ILD|m M @w d1-3|Breathless heavy smoker|Few crackles|CT: centrilobular nodules|Stop smoking|Progression > review
 Acute interstitial pneumonia|m @i d10-21|Rapidly worsening breathlessness over a week|Crackles;Hypoxia|CT: diffuse ground-glass|Supportive ventilation;Steroids|Death > ICU
@@ -117,7 +115,6 @@ Aspiration pneumonitis after anaesthesia|m @i d3-5|Vomited during induction;hypo
 Avian influenza (suspected)|a @i d10-14|Severe pneumonia after poultry contact abroad|Hypoxia|PCR: influenza A H5|Oseltamivir;Strict isolation;Notify|ARDS > ICU
 Middle East respiratory syndrome (suspected)|a @i d10-14|Fever and pneumonia after Gulf travel|Hypoxia|PCR: MERS coronavirus|Isolation;Supportive|ARDS > ICU
 Kyphoscoliosis with respiratory failure|e F @w d5-7|Morning headaches and sleepy|Severe kyphoscoliosis|ABG: CO2 7.8 kPa|Home NIV|Cor pulmonale > review
-Duchenne muscular dystrophy respiratory failure|y M @w d5-10|Morning headaches and chest infection|Wheelchair user|FVC: 25%|NIV;Cough assist|Death > advance planning
 Post-polio respiratory weakness|e @w d3-7|Increasing breathlessness decades after polio|Weak limbs|FVC: low|NIV|Respiratory failure > plan
 Intractable hiccups|o M @w d2-4|Hiccups for 5 days, cannot sleep|Normal|CT: no thoracic lesion|Chlorpromazine or baclofen;Treat cause|Exhaustion > review
 Chronic refractory cough|m F @w d0-1|Dry cough for 2 years|Normal|CT and spirometry: normal|Speech therapy;Low-dose gabapentin|Incontinence > support

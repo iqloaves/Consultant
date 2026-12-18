@@ -10,7 +10,6 @@ export default `
 @rx none
 Puerperal bipolar relapse|w F @m d14-28|Stopped mood stabiliser in pregnancy;elated after birth|Pressured speech|Clinical|Mood stabiliser restart;Sleep protection|Relapse > specialist perinatal care
 Tokophobia|w F @m d1-3|Severe fear of childbirth requesting caesarean|Anxious|Clinical|Perinatal mental health;Birth planning|Avoidance of care > support
-Perinatal obsessive–compulsive disorder|w F @m d1-3|Intrusive thoughts of harming the baby, avoids bathing her|Distressed;No intent|Clinical|Cognitive behavioural therapy;SSRI compatible with breastfeeding|Misunderstood as risk > educate staff
 Agoraphobia|y F @w d0-1|Cannot leave home without panic|Anxious|Clinical|Graded exposure;SSRI|Isolation > support
 Social anxiety disorder|t @w d0-1|Avoids speaking in class|Anxious|Clinical|Cognitive behavioural therapy|Depression > review
 Specific phobia (needle) blocking treatment|y @w d0-1|Faints at sight of needles;needs bloods|Vasovagal|Clinical|Applied tension technique;Exposure|Avoided care > plan

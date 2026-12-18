@@ -63,8 +63,6 @@ Bronchiolitis obliterans after infection|c @p d5-10|Persistent wheeze after aden
 Toddler's diarrhoea|k @p d0-1|Loose stools with undigested food;thriving|Normal|Growth: normal|Reassure;Diet advice|None > reassure
 Meckel diverticulum with painless bleeding|k M @p d3-5|Large painless red rectal bleed|Pale|Meckel scan: positive|Transfusion;Resection|Shock > urgent
 Functional abdominal pain in childhood|c F @p d0-1|Daily tummy aches|Normal|Bloods: normal|Reassure;Address school stress|Missed organic cause > red flags
-Infant with faltering growth from inadequate feeding|i @p d3-7|Weight dropped across centiles|Thin|Feeding observation|Feeding support;Dietitian|Safeguarding > assess
-Coarctation of the aorta in a child|c @p d3-7|High BP found at a check|Radiofemoral delay|Echo: coarctation|Stent or surgery|Hypertension later > follow-up
 Iron deficiency from excess cow's milk|k @p d1-2|Pale toddler drinking 1.5 L of milk|Pale|Haemoglobin: 70;Ferritin: 3|Limit milk;Iron supplements|Developmental delay > treatment
 Child sexual abuse disclosure|c F @p d1-3|Disclosure at school|Normal|Clinical|Child protection;Specialist examination|Ongoing harm > protection
 Fabricated or induced illness|c @p d7-14|Many admissions with unexplained symptoms|Normal|Observation shows no illness|Safeguarding|Harm > protection

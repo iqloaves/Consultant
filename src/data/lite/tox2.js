@@ -39,7 +39,6 @@ Synthetic cathinone toxicity|y M @w d1-3|Agitated after bath salts|Hyperthermia|
 LSD intoxication|y @w d0-1|Frightened and hallucinating at festival|Dilated pupils|Clinical|Calm environment;Benzodiazepine|Injury > supervise
 Diethylene glycol poisoning from contaminated syrup|c @p d7-14|Kidney failure after cough syrup|Oliguria|Creatinine: very high|Fomepizole;Dialysis;Report|Death > urgent
 Hand sanitiser ingestion|e @w d1-2|Confused person drank hand gel|Drowsy|Ethanol level: high|Supportive|Hypoglycaemia > glucose
-Button battery in the nose|k @p d0-1|Battery pushed up the nose|Black discharge|X-ray: battery|Urgent removal|Septal perforation > review
 Hydrocarbon aspiration (lamp oil)|k @p d2-4|Coughing after drinking lamp oil|Wheeze|CXR at 6 hours: infiltrates|Supportive;No vomiting induction|Pneumonitis > oxygen
 Dishwasher pod ingestion|k @p d1-2|Bit into a laundry capsule|Drooling;Stridor|Endoscopy if symptomatic|Airway care|Airway oedema > review
 Hair relaxer ingestion|k @p d1-2|Swallowed alkaline relaxer|Mouth burns|Endoscopy: grade 2 burns|Nil by mouth;PPI|Stricture > review
@@ -47,7 +46,6 @@ Hydrofluoric acid ingestion|a @i d3-7|Drank rust remover|Arrhythmia|Calcium: low
 Glyphosate herbicide ingestion|m @i d2-5|Drank weedkiller|Vomiting;Hypotension|Lactate: high|Supportive;Dialysis if severe|Shock > ICU
 Aluminium phosphide poisoning|y @i d3-7|Swallowed grain fumigant tablet|Shock;Garlic smell|Clinical|Supportive;Magnesium;Protect staff from gas|Death > ICU
 Strychnine poisoning|y @i d2-4|Muscle spasms with clear mind|Opisthotonus|Clinical|Benzodiazepines;Quiet room;Ventilation|Rhabdomyolysis > fluids
-Lead poisoning from bullet fragments|m M @w d3-5|Abdominal pain years after gunshot|Lead line on gums|Lead level: high|Chelation;Remove fragment|Neuropathy > review
 Cadmium fume inhalation|m M @i d3-7|Welder breathless after cutting metal|Crackles|CXR: pulmonary oedema|Oxygen;Supportive|ARDS > ICU
 Metal fume fever|m M @w d0-1|Fever and aches after welding galvanised steel|Febrile|Clinical|Supportive;Ventilation at work|Recurrence > protection
 Silo filler's disease|m M @i d3-7|Breathless after entering a silo|Crackles|CXR: oedema|Oxygen;Steroids|Bronchiolitis obliterans > review
@@ -56,7 +54,6 @@ Benzene exposure with aplastic anaemia|m M @w d14-28|Bruising after years in che
 Occupational vibration white finger|m M @w d0-1|White numb fingers after years with a pneumatic drill|Blanching|Clinical|Remove from vibration|Disability > compensation
 Occupational contact dermatitis (cement)|m M @w d0-1|Cracked hands in a builder|Dermatitis|Patch test: chromate|Barrier protection|Chronic eczema > change job
 Needlestick injury from a known HIV-positive source|y F @w d0-1|Nurse pricked by a used needle|Puncture|Source viral load|Post-exposure prophylaxis within hours;Baseline bloods|Seroconversion > follow-up
-Laboratory-acquired brucellosis|y @w d5-7|Lab worker with fever|Febrile|Blood culture: Brucella|Doxycycline with rifampicin|Relapse > follow-up
 Mass casualty nerve agent exposure|y @i d3-7|Pinpoint pupils and drooling after a chemical attack|Miosis;Bronchorrhoea|Clinical|Decontamination;Atropine;Pralidoxime;Diazepam|Respiratory failure > ventilation
 Riot-control agent exposure|y @w d0-1|Stinging eyes and skin after spray|Lacrimation|Clinical|Remove clothes;Irrigate|Bronchospasm > salbutamol
 

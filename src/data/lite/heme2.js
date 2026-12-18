@@ -20,7 +20,6 @@ Sickle cell disease with priapism|t M @w d1-2|Painful erection for 4 hours|Priap
 Sickle cell hepatic crisis|y @w d5-7|Right upper pain and jaundice|Tender liver|Bilirubin: high;ALT: raised|Fluids;Analgesia;Exchange transfusion if severe|Liver failure > review
 Sickle cell trait with exertional collapse|y M @i d3-7|Collapsed during military training|Hyperthermic|CK: very high|Cooling;Fluids|Rhabdomyolysis > review
 Haemoglobin H disease|y @w d1-3|Moderate anaemia with big spleen|Splenomegaly|Haemoglobin electrophoresis: HbH|Folate;Transfusion if needed|Iron overload > review
-Thalassaemia intermedia with extramedullary haemopoiesis|y @w d5-7|Back pain and leg weakness|Spastic legs|MRI: paraspinal masses|Transfusion;Radiotherapy|Cord compression > urgent
 Transfusion-dependent iron overload|y @w d1-3|Rising ferritin on regular transfusions|Bronzed|Ferritin: 4000;Cardiac MRI T2*: low|Iron chelation (desferrioxamine or deferasirox)|Heart failure > review
 Pure red cell aplasia|m @w d3-5|Severe anaemia with no reticulocytes|Pale|Reticulocytes: 0.1%;CT: thymoma|Thymectomy;Immunosuppression|Transfusion dependence > review
 Diamond–Blackfan anaemia|i @p d3-5|Very pale baby at 3 months|Thumb anomalies|Reticulocytes: low;Marrow: no red precursors|Transfusion;Steroids|Iron overload > review
@@ -88,16 +87,13 @@ Lupus in pregnancy|w F @m d3-7|Lupus flare at 20 weeks|Rash|Complement: low;dsDN
 Neonatal lupus with heart block|n @p d7-14|Slow heart rate in a newborn;mother anti-Ro|HR 55|ECG: complete heart block|Pacing|Heart failure > review
 Drug-induced lupus from anti-TNF|m F @w d1-3|Rash and joint pains on infliximab|Rash|dsDNA: positive|Stop drug|Resolution > reassure
 Cutaneous lupus (subacute)|m F @w d0-1|Ring-shaped rash after sun|Annular plaques|Anti-Ro: positive|Hydroxychloroquine;Sun protection|Systemic lupus > review
-Polymyalgia rheumatica with giant cell arteritis risk|e F @w d1-2|Shoulder and hip stiffness|Painful shoulders|ESR: 60|Prednisolone 15 mg PO daily|Visual loss > warn
 Large-vessel giant cell arteritis|o F @w d3-7|Arm claudication with fever|Unequal arm BP|PET: aortitis|Prednisolone;Tocilizumab|Aortic aneurysm > imaging
 Microscopic polyangiitis|o @w d7-14|Weight loss, blood in urine and coughing blood|Crackles|p-ANCA (MPO): positive;Creatinine: rising|Steroids with rituximab|Kidney failure > dialysis
 Cutaneous polyarteritis nodosa|y F @w d1-3|Painful nodules and livedo on legs|Livedo|Biopsy: medium-vessel vasculitis|Steroids|Neuropathy > review
 Cogan syndrome|y @w d5-10|Red eyes and sudden deafness|Interstitial keratitis|Audiogram: sensorineural loss|Steroids|Deafness > cochlear implant
 Susac syndrome|y F @w d7-14|Headache, confusion, hearing loss|Branch retinal artery occlusions|MRI: corpus callosum snowballs|Immunosuppression|Disability > review
-Behçet disease with uveitis|y M @w d3-5|Mouth ulcers and red painful eye|Hypopyon|Pathergy: positive|Steroids;Biologic|Blindness > urgent
 TNF receptor-associated periodic syndrome|y @w d3-7|Fever and muscle pain for weeks|Migratory rash|Genetic: TNFRSF1A|Steroids;Biologic|Amyloidosis > review
 Cryopyrin-associated periodic syndrome|c @p d1-3|Hives and fever after cold|Urticaria|Genetic: NLRP3|IL-1 blocker|Deafness > review
-Gout in a transplant patient on ciclosporin|m M @w d2-3|Hot big toe after transplant|Podagra|Urate: 0.6|Steroid;Avoid colchicine interactions;Febuxostat|Kidney injury > review
 Hydroxyapatite deposition (calcific tendinitis)|m F @w d0-1|Sudden severe shoulder pain|Painful arc|X-ray: calcific deposit|Steroid injection;Barbotage|Frozen shoulder > physio
 Adhesive capsulitis|m F @w d0-1|Stiff painful shoulder;diabetic|Restricted external rotation|X-ray: normal|Physiotherapy;Steroid injection|Prolonged course > reassure
 Diffuse idiopathic skeletal hyperostosis|o M @w d1-3|Stiff back and difficulty swallowing|Reduced spinal movement|X-ray: flowing osteophytes|Physiotherapy|Dysphagia > review

@@ -48,7 +48,6 @@ Osteogenesis imperfecta type 1 in an adult|y F @w d2-4|Another fracture;blue scl
 Fibrous dysplasia (McCune–Albright)|c F @p d2-4|Early puberty and bone pain|Café-au-lait with jagged edges|X-ray: ground-glass bone|Bisphosphonate;Puberty suppression|Fractures > review
 Fibrodysplasia ossificans progressiva|c @p d3-7|Painful lumps that turn to bone|Short big toes|Genetic: ACVR1|Avoid biopsies and injections;Steroids for flares|Immobility > review
 Hypermobility spectrum with recurrent dislocations|y F @w d1-2|Shoulder dislocates easily|Beighton 7/9|Clinical|Physiotherapy;Joint protection|Chronic pain > review
-Vascular Ehlers–Danlos with arterial rupture|y F @i d7-14|Sudden flank pain and collapse|Thin skin;Shock|CT: renal artery rupture|Embolisation;Avoid invasive tests|Further ruptures > celiprolol
 Loeys–Dietz syndrome|y @w d3-5|Aortic aneurysm at 20 with split uvula|Bifid uvula|Genetic: TGFBR|Early aortic surgery|Dissection > review
 Alkaptonuria|m M @w d1-3|Dark urine and stiff spine|Blue-black ear cartilage|Urine homogentisic acid: high|Nitisinone|Arthritis > review
 Familial dysautonomia|c @p d3-7|Poor feeding, no tears and blood pressure swings|Absent tears|Genetic: ELP1|Supportive|Aspiration > review
@@ -73,7 +72,6 @@ Mucopolysaccharidosis type III (Sanfilippo)|c @p d3-7|Hyperactive with losing sp
 Alpha-mannosidosis|c @p d2-4|Hearing loss and learning difficulty|Coarse face|Enzyme: low|Enzyme therapy|Infections > review
 Neuronal ceroid lipofuscinosis|c @p d7-14|Vision loss then seizures in a school child|Retinal changes|Genetic testing|Enzyme therapy in CLN2;Palliative care|Death > family support
 Niemann–Pick disease type A/B|i @p d5-10|Huge spleen and lung problems|Hepatosplenomegaly|Acid sphingomyelinase: low|Enzyme therapy (type B)|Lung disease > review
-Cystinosis with corneal crystals|c @p d3-7|Photophobia and kidney problems|Photophobia|Slit lamp: crystals|Cysteamine drops and oral|Kidney failure > review
 Dent disease|c M @p d2-4|Protein in urine and kidney stones|Normal|Low-molecular-weight proteinuria|Thiazide;Monitor|Kidney failure > review
 Nephronophthisis|t @w d5-10|Kidney failure with large urine volumes|Pale|Ultrasound: small cystic kidneys|Dialysis;Transplant|Retinal disease > review
 Wolfram syndrome|t @w d3-5|Diabetes then vision loss|Optic atrophy|Genetic: WFS1|Supportive|Diabetes insipidus > review
@@ -81,7 +79,6 @@ Alström syndrome|c @p d3-5|Obesity, poor vision and deafness|Nystagmus|Genetic:
 Bardet–Biedl syndrome|c @p d3-5|Obesity, extra fingers and night blindness|Polydactyly|Genetic testing|Weight management;Kidney checks|Kidney failure > review
 Cystic fibrosis liver disease|t @w d5-10|Big spleen and low platelets with CF|Splenomegaly|Ultrasound: cirrhosis|Ursodeoxycholic acid|Variceal bleed > review
 Cystic fibrosis distal intestinal obstruction syndrome|y @w d3-7|Right lower mass and vomiting;CF|Palpable mass|X-ray: faecal loading|Osmotic laxative;Fluids|Surgery > rare
-Cystic fibrosis with massive haemoptysis|y @i d5-10|Coughing up 300 mL of blood|Pale|CT angiogram: bronchial artery|Bronchial artery embolisation|Asphyxia > airway
 Hereditary pancreatitis|t @w d3-7|Recurrent pancreatitis from childhood|Tender|Genetic: PRSS1|Supportive;Enzymes|Pancreatic cancer > surveillance
 Peutz–Jeghers syndrome with intussusception|t @w d5-7|Colicky pain;freckles on lips|Lip pigmentation|CT: small bowel intussusception|Surgery;Polypectomy|Cancer > surveillance
 Juvenile polyposis|c @p d3-5|Rectal bleeding with many polyps|Pale|Colonoscopy: juvenile polyps|Polypectomy|Cancer > surveillance
@@ -91,7 +88,6 @@ BRCA1 carrier for risk-reducing surgery|y F @w d2-4|BRCA1 carrier choosing surge
 Li–Fraumeni syndrome|y @w d2-4|Third cancer by 30|Normal|Genetic: TP53|Whole-body MRI surveillance|New cancers > surveillance
 Multiple endocrine neoplasia type 2A|y @w d3-5|Thyroid lump and very high BP|Thyroid nodule|Calcitonin: high;Metanephrines: high|Adrenalectomy first then thyroidectomy|Hypertensive crisis > alpha-blockade
 Multiple endocrine neoplasia type 2B|t @w d3-5|Bumpy lips and marfanoid build|Mucosal neuromas|Genetic: RET M918T|Thyroidectomy;Phaeochromocytoma screen|Medullary cancer > urgent
-Von Hippel–Lindau with renal cancer|y @w d5-7|Kidney tumour at 30;relative with eye tumour|Normal|CT: renal cancers and cysts|Nephron-sparing surgery|Haemangioblastoma > MRI
 Gorlin syndrome|y @w d1-3|Many basal cell carcinomas and jaw cysts|Palmar pits|Genetic: PTCH1|Surgery;Avoid radiotherapy|Medulloblastoma in children > review
 Cowden syndrome|m F @w d1-3|Thyroid and breast lumps;large head|Facial papules|Genetic: PTEN|Surveillance|Breast cancer > screening
 Birt–Hogg–Dubé syndrome|m @w d2-4|Pneumothorax with skin bumps|Fibrofolliculomas|CT: lung cysts;Genetic: FLCN|Renal surveillance|Kidney cancer > imaging
@@ -103,7 +99,6 @@ Oculopharyngeal muscular dystrophy|o @w d2-4|Droopy eyelids and swallowing diffi
 Emery–Dreifuss muscular dystrophy|y M @w d2-4|Elbow contractures and palpitations|Contractures|ECG: heart block|Pacemaker|Sudden death > ICD
 Limb-girdle muscular dystrophy|y @w d2-4|Difficulty climbing stairs|Proximal weakness|CK: high;Genetic panel|Physiotherapy|Respiratory weakness > review
 Myotonic dystrophy with anaesthetic complication|m @i d3-5|Slow to wake after surgery|Facial weakness|Clinical|Ventilatory support|Pneumonia > review
-Spinocerebellar ataxia with swallowing problems|m @w d3-7|Choking and unsteady|Ataxia|Clinical|SALT;Physiotherapy|Aspiration > review
 Ataxia with vitamin E deficiency|t @w d2-4|Friedreich-like ataxia|Ataxia|Vitamin E: very low|Vitamin E high-dose|Progression > early treatment
 Sitosterolaemia|t @w d1-2|Xanthomas with normal cholesterol|Tendon xanthomas|Plant sterols: very high|Ezetimibe;Diet|Premature heart disease > review
 Abetalipoproteinaemia|c @p d3-5|Fatty diarrhoea and unsteady|Ataxia|Film: acanthocytes;Cholesterol: very low|Fat-soluble vitamins|Retinopathy > review

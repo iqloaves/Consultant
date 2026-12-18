@@ -21,7 +21,6 @@ Patent ductus arteriosus in a term child|k|Murmur noticed|Continuous machinery m
 Supraventricular tachycardia in an infant|i|Pale, fast breathing and feeding poorly|Heart rate 260|ECG: narrow complex tachycardia|Ice to the face (diving reflex);Adenosine 150 micrograms/kg IV rapid bolus|Heart failure > review
 Myocarditis in a child|c|Breathless and pale after a viral illness|Gallop rhythm;Hepatomegaly|Troponin: high;Echo: poor function|Intensive care support;Avoid fluid overload|Arrhythmia > monitoring
 Rheumatic heart disease (child)|c|Breathless;recurrent rheumatic fever|Mitral regurgitation murmur|Echocardiogram: rheumatic mitral valve|Benzathine benzylpenicillin monthly IM;Heart-failure care|Endocarditis > fever > blood cultures
-Kawasaki disease with coronary aneurysm|k|Fever for 7 days, peeling fingers|Desquamation|Echocardiogram: giant coronary aneurysm|Aspirin;Anticoagulation per cardiology|Myocardial infarction > chest pain or collapse > emergency
 Long QT presenting with seizure-like events|c|Collapses during swimming|Normal examination|ECG: QTc 510 ms|Propranolol;Avoid QT-prolonging drugs|Cardiac arrest > CPR
 
 # Genetic and chromosomal syndromes
@@ -68,10 +67,8 @@ Haemophilia A newborn bleed|n M|Bleeding after circumcision|Oozing|APTT: prolong
 Glucose-6-phosphate dehydrogenase deficiency neonatal jaundice|n M|Severe jaundice on day 2|Jaundice|Bilirubin: high;G6PD: low|Intensive phototherapy|Kernicterus > exchange transfusion
 Congenital adrenal hyperplasia in a girl (non-salt-wasting)|c F|Early pubic hair and fast growth|Clitoromegaly|17-hydroxyprogesterone: high|Hydrocortisone|Adrenal crisis with illness > sick-day rules
 Androgen insensitivity syndrome|t F|No periods at 16|Normal breasts, scanty pubic hair|Karyotype: 46,XY;Testosterone: male range|Gonadectomy timing;Psychological support|Gonadal tumour risk > surveillance
-Duchenne muscular dystrophy with cardiomyopathy|t M|Breathless;wheelchair user|Heart failure signs|Echo: ejection fraction 30%|ACE inhibitor;Steroids;Non-invasive ventilation|Respiratory failure > NIV
 Spinal muscular atrophy type 2|k|Never walked;tremor of fingers|Proximal weakness|Genetic test: SMN1 deletion|Disease-modifying therapy;Scoliosis care|Chest infection > respiratory support
 Osteopetrosis|c|Frequent fractures and anaemia|Hepatosplenomegaly|X-ray: dense bones|Stem cell transplant (infantile)|Blindness from optic compression > review
-Marfan syndrome in a teenager|t|Very tall with a dislocated lens|Arachnodactyly|Echocardiogram: dilated aortic root|Losartan or beta-blocker;Avoid contact sport|Aortic dissection > chest pain
 Ehlers–Danlos syndrome (vascular type)|y|Bruising easily and a ruptured artery|Thin translucent skin|Genetic test: COL3A1|Avoid invasive procedures;Celiprolol|Arterial or bowel rupture > emergency
 Hereditary hemorrhagic telangiectasia in a child|c|Frequent nosebleeds;parent affected|Telangiectasia|Genetic test: ENG|Screen for AVMs|Brain AVM bleed > headache
 Familial hypercholesterolaemia (homozygous)|c|Yellow skin lumps in a child|Xanthomas|LDL: 15 mmol/L|Lipid apheresis;High-intensity statin|Early coronary disease > chest pain

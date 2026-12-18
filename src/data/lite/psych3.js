@@ -18,7 +18,6 @@ Disruptive mood dysregulation disorder|c M @p d1-3|Constant irritability with te
 Oppositional defiant disorder|c M @p d0-1|Argumentative and defiant with adults|Normal|Clinical|Parent training|Conduct disorder > review
 Separation anxiety disorder|c @p d0-1|Distress when parted from mother|Clingy|Clinical|Cognitive behavioural therapy|School refusal > plan
 Reactive attachment disorder|k @p d1-3|Withdrawn toddler after neglect|Watchful|Clinical|Stable caregiving;Safeguarding|Long-term harm > support
-Illness anxiety in a parent (fabricated or induced illness)|c @p d5-14|Repeated admissions with unexplained symptoms|Well when observed|Covert observation history|Safeguarding;Multi-agency meeting|Child harm > protect
 Acute stress disorder|y @w d1-3|Flashbacks and numbness 1 week after assault|Hypervigilant|Clinical|Trauma-focused therapy|PTSD > follow-up
 Complex post-traumatic stress disorder|y F @w d7-14|Long-term abuse with emotional dysregulation|Dissociative|Clinical|Phased trauma therapy|Self-harm > safety plan
 Depersonalisation–derealisation disorder|y @w d0-1|Feels unreal and detached|Normal|Exclude organic causes|Psychological therapy|Distress > support
@@ -65,7 +64,6 @@ Duct ectasia|m F @w d0-1|Thick nipple discharge with retraction|Slit nipple|Mamm
 Intraductal papilloma|m F @w d1-2|Bloody nipple discharge|Single duct discharge|Ultrasound;Biopsy|Microdochectomy|Cancer > histology
 Fat necrosis of the breast|m F @w d0-1|Firm lump after seatbelt injury|Hard lump|Core biopsy|Reassure|Misdiagnosis > biopsy
 Periductal mastitis in a smoker|y F @w d2-3|Painful red periareolar area|Inflamed areola|Ultrasound|Antibiotics;Stop smoking|Mammary duct fistula > surgery
-Gynaecomastia|t M @w d0-1|Tender breast enlargement|Subareolar disc|Bloods: hormones|Reassure;Review drugs|Distress > support
 Spigelian hernia|m @w d1-3|Lump lateral to rectus|Tender swelling|CT|Repair|Strangulation > urgent
 Obturator hernia|e F @w d5-7|Thin older woman with bowel obstruction|Thigh pain on rotation|CT: obturator hernia|Emergency repair|Bowel necrosis > urgent
 Epigastric hernia|y @w d1-2|Small painful midline lump|Lump above umbilicus|Clinical|Repair|Strangulation > rare
@@ -83,7 +81,6 @@ Staple-line leak after sleeve gastrectomy|m F @i d7-14|Tachycardia day 3 after s
 Perianal haematoma|y @w d0-1|Sudden painful anal lump|Blue lump|Clinical|Evacuation if early|Recurrence > rare
 Sebaceous (epidermoid) cyst infection|m @w d1-2|Painful red lump on back|Fluctuant|Clinical|Drainage;Later excision|Recurrence > excise
 Lipoma|m @w d0-1|Soft painless lump|Soft lump|Ultrasound|Excision if needed|Liposarcoma > image large ones
-Thyroglossal cyst|c @p d1-2|Midline neck lump moving with tongue|Midline cyst|Ultrasound|Sistrunk operation|Infection > antibiotics
 Lymph node biopsy for lymphadenopathy|m @w d0-1|Persistent neck node|Node 3 cm|Excision biopsy|Biopsy|Lymphoma > staging
 Splenic rupture after minor trauma (infectious mononucleosis)|y M @i d3-5|Left shoulder pain after tackle;glandular fever|Shocked|CT: splenic rupture|Splenectomy or embolisation|Death > urgent
 Post-splenectomy care|m @w d3-5|After splenectomy|Wound|Platelets: high|Vaccines;Prophylactic penicillin|Overwhelming infection > education
@@ -93,7 +90,6 @@ Retained common bile duct stone after cholecystectomy|m F @w d2-4|Jaundice weeks
 Splenic flexure volvulus|o @w d5-7|Distension and constipation|Distended|CT|Surgery|Perforation > urgent
 Appendix mass|y @w d5-7|Mass in right iliac fossa after a week of pain|Mass|CT: phlegmon|Antibiotics;Interval review|Abscess > drain
 Appendiceal mucocele|m F @w d2-4|Incidental appendix swelling|Normal|CT: dilated appendix|Appendicectomy|Pseudomyxoma > careful surgery
-Pseudomyxoma peritonei|m F @w d14-21|Abdominal swelling with jelly-like ascites|Distended|CT: scalloping|Cytoreductive surgery with HIPEC|Bowel obstruction > review
 Perforated gastric cancer|o M @i d7-14|Sudden pain with weight loss|Peritonitis|CT: free air|Surgery|Death > urgent
 Intestinal ischaemia from non-occlusive disease|o @i d5-10|Abdominal pain on vasopressors|Pain out of proportion|Lactate: 6;CT angiography|Improve flow;Laparotomy|Death > urgent
 # Vascular and urological surgery — further diagnoses
@@ -114,8 +110,6 @@ Arteriovenous fistula steal syndrome|m F @w d2-4|Cold painful hand after fistula
 Fistula aneurysm with skin thinning|m @w d1-3|Shiny skin over dialysis fistula|Thin skin|Duplex|Surgical repair|Rupture > urgent
 Amputation stump ischaemia|o M @w d7-14|Stump not healing after below-knee amputation|Necrotic edge|Duplex|Revision|Infection > review
 Phantom limb pain|o M @w d1-3|Burning pain in amputated foot|Healed stump|Clinical|Gabapentin;Mirror therapy|Distress > support
-Percutaneous nephrolithotomy for staghorn calculus|m F @w d3-5|Large kidney stone|Normal|CT: staghorn|PCNL|Bleeding > review
-Phimosis|c M @p d0-1|Cannot retract foreskin;ballooning|Scarred foreskin|Clinical|Topical steroid;Circumcision|Infection > review
 Testicular haematoma|y M @w d1-2|Swollen testis after kick|Tender scrotum|Ultrasound|Analgesia;Explore if rupture|Testicular loss > surgery
 Epididymal cyst|m M @w d0-1|Lump above testis|Separate cyst|Ultrasound|Reassure|None > reassure
 Vasectomy complications (haematoma)|y M @w d0-1|Swollen scrotum after vasectomy|Haematoma|Clinical|Support;Analgesia|Infection > review

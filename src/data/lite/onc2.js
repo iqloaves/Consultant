@@ -33,7 +33,7 @@ Gestational choriocarcinoma|y F @w d7-14|Persistent bleeding after pregnancy and
 Germ cell tumour of the ovary (dysgerminoma)|t F @w|Abdominal swelling at 16|Pelvic mass|LDH: high;Biopsy: dysgerminoma|Fertility-sparing surgery;Chemotherapy|Torsion > acute pain
 Mediastinal germ cell tumour|y M @w|Chest pain and breathlessness|Mediastinal mass|AFP and hCG: high|Chemotherapy|Airway compression > stridor
 Thymic carcinoma|m @w|Chest pain and cough|Mediastinal mass|Biopsy: thymic carcinoma|Surgery and chemoradiotherapy|SVC obstruction > swelling
-Pleural mesothelioma (peritoneal)|o M @w|Abdominal swelling;asbestos exposure|Ascites|Peritoneal biopsy: mesothelioma|Cytoreduction or chemotherapy|Obstruction > vomiting
+Peritoneal mesothelioma|o M @w|Abdominal swelling;asbestos exposure|Ascites|Peritoneal biopsy: mesothelioma|Cytoreduction or chemotherapy|Obstruction > vomiting
 Large cell neuroendocrine lung cancer|o M @w|Cough and weight loss|Clubbing|Biopsy: large cell neuroendocrine carcinoma|Chemotherapy|Brain metastases > headache
 EGFR-mutant lung cancer progression|m F @w|Breathless on targeted therapy|Pleural effusion|CT: progression;Biopsy: resistance mutation|Switch targeted therapy|Pneumonitis > breathless
 ALK-positive lung cancer|y @w|Cough at 35, never smoked|Normal|Biopsy: ALK rearrangement|ALK inhibitor|Brain metastases > review
@@ -44,7 +44,6 @@ Chondrosarcoma of the pelvis|m @w|Deep pelvic pain for months|Pelvic mass|MRI: c
 Soft tissue sarcoma of the thigh|m @w|Painless enlarging thigh lump over 5 cm|Deep firm mass|MRI: deep mass;Biopsy: undifferentiated sarcoma|Radiotherapy and wide excision|Lung metastases > CT
 Rhabdomyosarcoma|k @p|Swelling around the eye in a child|Proptosis|Biopsy: embryonal rhabdomyosarcoma|Chemotherapy and radiotherapy|Relapse > review
 Desmoid tumour|y F @w|Firm abdominal wall lump after pregnancy|Firm mass|Biopsy: desmoid fibromatosis|Watchful waiting or systemic therapy|Bowel involvement > obstruction
-Gastrointestinal lymphoma (Burkitt in an adult with HIV)|y M @w|Abdominal mass and fevers;HIV|Abdominal mass|Biopsy: Burkitt lymphoma|Intensive chemotherapy;Tumour lysis prophylaxis|Tumour lysis > rising potassium
 Primary CNS lymphoma|o @w|Confusion and personality change|Cognitive decline|MRI: periventricular enhancing lesion;Biopsy before steroids|High-dose methotrexate-based chemotherapy|Steroids before biopsy > non-diagnostic biopsy
 Low-grade glioma|y @w d3-6|Seizures at 30|Normal neurology|MRI: non-enhancing lesion|Surgery;Antiseizure medicine|Transformation > enhancement
 Pituitary carcinoma|m @w|Rising hormone levels with spine deposits|Visual field defect|MRI: metastases|Temozolomide|Cord compression

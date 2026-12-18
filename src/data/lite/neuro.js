@@ -122,7 +122,6 @@ Frontotemporal dementia|m @w d5-10|Disinhibited behaviour and overeating|Frontal
 Vascular dementia|o M @w d5-10|Stepwise memory decline after small strokes|Brisk reflexes|MRI: extensive small-vessel disease|Vascular risk control|Falls > injury > assessment
 Huntington disease|m @w d5-10|Jerky movements and mood change;father had it|Chorea|Genetic test: CAG repeat expansion|Tetrabenazine;Genetic counselling|Suicide risk > low mood > mental health review
 Essential tremor|o @w d0-1|Shaky hands when holding a cup;better with alcohol|Postural tremor|Clinical diagnosis|Propranolol 40 mg PO twice daily|Social isolation > embarrassment > support
-Wilson disease (neurological)|y @w d5-10|Tremor and slurred speech at 20|Kayser–Fleischer rings|Caeruloplasmin: low;Urine copper: high|Chelation therapy|Liver failure > jaundice > specialist care
 Creutzfeldt–Jakob disease|o @w d14-28|Rapid dementia with jerks over weeks|Myoclonus|MRI: cortical ribboning;CSF: RT-QuIC positive|Supportive and palliative care;Infection control for surgical instruments|Death within months > family support
 Tardive dyskinesia|m F @w d1-2|Repetitive lip-smacking after years of antipsychotics|Orofacial dyskinesia|Clinical|Review antipsychotic;Consider tetrabenazine|Distress > embarrassment > support
 Acute dystonic reaction|y M @e d0-1|Neck twisted and eyes rolled up after haloperidol|Oculogyric crisis|Clinical|Procyclidine 5 mg IV stat|Laryngeal dystonia > stridor > airway support

@@ -67,7 +67,6 @@ Corneal ulcer from foreign body|a M @w d1-2|Metal fragment in the eye from grind
 Fungal keratitis|a M @w d5-10|Eye injury with a plant then worsening|Feathery infiltrate|Corneal scrape: fungus|Natamycin drops hourly|Perforation > transplant
 Marginal keratitis|m @w d0-1|Sore red eye with blepharitis|Peripheral infiltrates|Clinical|Lid hygiene;Steroid drops under supervision|Recurrence > review
 Neurotrophic keratopathy|o @w d3-5|Non-healing corneal defect after shingles|Persistent epithelial defect|Reduced corneal sensation|Lubricants;Bandage contact lens|Perforation > review
-Dry eye disease (Sjögren)|m F @w d0-1|Gritty eyes and dry mouth|Reduced tear film|Schirmer: 3 mm|Lubricant drops;Punctal plugs|Corneal ulcer > review
 Exposure keratopathy in ICU|m @i d3-7|Sedated patient with eyes not closing|Corneal staining|Clinical|Lubricant ointment;Moisture chamber|Ulcer > ophthalmology
 Retinal tear|m M @w d0-1|Flashes and new floaters|Pigment in vitreous|Dilated exam: horseshoe tear|Laser retinopexy|Detachment > surgery
 Macular hole|o F @w d1-2|Distortion and central blur|Central defect|OCT: full-thickness hole|Vitrectomy with gas|Persistence > review

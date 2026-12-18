@@ -44,7 +44,6 @@ Substance misuse in pregnancy|w F @m d3-7|Opioid use at 20 weeks|Track marks|Uri
 Domestic abuse disclosed in pregnancy|w F @m d1-2|Bruises at antenatal visit|Bruises|Clinical|Safety planning;Advocacy referral|Ongoing harm > safeguarding
 Red degeneration of a fibroid in pregnancy|w F @m d2-4|Severe localised pain at 22 weeks|Tender fibroid|Ultrasound: fibroid with degeneration|Analgesia (avoid NSAIDs after 30 weeks)|Preterm labour > monitor
 Pelvic girdle pain in pregnancy|w F @m d1-2|Pain at pubic bone when walking|Tender symphysis|Clinical|Physiotherapy;Support belt|Immobility > VTE
-Carpal tunnel in pregnancy|w F @m d0-1|Numb hands at night|Positive Phalen test|Clinical|Wrist splints|Resolution after birth > reassure
 Migraine in pregnancy|w F @m d1-2|Severe headache at 28 weeks|Normal BP|Urine: no protein|Paracetamol;Antiemetic|Pre-eclampsia > exclude
 Acute kidney injury in pregnancy|w F @m d3-5|Reduced urine after severe vomiting|Dry|Creatinine: 140|Fluids;Treat cause|Pre-eclampsia > check
 Vaginal birth after caesarean in labour|w F @m d1-2|Labour with one previous caesarean|Contracting|CTG: continuous|Continuous monitoring;Theatre ready|Uterine rupture > emergency caesarean

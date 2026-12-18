@@ -10,7 +10,6 @@ export default `
 @rx Paracetamol 1 g PO 6-hourly as needed
 Fixed drug eruption|a @w d0-1|Same dusky patch returns each time she takes co-trimoxazole|Violaceous plaque on lip|Clinical|Stop the drug;Topical steroid|Bullous form > review
 Acute generalised exanthematous pustulosis|o F @w d5-7|Hundreds of tiny pustules after starting an antibiotic|Pustules on red skin;Fever|Neutrophils: high;Biopsy: subcorneal pustules|Stop antibiotic;Topical steroid|Superinfection > review
-Drug-induced angioedema (ACE inhibitor)|o @w d1-2|Swollen tongue and lips on ramipril for 3 years|Tongue swelling;No urticaria|Clinical;C1 inhibitor: normal|Airway assessment;Stop ACE inhibitor forever;Tranexamic acid or icatibant in severe cases|Airway obstruction > anaesthetics
 Vancomycin infusion reaction|m @w d0-1|Flushing and itching during vancomycin infusion|Red face and neck|Clinical|Stop and restart infusion slower over 2 hours;Antihistamine|Hypotension > fluids
 Isoniazid hepatitis|m @w d5-10|Nausea and jaundice on TB treatment|Jaundice|ALT: 12 times normal|Stop TB drugs;Reintroduce one at a time when LFTs settle|Liver failure > review
 Lithium-induced hypothyroidism|m F @w d1-2|Tired and gaining weight on lithium|Slow reflexes|TSH: 18|Levothyroxine;Continue lithium if effective|Depression relapse > review
@@ -20,7 +19,6 @@ Aminoglycoside ototoxicity|o @w d3-7|Unsteady and ringing in the ears after gent
 Aminoglycoside nephrotoxicity|o @w d3-7|Creatinine rising on day 6 of gentamicin|Normal|Gentamicin trough: high;Creatinine: doubled|Stop gentamicin;Fluids;Alternative antibiotic|Dialysis rarely > review
 Drug-induced QT prolongation with torsades|e F @i d2-4|Collapse on erythromycin and citalopram|Normal between episodes|ECG: QTc 590 ms with torsades|Magnesium sulfate 2 g IV;Stop QT drugs;Correct potassium|Recurrence > pacing
 Statin myopathy|o @w d2-4|Aching legs on high-dose statin with clarithromycin|Tender muscles|CK: 6500|Stop statin and the interacting drug;Fluids|Rhabdomyolysis > kidney injury
-Serotonin syndrome (tramadol with antidepressant)|m F @w d1-3|Agitation, sweating and twitching after tramadol added to sertraline|Clonus;Hyperreflexia;Dilated pupils|Clinical (Hunter criteria)|Stop serotonergic drugs;Benzodiazepine;Cyproheptadine|Hyperthermia > cooling
 Antipsychotic-induced acute dystonia|t M @w d0-1|Neck twisted and eyes rolled up after metoclopramide|Oculogyric crisis|Clinical|Procyclidine 5 mg IV or IM|Recurrence > avoid drug
 Clozapine-induced constipation (ileus)|y M @w d3-7|Distended abdomen, no bowel action for 6 days|Distended|X-ray: faecal loading|Laxatives;Review clozapine dose|Bowel perforation > surgery
 Carbimazole agranulocytosis|m F @i d5-10|Sore throat and fever on carbimazole|Pharyngitis|Neutrophils: 0.1|Stop carbimazole;Neutropenic sepsis antibiotics|Septic shock > ICU

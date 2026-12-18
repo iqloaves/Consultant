@@ -35,7 +35,6 @@ Subconjunctival haemorrhage|o @e d0-1|Bright red patch on the white of the eye a
 Bacterial conjunctivitis|a @e d0-1|Sticky red eyes|Purulent discharge|Clinical diagnosis|Chloramphenicol 0.5% 1 drop EYE every 2 hours for 2 days then 4 times daily|Keratitis > pain and reduced vision > review
 Adenoviral conjunctivitis|a @e d0-1|Watery red eye spreading to the other|Follicles;Preauricular node|Clinical diagnosis|Cold compresses and lubricants;Strict hand hygiene|Subepithelial infiltrates > blurred vision > review
 Allergic conjunctivitis|y @e d0-1|Itchy watery eyes in spring|Chemosis|Clinical diagnosis|Sodium cromoglicate 2% 1 drop EYE four times daily|Vernal keratoconjunctivitis > shield ulcer > review
-Orbital cellulitis in an adult|a @w d5-10|Painful swollen eye with double vision after sinusitis|Proptosis;Restricted eye movements|CT orbit: subperiosteal abscess|Ceftriaxone 2 g IV daily with metronidazole;ENT drainage|Cavernous sinus thrombosis > bilateral signs > urgent imaging
 Cavernous sinus thrombosis|a @i d14-28|Headache, fever and both eyes bulging|Bilateral proptosis;Ophthalmoplegia|MR venography: cavernous sinus thrombosis|IV antibiotics;Anticoagulation per specialist|Meningitis > neck stiffness > LP
 Thyroid eye disease (sight-threatening)|m F @w d3-6|Bulging eyes and dim colours|Proptosis;Reduced colour vision|CT orbit: enlarged muscles compressing the optic nerve|Methylprednisolone IV;Orbital decompression|Optic neuropathy > vision loss > urgent decompression
 Third nerve palsy (compressive)|m @e d1-3|Droopy eyelid and double vision with headache|Eye down and out;Dilated pupil|CT angiography: posterior communicating artery aneurysm|Urgent neurosurgical review|Aneurysm rupture > thunderclap headache > emergency
@@ -52,8 +51,6 @@ Dacryocystitis|o F @w d2-4|Painful swelling at the inner corner of the eye|Tende
 Entropion with trichiasis|e @w d0-1|Eyelashes scratching the eye|Inturned lid margin|Clinical diagnosis|Lid surgery;Lubricants|Corneal ulcer > review
 Trachoma|c @p d1-2|Itchy eyes and discharge;dusty village with flies|Follicles on the upper lid|Swab: Chlamydia trachomatis|Azithromycin 20 mg/kg PO single dose;Face washing|Trichiasis and blindness > lid surgery
 Vitamin A deficiency (xerophthalmia)|k @p d3-6|Night blindness and dry eyes;malnourished|Bitot spots|Clinical diagnosis|Vitamin A 200,000 IU PO on days 1, 2 and 14 (over 1 year)|Keratomalacia > corneal melt > urgent treatment
-Retinoblastoma screening finding|k @p d2-4|Squint and white pupil in a photograph|Leukocoria|Examination under anaesthesia: retinal tumour|Specialist oncology|Spread > imaging
-Giant cell arteritis with visual loss|o F @i d3-6|Sudden loss of vision with headache and jaw pain|Pale swollen disc|ESR: 105 mm/h|Methylprednisolone 1 g IV daily for 3 days|Other eye loss > continue high-dose steroids
 
 # ENT — ear, nose and throat
 @age a
@@ -66,12 +63,10 @@ Posterior epistaxis|o M @w d2-4|Heavy nosebleed not stopping;on warfarin and hig
 Anterior epistaxis in a child|c @p d0-1|Recurrent nosebleeds from picking|Little area vessels|Clinical diagnosis|First aid pressure;Antiseptic nasal cream;Cautery if recurrent|Persistent bleeding > clotting screen
 Peritonsillar abscess (quinsy)|y @w d1-3|Severe one-sided sore throat and cannot open the mouth|Trismus;Uvula pushed away|Clinical diagnosis|Needle aspiration or incision;Benzylpenicillin 1.2 g IV 6-hourly with metronidazole;IV dexamethasone|Airway obstruction > stridor > airway team
 Post-tonsillectomy haemorrhage|c @p d1-3|Spitting fresh blood 6 days after tonsillectomy|Clot on the tonsil bed|Haemoglobin: check|Sit up;Hydrogen peroxide gargle;IV antibiotics;Return to theatre if heavy|Aspiration of blood > airway > theatre
-Acute epiglottitis in an adult|a @i d3-6|Severe sore throat, muffled voice and drooling|Stridor;Tripod position|Nasendoscopy (in a safe setting): swollen epiglottis|Keep upright, do not lie flat;Ceftriaxone 2 g IV;Dexamethasone;Airway team on standby|Airway obstruction > intubation or surgical airway
 Ludwig angina|a @i d5-10|Swelling under the jaw and tongue raised;bad tooth|Woody floor of the mouth|CT neck: submandibular space infection|Secure the airway;IV antibiotics;Surgical drainage|Airway compromise > awake fibreoptic intubation
 Deep neck space abscess|a @w d5-10|Neck swelling and fever|Tender neck mass|CT: parapharyngeal abscess|Drainage;IV antibiotics|Mediastinitis > chest pain > CT
 Acute otitis externa (severe)|a @e d0-1|Painful itchy ear;swims a lot|Swollen ear canal|Clinical diagnosis|Aural toilet;Ciprofloxacin with dexamethasone ear drops;Ear wick if swollen|Necrotising otitis externa in diabetics > granulation tissue > CT
 Necrotising otitis externa|o M @w d14-42|Severe ear pain at night;diabetic|Granulation tissue in the canal|CT: skull base erosion;Swab: Pseudomonas|Ciprofloxacin IV then oral for 6 weeks;Glucose control|Cranial nerve palsy > facial weakness > specialist review
-Acute mastoiditis in an adult|a @w d5-10|Ear pain and swelling behind the ear|Mastoid tenderness|CT: coalescent mastoiditis|IV antibiotics;Mastoidectomy if abscess|Intracranial abscess > headache > imaging
 Cholesteatoma|m @w d2-4|Smelly discharging ear and hearing loss|Attic retraction with keratin|CT: erosion of ossicles|Surgical removal|Facial nerve palsy > urgent surgery
 Sudden sensorineural hearing loss|m @e d1-3|Woke deaf in one ear|Weber lateralises to the good ear|Audiogram: 50 dB sensorineural loss;MRI: exclude schwannoma|Prednisolone 1 mg/kg PO daily within 2 weeks|Permanent loss > hearing aid
 Benign paroxysmal positional vertigo|o F @e d0-1|Brief spinning when turning over in bed|Positive Dix–Hallpike test|Clinical diagnosis|Epley manoeuvre|Falls > advice

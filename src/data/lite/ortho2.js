@@ -48,7 +48,6 @@ Sesamoiditis|y F @w d0-1|Pain under big toe in a dancer|Tender sesamoid|X-ray: n
 Turf toe|y M @w d0-1|Big-toe injury on artificial turf|Swollen MTP joint|MRI: plantar plate injury|Taping;Rest|Hallux rigidus > review
 Hallux rigidus|m @w d0-1|Stiff painful big toe|Dorsal osteophyte|X-ray: MTP arthritis|Rocker sole;Cheilectomy|Progression > fusion
 Freiberg disease|t F @w d0-1|Pain under second toe|Tender second metatarsal head|X-ray: flattened head|Offloading|Arthritis > review
-Charcot foot (acute)|m @w d5-10|Hot swollen foot with little pain;diabetic|Warm swollen foot|MRI: bone oedema;Temperature difference 3°C|Total-contact cast|Rocker-bottom deformity > casting
 Chronic osteomyelitis with sinus|m M @w d14-28|Discharging wound years after open fracture|Sinus|MRI: sequestrum|Debridement;Antibiotics by culture|Squamous cancer in sinus > biopsy
 Brodie abscess|t M @w d3-7|Chronic shin pain at night|Tender tibia|X-ray: lucent lesion with sclerosis|Curettage;Antibiotics|Recurrence > review
 Giant cell tumour of bone|y @w d3-7|Knee pain and swelling|Tender distal femur|X-ray: lytic epiphyseal lesion|Curettage|Recurrence > review
@@ -56,7 +55,6 @@ Enchondroma with pathological fracture|y @w d1-3|Finger fracture after minor inj
 Aneurysmal bone cyst|t @w d3-5|Painful expanding bone lesion|Swelling|MRI: fluid levels|Curettage|Recurrence > review
 Myositis ossificans|y M @w d1-2|Hard thigh lump weeks after kick|Firm mass|X-ray: peripheral calcification|Physiotherapy|Mistaken for sarcoma > imaging
 Heterotopic ossification after hip surgery|o M @w d1-3|Stiff hip after replacement|Reduced movement|X-ray: bone around joint|NSAID;Radiotherapy prophylaxis|Ankylosis > review
-Fat embolism after femur fracture|y M @i d5-10|Confused and breathless 2 days after femur fracture|Petechiae in axillae|CT: ground-glass;MRI: starfield|Supportive;Early fixation|ARDS > ICU
 Non-union of a fracture|m @w d2-4|Still painful 9 months after fracture|Movement at site|CT: no bridging bone|Revision fixation with graft|Infection > exclude
 Malunion of distal radius|m F @w d1-2|Deformed painful wrist after fracture|Deformity|X-ray: malunion|Corrective osteotomy|Arthritis > review
 Complex regional pain syndrome|m F @w d3-7|Burning swollen hand after wrist fracture|Allodynia;Colour change|Clinical (Budapest criteria)|Physiotherapy;Neuropathic pain relief|Chronic disability > early therapy

@@ -47,7 +47,7 @@ Calcinosis cutis|m F @w d1-3|Hard white lumps on the fingers;systemic sclerosis|
 Facial erysipelas|o F @w d3-6|Sharply demarcated red swollen cheek and fever|Raised well-demarcated plaque|Clinical;Blood cultures if febrile|Benzylpenicillin 1.2 g IV 6-hourly|Orbital spread > eye swelling > CT
 Abscess of the thigh|y @w d1-2|Painful red lump with pus|Fluctuant swelling|Clinical diagnosis|Incision and drainage;Antibiotics only if cellulitis or systemic|Recurrent abscesses > PVL screening
 Panton–Valentine leukocidin Staphylococcus infection|y M @w d3-7|Recurrent boils in household members|Multiple abscesses|Swab: PVL-positive Staphylococcus aureus|Drainage;Clindamycin;Decolonisation of household|Necrotising pneumonia > breathless, haemoptysis > intensive care
-Orbital-sparing preseptal cellulitis in an adult|a @w d1-3|Swollen red eyelid after an insect bite|Lid swelling, normal eye movement|Clinical diagnosis|Co-amoxiclav 625 mg PO three times daily|Orbital cellulitis > painful eye movement > IV antibiotics
+Preseptal (periorbital) cellulitis|a @w d1-3|Swollen red eyelid after an insect bite|Lid swelling, normal eye movement|Clinical diagnosis|Co-amoxiclav 625 mg PO three times daily|Orbital cellulitis > painful eye movement > IV antibiotics
 Erysipeloid|a M @w d0-1|Purple painful finger after handling fish|Violaceous plaque|Clinical diagnosis|Phenoxymethylpenicillin|Endocarditis rarely > fever
 Tinea corporis|y @w d0-1|Itchy ring-shaped rash|Annular scaly plaque with clear centre|Skin scrapings: dermatophyte|Terbinafine 1% cream TOP twice daily for 2 weeks|Tinea incognito from steroids > spreading > stop steroid
 Onychomycosis|o @w d0-1|Thick yellow toenails|Dystrophic nails|Nail clippings: Trichophyton rubrum|Terbinafine 250 mg PO daily for 3 months|Liver toxicity > check LFTs
@@ -88,7 +88,6 @@ Actinic keratoses (field change)|e M @w d0-1|Rough scaly spots on a bald scalp|K
 Bowen disease|e F @w d0-1|Slowly growing red scaly patch on the leg|Well-defined plaque|Biopsy: SCC in situ|Fluorouracil cream or cryotherapy|Invasion > lump > excision
 Infantile haemangioma near the eye|i @p d1-2|Growing red lump on the eyelid|Bright red lesion|Clinical diagnosis|Propranolol PO by weight with glucose monitoring|Amblyopia > ophthalmology
 Port-wine stain with Sturge–Weber|i @p d3-6|Facial birthmark and seizures|Port-wine stain on the forehead|MRI: leptomeningeal angioma|Laser therapy;Antiseizure medicine|Glaucoma > eye checks
-Lipoma (large)|m @w d0-1|Soft painless lump on the back|Soft mobile lump|Ultrasound: lipoma|Excision if symptomatic|Liposarcoma if over 5 cm and deep > MRI
 Epidermoid cyst (infected)|y @w d0-1|Red painful lump with a punctum|Fluctuant cyst|Clinical diagnosis|Incision and drainage then later excision|Recurrence > excision
 Keloid scar|y @w d0-1|Raised itchy scar after ear piercing|Keloid|Clinical diagnosis|Intralesional triamcinolone|Recurrence after excision > steroid
 

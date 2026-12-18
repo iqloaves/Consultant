@@ -150,6 +150,5 @@ Rectal prolapse|e F @w d3-5|Something coming out of the back passage|Full-thickn
 Fournier gangrene|m M @i d14-28|Severe scrotal pain and swelling;diabetic|Black skin and crepitus over the perineum|CT: gas in the soft tissues|Emergency radical debridement;Meropenem with clindamycin IV|Septic shock > hypotension > intensive care
 Necrotising pancreatitis requiring necrosectomy|m @i d21-42|Persistent fever 4 weeks after pancreatitis|Tender epigastrium|CT: infected walled-off necrosis with gas|Meropenem 1 g IV 8-hourly;Endoscopic necrosectomy|Pseudoaneurysm bleed > sudden haemorrhage > embolisation
 Upper GI bleed from gastric varices|m @i d5-10|Large melaena and haematemesis;portal hypertension|BP 84/50|Endoscopy: bleeding gastric fundal varices|Terlipressin 2 mg IV 4-hourly;Endoscopic cyanoacrylate injection;Ceftriaxone 1 g IV daily|Rebleeding > balloon tamponade, TIPSS
-Achalasia complicated by aspiration|o @w d5-8|Night cough and recurrent chest infections|Thin|Barium swallow: dilated oesophagus with food residue|Treat pneumonia;Definitive myotomy|Pneumonia > fever, crackles > antibiotics
 Hiatus hernia with gastric volvulus|o F @w d4-8|Severe chest pain, retching without vomiting|Unable to pass NG tube|CT: intrathoracic stomach with volvulus|Emergency decompression and surgical repair|Gastric ischaemia > perforation > emergency surgery
 `;

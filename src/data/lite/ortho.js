@@ -104,7 +104,6 @@ Hand infection (flexor tenosynovitis)|a @w d3-6|Swollen painful finger after a t
 Paronychia|a @e d0-1|Painful swelling beside the fingernail|Fluctuant nail fold|Clinical diagnosis|Incision and drainage;Warm soaks|Felon > pulp abscess > drainage
 Olecranon bursitis (septic)|m M @w d1-3|Red swollen elbow|Fluctuant bursa|Aspirate: Staphylococcus aureus|Aspiration;Flucloxacillin|Cellulitis > spreading redness > IV antibiotics
 Prepatellar bursitis|m M @e d0-1|Swollen front of the knee;carpet fitter|Fluctuant swelling over the patella|Clinical|Rest and knee pads|Infection > red hot swelling > aspirate
-Compartment syndrome of the forearm after cannula extravasation|a @w d3-6|Swollen painful arm after an IV contrast leak|Tense forearm|Compartment pressure: raised|Fasciotomy|Volkmann contracture > claw hand > rehabilitation
 
 # Orthopaedics — elective and chronic conditions
 @age m
@@ -127,7 +126,6 @@ Ganglion of the wrist|y F @w d0-1|Smooth lump on the back of the wrist|Transillu
 Hallux valgus|m F @w d1-2|Painful bunion|Lateral deviation of the big toe|X-ray: increased intermetatarsal angle|Wide shoes;Osteotomy|Recurrence > review
 Morton neuroma|m F @w d0-1|Burning pain between the third and fourth toes|Mulder click|Ultrasound: neuroma|Wide shoes;Injection or excision|Persistent pain > surgery
 Plantar fasciitis|m @w d0-1|Heel pain with first steps in the morning|Tender medial calcaneal tubercle|Clinical diagnosis|Stretching;Insoles|Chronic pain > physiotherapy
-Osteomyelitis of the diabetic foot (amputation of toe)|o M @w d7-14|Swollen red toe with exposed bone|Probe to bone|X-ray: bone destruction|Ray amputation;Antibiotics by culture|Wound breakdown > review
 Aseptic loosening of hip replacement|o @w d5-10|Thigh pain on starting to walk|Pain on weight-bearing|X-ray: lucent lines around the implant;Infection markers normal|Revision arthroplasty|Fracture > collapse > surgery
 Osteoid osteoma|t M @w d1-2|Night pain in the shin relieved by ibuprofen|Tender tibia|CT: small nidus with sclerosis|Radiofrequency ablation|Recurrence > repeat ablation
 Bone cyst with pathological fracture|c @p d1-3|Arm broke after a minor knock|Tender humerus|X-ray: unicameral bone cyst with fracture|Sling;Cyst may heal with fracture|Recurrence > injection or curettage

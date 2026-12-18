@@ -52,7 +52,6 @@ Becker muscular dystrophy|y M @w d1-3|Calf cramps and weak legs|Calf hypertrophy
 Mitochondrial myopathy with ptosis|m @w d2-4|Drooping eyelids and fatigue|Ophthalmoplegia|Muscle biopsy: ragged red fibres|Supportive|Heart block > ECG
 Statin-associated necrotising myopathy|o @w d5-10|Progressive weakness persisting after stopping statin|Proximal weakness|CK: 9000;Anti-HMGCR: positive|Immunotherapy|Disability > rehab
 Hyperthyroid periodic paralysis|y M @w d1-3|Woke unable to move legs after a big carbohydrate meal|Flaccid weakness|Potassium: 2.1;Free T4: high|Careful potassium;Propranolol;Treat thyroid|Rebound hyperkalaemia > monitor
-Essential tremor for deep brain stimulation|o @w d2-4|Disabling tremor despite medicines|Postural tremor|Clinical|Deep brain stimulation surgery|Hardware infection > review
 Parkinson disease with motor fluctuations|o M @w d3-7|Freezing and dyskinesia|Bradykinesia;Dyskinesia|Clinical|Adjust levodopa timing;Specialist nurse|Falls > physiotherapy
 Parkinson disease with hallucinations|e M @w d5-10|Seeing people at night on Parkinson medicines|Parkinsonism|Clinical|Reduce dopamine agonist;Quetiapine low dose|Falls > review
 Corticobasal syndrome|o @w d3-7|Clumsy hand that wanders|Alien limb;Apraxia|MRI: asymmetric atrophy|Supportive|Falls > aids
