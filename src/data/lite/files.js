@@ -67,6 +67,7 @@ import postop4 from './postop4.js';
 import postop5 from './postop5.js';
 import postop6 from './postop6.js';
 import postop7 from './postop7.js';
+import postop8 from './postop8.js';
 
 export const FILES = [
   ['cardio', cardio],
@@ -137,4 +138,5 @@ export const FILES = [
   ['msk', postop5],
   ['gi', postop6],
   ['msk', postop7],
+  ['repro', postop8],
 ];
