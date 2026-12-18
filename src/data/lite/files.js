@@ -52,6 +52,7 @@ import eye3 from './eye3.js';
 import ortho3 from './ortho3.js';
 import rare2 from './rare2.js';
 import rare3 from './rare3.js';
+import trauma2 from './trauma2.js';
 
 export const FILES = [
   ['cardio', cardio],
@@ -107,4 +108,5 @@ export const FILES = [
   ['msk', ortho3],
   ['renal', rare2],
   ['heme', rare3],
+  ['msk', trauma2],
 ];
