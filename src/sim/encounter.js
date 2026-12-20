@@ -13,6 +13,7 @@ import { PROCEDURES } from '../data/procedures.js';
 import { mulberry, shuffle, pick, distract, notGeneric, fmtNum } from '../data/questions/common.js';
 import * as MG from './minigames.js';
 import { termsBox } from '../ui/terms.js';
+import { clerk } from './clerking.js';
 import { WARD_EVENTS } from '../data/wardEvents.js';
 import { PATHO } from '../data/patho.js';
 import { simpleBox, dykFor, readingFor, patientDrugs } from './mastery.js';
@@ -251,42 +252,15 @@ export class Encounters {
       this.vitalsBox(p.vit));
     this.say(c.cc);
     await this.next('Begin clerking');
-    // 2. Clerking — choose your questions
-    this.setSteps(N, 1); this.clear(); this.tick(3);
-    this.ui.body.append(h('h3', 'Clerking — take a focused history'), h('p.small.mute', 'Choose up to 5 questions. Relevant questions reveal key clues; irrelevant ones waste time.'));
+    // 2. Clerking — the full, structured history (see clerking.js)
+    this.setSteps(N, 1);
     const relevant = c.hx.map(([t, a]) => ({ t, a, rel: true }));
     const irr = shuffle(r, this.otherSys(c).flatMap((o) => o.hx.map(([t, a]) => ({ t, a: pick(r, ['Not really, no.', 'No, nothing like that.', 'I don’t think that’s relevant…', 'No.']), rel: false })))).filter((x) => !relevant.some((y) => y.t.toLowerCase() === x.t.toLowerCase()))
       .filter((x) => !/^(symptoms|history|other)$/i.test(x.t))
       .filter((x) => (p.female && p.age >= 13 && p.age <= 52) || !/pregnan|gestation|lmp|deliver|contraction|lochia|breast/i.test(x.t))
       .filter((x) => p.age >= 13 || !/alcohol|last drink|substance|smok|sexual|dialysis/i.test(x.t))
-      .filter((x, i, a) => a.findIndex((y) => y.t.toLowerCase() === x.t.toLowerCase()) === i).slice(0, 4);
-    const list = shuffle(r, [...relevant, ...irr]); let asked = 0, good = 0;
-    const qbox = h('div.hx-q'); const found = h('div', { style: { marginTop: '12px' } });
-    this.ui.body.append(qbox, found);
-    await new Promise((res) => {
-      list.forEach((it) => {
-        const b = h('button.btn', { onclick: async () => {
-          if (asked >= 5) return; asked++; b.disabled = true; good += it.rel ? 1 : 0; this.tick(2);
-          found.append(h('div.speech.nurse', `Can you tell me about: ${it.t.replace(/\b[A-Z][a-z]+\b/g, (w) => w.toLowerCase())}?`), h(`div.speech`, it.a));
-          found.lastChild.scrollIntoView({ behavior: 'smooth' }); audio.click();
-          // after the fifth question stay here so the answer can be read; the player moves on
-          if (asked >= 5 || asked >= list.length) { qbox.querySelectorAll('button').forEach((x) => (x.disabled = true)); fin.textContent = 'Continue — review what you learned'; fin.classList.add('primary'); found.append(h('div.small.mute', { style: { marginTop: '8px' } }, 'You have asked your 5 questions. Read the answers, then continue.')); }
-        } }, it.t);
-        qbox.append(b);
-      });
-      const fin = h('button.btn', { onclick: res }, 'Finish history');
-      this.ui.foot.innerHTML = ''; this.ui.foot.append(fin);
-    });
-    const hxScore = Math.min(1, good / Math.min(5, relevant.length)); q.push(hxScore);
-    this.record(hxScore >= 0.7, 2, 'Clinical Reasoning & Diagnosis', hxScore);
-    // learning break: what the history showed, and the difficult words in it
-    this.clear();
-    const clues = relevant.slice(0, 5);
-    this.ui.body.append(h('h3', '📖 What the history tells you'),
-      h('p.small.mute', `You asked ${good} relevant question(s) out of ${asked}. These are the key points a full history should capture:`),
-      h('div.col', { style: { gap: '6px' } }, clues.map((x) => h('div.found', h('b', x.t + ': '), x.a))),
-      termsBox(c.cc, clues.map((x) => x.a).join(' '), c.pmh) || h('div.small.mute', 'No difficult words in this history.'),
-      h('div.explain', h('b', 'Why history matters: '), 'Most diagnoses are suggested by the history alone. Onset, character, timing, triggers, associated symptoms and risk factors narrow the possibilities before any test.'));
+      .filter((x, i, a) => a.findIndex((y) => y.t.toLowerCase() === x.t.toLowerCase()) === i).slice(0, 5);
+    const hxScore = await clerk(this, { p, c, r, relevant, irrelevant: irr }); q.push(hxScore);
     await this.next('Examine the patient');
     // 3. Examination
     this.setSteps(N, 2); this.clear(); this.tick(6);

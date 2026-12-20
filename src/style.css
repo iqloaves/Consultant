@@ -577,3 +577,5 @@ html.calm .enc-body.turn > *, html.calm .rationale, html.calm .terms, html.calm 
 .welcome { margin-top: 14px; max-width: 620px; }
 .welcome h2 { margin: 0 0 8px; font-size: 22px; color: var(--accent, #2bd3c0); }
 .welcome p { line-height: 1.65; margin: 0 0 10px; color: var(--text); }
+.clerk-rec { font-size: 13px; line-height: 1.6; margin: 10px 0; }
+.clerk-rec .found { margin: 3px 0; }
