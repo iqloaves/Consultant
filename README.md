@@ -222,7 +222,7 @@ You can search and browse the whole bank in the tablet's **Values** tab. The mai
 The hospital is staffed by a full multidisciplinary team, men and women in every role: physiotherapists, a dietitian, a speech and language therapist, a ward pharmacist, a diabetes specialist nurse, a foundation doctor, a consultant anaesthetist, a radiographer, a paramedic, a mental health liaison nurse, a social worker, an occupational therapist, a clinical coder, an obstetrician, an obstetric anaesthetist, a paediatrician, a phlebotomist, a healthcare assistant, a porter, a housekeeper, a surgeon, a chaplain and a biomedical scientist. Walk up to any of them to hear what they are working on, learn their role in the team, and take a short drill in their field.
 
 ### The question bank (101,000+ original items)
-- Styles mirror licensure, board-CBT and clinical-station exams without using any trademarked exam names:
+- Styles mirror licensure, computer-based board and clinical-station exams without using any trademarked exam names:
   - single best answer
   - select all that apply
   - ordered steps
