@@ -43,29 +43,14 @@ export function loadingScreen() {
   return { set(p, t) { bar.style.width = `${Math.round(p * 100)}%`; if (t) label.textContent = t; }, done() { clearInterval(ti); el.style.transition = 'opacity .6s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 650); } };
 }
 
-export function mainMenu({ hasSave, bankTotal, stats = {}, career = null, onBank, onStats, onContinue, onNew, onSettings }) {
+export function mainMenu({ hasSave, career = null, onContinue, onNew, onSettings }) {
   return new Promise(() => {
-    const fmt = (n) => (n >= 1000 ? `${(Math.floor(n / 100) * 100).toLocaleString()}+` : String(n));
-    const pill = (n, label) => { const b = h('b', fmt(n)); return [h('div', b, label), b]; };
-    const [qPill, qNum] = pill(bankTotal, 'practice questions');
-    const [cPill, cNum] = pill(stats.cases || 0, 'unfolding case studies');
-    if (!stats.cases) cPill.style.display = 'none';
-    // the real numbers appear as soon as the question bank has finished building
-    onBank?.((b) => { qNum.textContent = fmt(b.stats.total); const nc = b.stats.byType?.case || 0; if (nc) { cNum.textContent = fmt(nc); cPill.style.display = ''; } });
-    // distinct conditions, the scenarios they make and the plans to master: counted again
-    // once the full condition pool has loaded in the background
-    // until then show a placeholder, never the small core-only counts
-    const [condPill, condNum] = pill(stats.conditions || 0, 'distinct conditions');
-    const [scnPill, scnNum] = pill(stats.scenarios || 0, 'ward scenarios');
-    const [planPill, planNum] = pill(stats.plans || 0, 'care plans to master');
-    if (!stats.poolReady) for (const b of [condNum, scnNum, planNum]) b.textContent = '…';
-    onStats?.((s) => { condNum.textContent = fmt(s.conditions); scnNum.textContent = fmt(s.scenarios); planNum.textContent = fmt(s.plans); });
     const el = h('div.screen.dim', h('div.menu',
       h('div.hero', h('div.logo', h('div.cross'), h('h1', 'Become A ', h('span', 'Consultant'))),
-        h('p', 'A 3D clinical career simulator. Start as a BNSc graduate on the Nurse Plus pathway and climb a unified international ladder to Nurse Consultant — by clerking real cases, catching medication errors, performing procedures and mastering an exam-grade question bank.'),
-        h('div.pill-stats', qPill, cPill, condPill, scnPill, planPill, h('div', h('b', (stats.drugs ?? 0).toLocaleString()), `medicines (${(stats.preps ?? 0).toLocaleString()} preparations)`), h('div', h('b', stats.values ?? '—'), 'values & authorities to memorise'), h('div', h('b', stats.procedures ?? '—'), 'procedures'), h('div', h('b', NURSE_RANKS.length), 'unified ranks'), h('div', h('b', '4'), 'difficulty tiers, interleaved')),
-        career ? h('div.career-card', h('div', h('b', career.name), h('span.mute', ` · ${career.rank} · day ${career.day}`)),
-          h('div.pill-stats.mini', ...career.rows.map(([k, v]) => h('div', h('b', v), k)))) : null,
+        h('div.welcome',
+          h('h2', career ? `Welcome back, ${career.name}.` : 'Welcome.'),
+          h('p', 'Everyone starts here from the barest minimum: a new graduate on day one, knowing nothing of this hospital, with no rank and no shortcuts. From there you grow one step at a time: clerk patients, give medicines safely, practise procedures, answer questions and learn why every answer is right or wrong.'),
+          h('p', 'It does not matter where you trained, how fast you learn or how much you already know. This is a game for everyone. Each small thing you master moves you upwards, and every rank is earned.')),
         h('p.small', { style: { marginTop: '16px', color: 'var(--dim)' } }, 'For education and exam preparation. Not a substitute for clinical training, local protocols or current product information.')),
       h('div.panel', { style: { padding: '22px' } }, h('div.stack',
         hasSave ? h('button.btn.primary', { onclick: () => { audio.click(); el.remove(); onContinue(); } }, 'Continue career', h('span', '▶')) : null,

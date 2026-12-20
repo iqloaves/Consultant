@@ -574,3 +574,6 @@ html.calm .enc-body.turn > *, html.calm .rationale, html.calm .terms, html.calm 
 .st-row { display: grid; grid-template-columns: 40px 1fr auto; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 10px; border: 0; background: rgba(255, 255, 255, 0.04); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .st-row img { width: 36px; height: 36px; padding: 2px; border-radius: 8px; background: #eef4f7; }
 .st-row:hover { background: rgba(43, 179, 163, 0.12); }
+.welcome { margin-top: 14px; max-width: 620px; }
+.welcome h2 { margin: 0 0 8px; font-size: 22px; color: var(--accent, #2bd3c0); }
+.welcome p { line-height: 1.65; margin: 0 0 10px; color: var(--text); }
