@@ -121,6 +121,13 @@ const ART = {
   saline: S(r(22, 14, 20, 40, C.clear, 6) + r(28, 6, 8, 8, C.white, 2) + t(32, 38, 'NaCl', C.blue, 7)),
   sign: S(r(10, 12, 44, 40, C.yellow, 4) + t(32, 38, '!', C.dark, 22)),
   tube: S(r(16, 22, 32, 14, C.white, 3) + p('M48 26h6v6h-6', C.white) + r(10, 24, 6, 10, C.teal, 2)),
+  scalpel: S(r(6, 28, 30, 8, C.steel, 2) + p('M36 28h10l14 4-14 4H36z', C.white) + p('M10 32h20', 'none', C.dark, 0.8)),
+  retractor: S(p('M8 52V20c0-6 8-6 8 0v10h14', 'none', C.steel, 5) + p('M8 52V20c0-6 8-6 8 0v10h14', 'none', C.dark, 1) + p('M30 26h22v10H30z', C.steel) + p('M52 26l6 4-6 6', 'none', C.dark, 1.6)),
+  microscope: S(r(14, 54, 36, 6, C.dark, 2) + p('M38 54V40c0-10-8-14-14-12', 'none', C.dark, 4) + r(20, 10, 8, 22, C.steel, 2) + r(18, 6, 12, 6, C.dark, 2) + r(16, 34, 22, 4, C.grey, 1) + c(24, 36, 2, C.amber)),
+  xray: S(r(10, 8, 44, 48, '#1d2b36', 4) + p('M32 14v36M22 20c6 4 14 4 20 0M20 28c8 4 16 4 24 0M20 36c8 4 16 4 24 0M22 44c6 3 14 3 20 0', 'none', C.white, 1.6)),
+  eye: S(p('M4 32c10-14 46-14 56 0-10 14-46 14-56 0z', C.white) + c(32, 32, 10, C.blue) + c(32, 32, 4, C.dark) + c(29, 29, 1.6, C.white, 'none')),
+  tooth: S(p('M18 10c6-4 10 2 14 2s8-6 14-2c6 4 4 16 2 22-2 8-2 22-6 22-4 0-4-14-10-14s-6 14-10 14-4-14-6-22c-2-6-4-18 2-22z', C.white)),
+  instrument: S(p('M10 54L40 24', 'none', C.steel, 5) + p('M10 54L40 24', 'none', C.dark, 1) + c(46, 18, 8, 'none') + p('M18 54L48 24', 'none', C.steel, 3) + c(14, 50, 4, C.white)),
   generic: S(r(12, 12, 40, 40, '#e3ebf0', 8) + p('M24 32h16M32 24v16', 'none', C.teal, 4)),
 };
 
@@ -152,11 +159,13 @@ const MAP = [
 
 const cache = new Map();
 /** A data: URL picture for an equipment item (a neutral icon when unknown). */
-export function pictureFor(item) {
-  if (cache.has(item)) return cache.get(item);
+export function pictureFor(item, fallback) {
+  const ck = fallback ? `${item}|${fallback}` : item;
+  if (cache.has(ck)) return cache.get(ck);
   let key = 'generic';
   for (const [re, k] of MAP) { if (!re.test(item)) continue; const v = typeof k === 'function' ? k(item) : k; if (v) { key = v; break; } }
+  if (key === 'generic' && fallback && ART[fallback]) key = fallback;
   const url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(ART[key])}`;
-  cache.set(item, url); return url;
+  cache.set(ck, url); return url;
 }
 export const pictureKey = (item) => { for (const [re, k] of MAP) { if (!re.test(item)) continue; const v = typeof k === 'function' ? k(item) : k; if (v) return v; } return 'generic'; };

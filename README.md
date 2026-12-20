@@ -11,6 +11,7 @@ npm install
 npm run dev          # http://localhost:5173
 npm run build        # production build in dist/
 npm run bank:stats   # question-bank totals and trademark scan
+npm run verify       # content verification (structure + known clinical errors)
 ```
 
 URL options:
@@ -21,8 +22,7 @@ URL options:
 ## What's inside
 
 ### Main menu
-- The menu counts what the game holds from the data itself, so the numbers never go stale: practice questions and unfolding case studies (updated the moment the bank finishes building), ward conditions, care plans to master, medicines, procedures, ranks and difficulty tiers.
-- With a saved career it also shows **your career at a glance**: name, rank and day, questions answered, accuracy, patients sent home, errors caught, plans mastered and shifts.
+- No statistics: a welcome message instead. Everyone starts from the barest minimum, a student on day one with nothing, and rises only through what they learn and do. It is a game for everyone, whatever their background or starting point.
 
 ### Career pathways
 - **Nurse Plus** (open): everything a medical doctor studies plus all of nursing — basic medical sciences, pathology and microbiology, diagnosis, first-line therapeutics, surgery and specialties and coding, at every tier up to Expert. Promotion requires mastery of all 31 domains, and promotion exams weight the medical-doctor domains more heavily.
@@ -52,7 +52,18 @@ URL options:
 - **Constant observations.** A patient's observations are set once per hospital day and are the same on the monitor, the chart, the medicine round and every question until the next day. Only a complication changes them, and then to the numbers its own description gives. Hold-parameter checks on the medicine round agree with the charted numbers, and the patient's long-term medicines, weight, date of birth and hospital number never change.
 - **Admission**:
   1. SBAR handover
-  2. Choose your clerking questions
+  2. **Clerking to an international standard** (the structured history used in nursing and medical admissions worldwide):
+     1. Opening (introduce yourself, confirm identity, consent, privacy)
+     2. Presenting complaint, in the patient's own words
+     3. History of presenting complaint: choose the questions that matter, then the right structure (SOCRATES for pain, onset–course–severity–triggers otherwise)
+     4. Past medical and surgical history
+     5. Drug history and allergies (with the reaction)
+     6. Family history
+     7. Social history, with pack-years or alcohol units worked out (or the birth, feeding, development and immunisation history for a child)
+     8. Ideas, concerns and expectations
+     9. Systems review
+     10. Nursing admission risk assessments (falls, pressure, nutrition, VTE, moving and handling)
+     11. A one-line summary, then the full clerking record to compare with
   3. Examination
   4. "What is most likely?"
   5. Choose investigations and read the results
@@ -91,6 +102,12 @@ URL options:
 - Bedside pages **slide in smoothly**, their parts appearing one after another (Calm mode turns this off).
 - **"Did you know?"** cards appear between steps at the bedside and are **only about that patient**: their condition's chain of events and signs, their complications and what to do, cautions for their own medicines (checks before each dose, side effects, antidotes, interactions between their medicines), their allergy and their discharge teaching. While on shift, the occasional tip while walking is about one of your own patients.
 - **"In simple words"** retells each rationale in plain language, with the meaning of hard words in brackets, before the "Key words explained" box.
+
+### Equipment & Machines (2,063 items in 81 groups)
+A tablet tab (also opened from the Skills Lab) covering everything from a tongue depressor to an MRI scanner, a ventilator, a dialysis machine and the surgical tray. Every item has an original drawing (no copyrighted photographs) and four parts: **what it is used for**, **why** (the rationale), **how to use it** and **safety points**. Generic names only.
+- **Library**: search or browse by group; practise any single item.
+- **Practice**: rounds of 10, 20 or 30 questions (what is it for, why is it used, which item fits a task, safety), weighted towards items you have not met or got wrong. Every answer shows the full rationale, and wrong answers go to the mistakes notebook.
+- **Progress**: right and asked per group.
 
 ### Procedure Practice Rooms (997 clinical skills stations)
 In the Skills Lab: 137 nursing procedures drawn from the practical-exam standards used in the UK, Australia, the US, Canada and Nigeria, plus everyday ward procedures, across 14 categories (infection prevention, personal care, observations, medicines, IV therapy and specimens, respiratory, elimination and nutrition, wounds, moving and handling, emergencies, maternal and newborn, children, communication and mental health, perioperative). Each procedure is a standard station plus its variations (different materials, devices or patients, e.g. a cavity wound, a urostomy, an infant) and real-practice contexts (isolation, latex allergy, interpreter, lack of capacity, community, learning disability, severe obesity, sensory loss), 997 stations in all. A station runs like the real thing: read the brief, pick your equipment from a tray of original drawings, perform the steps in order (wrong choices include unsafe actions, each explained), say what changes in the variation, answer the examiner on a rationale, then get a mark sheet with every step and its rationale. Pass is 70% with no critical error.
@@ -205,7 +222,7 @@ You can search and browse the whole bank in the tablet's **Values** tab. The mai
 The hospital is staffed by a full multidisciplinary team, men and women in every role: physiotherapists, a dietitian, a speech and language therapist, a ward pharmacist, a diabetes specialist nurse, a foundation doctor, a consultant anaesthetist, a radiographer, a paramedic, a mental health liaison nurse, a social worker, an occupational therapist, a clinical coder, an obstetrician, an obstetric anaesthetist, a paediatrician, a phlebotomist, a healthcare assistant, a porter, a housekeeper, a surgeon, a chaplain and a biomedical scientist. Walk up to any of them to hear what they are working on, learn their role in the team, and take a short drill in their field.
 
 ### The question bank (101,000+ original items)
-- Styles mirror licensure, board-CBT and clinical-station exams without using any trademarked exam names:
+- Styles mirror licensure, computer-based board and clinical-station exams without using any trademarked exam names:
   - single best answer
   - select all that apply
   - ordered steps
@@ -260,6 +277,11 @@ The hospital is staffed by a full multidisciplinary team, men and women in every
 The tablet's Clinical Library has a **Care Plans** tab: every condition's full plan, with a table of tests showing the expected result beside the normal value.
 
 To grow the banks, see **[docs/EXPANDING_BANKS.md](docs/EXPANDING_BANKS.md)** ("expand banks" grows every bank together).
+
+### Content verification (`npm run verify`)
+`scripts/verify-content.mjs` checks every question, case, station, equipment item and condition, and exits with an error if anything fails:
+- **Structure**: every question has a stem, distinct options, a valid answer and a rationale; numeric answers are finite; no dose is written with a trailing zero (7.5 mg, never 7.50 mg); every station step has an action and a rationale; every equipment item has its use, rationale, method and safety points; every condition has plausible observations, a management plan and nursing care.
+- **Known clinical errors**: 50+ rules for statements that contradict current guidance (e.g. IM adrenaline strength, potassium never by IV push, antidote pairs, potassium ECG changes, shockable rhythms, compression rate, burns formulas, live vaccines, isolation precautions, anticoagulant monitoring, COPD oxygen targets, aspirin in children, Cushing's triad, SIADH, newborn resuscitation ratio). It reads rationales, correct answers and all reference data, and skips negated statements that teach the rule ("never give potassium IV push").
 
 ## Controls
 WASD move · Shift run · click to capture the mouse to look around · mouse wheel zoom · **E** interact · **Tab** tablet · **P** patients · **Q** practice · **M** guide · **Esc** close. Touch: put your thumb anywhere on the left side and a joystick appears under it (push fully to run); the right side looks around. The glowing **PRESS E / TAP** button at the bottom shows what you can use; click or tap it, or the round TAP button. In bedside questions, keys **1–8 / A–H** pick an answer and **Enter** confirms or continues. Settings has **Text size** (Normal, Large, Extra large) and **Calm mode**, which turns off pulsing and flashing; calm mode is also on automatically if your device asks for reduced motion.

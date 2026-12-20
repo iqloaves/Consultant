@@ -1,6 +1,7 @@
 // The in-game tablet: Career ladder & promotion, Patients, Practice modules,
 // Clinical Library, Statistics and Settings.
 import { h, modal, toast, confirmBox } from './dom.js';
+import { equipmentTab } from './equipment.js';
 import { NURSE_RANKS, DOCTOR_RANKS, rankProgress } from '../core/ranks.js';
 import { CAREERS } from '../core/careers.js';
 import { MODULES, CATEGORIES, DIFF, getBank, DIFF_MIXES, setDiffMix, bankReady } from '../data/questions/bank.js';
@@ -25,7 +26,7 @@ import { summary as masterySummary } from '../sim/mastery.js';
 import { applyAccess } from './access.js';
 import { simpleBox } from '../sim/mastery.js';
 
-const TABS = [['career', '🎖️', 'Career'], ['today', '🗓️', 'Today’s condition'], ['mastery', '🏅', 'Mastery'], ['values', '🧠', 'Values'], ['mistakes', '📝', 'Mistakes'], ['patients', '🛏️', 'Patients'], ['practice', '📚', 'Practice'], ['library', '📖', 'Clinical Library'], ['stats', '📊', 'Statistics'], ['settings', '⚙️', 'Settings']];
+const TABS = [['career', '🎖️', 'Career'], ['today', '🗓️', 'Today’s condition'], ['mastery', '🏅', 'Mastery'], ['values', '🧠', 'Values'], ['mistakes', '📝', 'Mistakes'], ['patients', '🛏️', 'Patients'], ['practice', '📚', 'Practice'], ['library', '📖', 'Clinical Library'], ['equipment', '🩺', 'Equipment & Machines'], ['stats', '📊', 'Statistics'], ['settings', '⚙️', 'Settings']];
 
 export function openTablet(game, tab = 'career') {
   const m = modal({ title: 'Clinical Tablet', icon: '📱', cls: 'wide' });
@@ -38,7 +39,7 @@ export function openTablet(game, tab = 'career') {
   const show = (id) => {
     audio.click(); [...tabs.querySelectorAll('.t')].forEach((t) => t.classList.toggle('on', t.dataset.id === id));
     body.innerHTML = ''; body.scrollTop = 0;
-    ({ career, today: (g, b) => renderDaily(g, b), mastery: (g, b) => renderMastery(g, b), values: (g, b) => renderValues(store, b), mistakes, patients, practice, library, stats, settings })[id](game, body, m);
+    ({ career, today: (g, b) => renderDaily(g, b), mastery: (g, b) => renderMastery(g, b), values: (g, b) => renderValues(store, b), equipment: (g, b) => equipmentTab(g, b), mistakes, patients, practice, library, stats, settings })[id](game, body, m);
   };
   for (const [id, ic, label] of TABS) { const t = h('button.t', { 'data-id': id, onclick: () => show(id) }, h('span', ic), label); tabs.append(t); }
   show(tab);

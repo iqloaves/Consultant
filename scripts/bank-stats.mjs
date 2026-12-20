@@ -31,3 +31,9 @@ const { loadStations } = await import('../src/data/stations/index.js');
 const SB = await loadStations();
 const badSt = SB.procs.filter((p) => banned.test(JSON.stringify(p)));
 console.log(`\nClinical skills stations: ${SB.procs.length} procedures, ${SB.stations.length} stations in ${SB.cats.length} categories · trademark scan: ${badSt.length ? badSt.map((p) => p.title).join(', ') : 'clean'}`);
+
+// Equipment & Machines: counts and the same trademark scan.
+const { loadEquipment } = await import('../src/data/equipment/index.js');
+const EQ = await loadEquipment();
+const badEq = EQ.items.filter((e) => banned.test(JSON.stringify({ ...e, id: '' }))); // ids are hashes, not words
+console.log(`Equipment & Machines: ${EQ.items.length} items in ${EQ.cats.length} groups · trademark scan: ${badEq.length ? badEq.map((e) => e.n).join(', ') : 'clean'}`);

@@ -23,8 +23,8 @@ import { applyAccess } from './ui/access.js';
 import { bankWait, watchNetwork } from './ui/netwait.js';
 import { findPath } from './sim/autowalk.js';
 import { initAsk } from './ui/ask.js';
-import { runMemo, memoSummary } from './ui/memo.js';
-import { runDrugTest, drugSummary } from './ui/drugtest.js';
+import { runMemo } from './ui/memo.js';
+import { runDrugTest } from './ui/drugtest.js';
 import { practiceRooms, pickStations, runStations, stationState } from './ui/stations.js';
 
 /** A short, unskippable notice before mandatory stations. */
@@ -36,11 +36,9 @@ function alertStations(title, text) {
   });
 }
 import { VALUES } from './data/values.js';
-import { scenarioCount } from './sim/scenarios.js';
-import { loadLite, liteReady, onLite, POOL, conditionCount } from './sim/pool.js';
-import { GENERIC_COUNT, PREPARATION_COUNT } from './data/formulary/index.js';
-import { didYouKnow, didYouKnowFor, fromAnswer as masteryFromAnswer, summary as masterySummary, allPlans } from './sim/mastery.js';
-import { getBank, selectItems, MODULES, DIFF, setScope, setDiffMix, inScope, PATHWAY_SCOPE, buildBankInBackground, bankTotalHint, bankCasesHint, onBankReady } from './data/questions/bank.js';
+import { loadLite, liteReady, POOL } from './sim/pool.js';
+import { didYouKnow, didYouKnowFor, fromAnswer as masteryFromAnswer, summary as masterySummary } from './sim/mastery.js';
+import { getBank, selectItems, MODULES, DIFF, setScope, setDiffMix, inScope, PATHWAY_SCOPE, buildBankInBackground } from './data/questions/bank.js';
 import { CaseManager, condById } from './sim/cases.js';
 import { Encounters } from './sim/encounter.js';
 import { PROCEDURES } from './data/procedures.js';
@@ -113,7 +111,7 @@ class Game {
     watchNetwork();
     setTimeout(() => { this.texSave = saveTextureCache(); }, 4000);
     if (params.get('autostart') === '1') return this.quickStart();
-    mainMenu({ hasSave: !!saved, bankTotal: bankTotalHint(), stats: this.menuStats(), onStats: (fn) => onLite(() => { this._scn = null; fn(this.menuStats()); }), career: saved ? this.careerSnapshot(saved) : null, onBank: onBankReady, onContinue: () => this.startGame(false), onNew: () => this.newCareer(), onSettings: () => this.settingsQuick() });
+    mainMenu({ hasSave: !!saved, career: saved ? this.careerSnapshot(saved) : null, onContinue: () => this.startGame(false), onNew: () => this.newCareer(), onSettings: () => this.settingsQuick() });
     addEventListener('pointerdown', () => audio.init(), { once: true });
     // full screen + landscape is handled by core/fullscreen.js on the first tap
     const tip = fullscreenTip(); if (tip) setTimeout(() => toast(`📱 ${tip}`, 'info', 9000), 1500);
@@ -124,16 +122,8 @@ class Game {
     }
   }
 
-  /** What the game holds, counted from the data itself (never out of date). */
-  menuStats() {
-    return { cases: bankCasesHint(), plans: allPlans().length, drugs: GENERIC_COUNT, preps: PREPARATION_COUNT, scenarios: (this._scn ??= scenarioCount(POOL)), conditions: conditionCount(), poolReady: liteReady(), values: VALUES.length, procedures: Object.keys(PROCEDURES).length };
-  }
-  /** Your own career at a glance, from the save. */
-  careerSnapshot(S) {
-    const st = S.stats || {}; const ms = masterySummary(S); const R = NURSE_RANKS[S.rank] || NURSE_RANKS[0];
-    return { name: S.profile?.name || 'Nurse', rank: R.short || R.title, day: S.day,
-      rows: [['questions answered', (st.answered || 0).toLocaleString()], ['accuracy', st.answered ? `${Math.round((st.correct / st.answered) * 100)}%` : '—'], ['patients home', st.discharged || 0], ['errors caught', st.errorsCaught || 0], ['plans mastered', `${ms.mastered}/${ms.total}`], ['values mastered', `${memoSummary(S).mastered}/${VALUES.length}`], ['medicines mastered', `${drugSummary(S).mastered}/${drugSummary(S).total}`], ['shifts', st.shifts || 0]] };
-  }
+  /** The name on the save, for the welcome message. */
+  careerSnapshot(S) { return { name: S.profile?.name || 'Nurse' }; }
   settingsQuick() { const m = modal({ title: 'Settings', cls: 'narrow' }); const q = h('div.chips', ['low', 'medium', 'high', 'ultra'].map((k) => h('span.chip' + (this.world.engine.qualityName === k ? '.on' : ''), { onclick: (e) => { [...q.children].forEach((x) => x.classList.remove('on')); e.target.classList.add('on'); this.world.engine.setQuality(k); } }, k))); m.body.append(h('b', 'Graphics quality'), h('div', { style: { height: '8px' } }), q); }
 
   async newCareer() {
@@ -497,7 +487,7 @@ class Game {
       store.addProcedure(id); store.recordAnswer({ id: null, d: 2, cat: 'Clinical Skills Stations' }, res.quality >= 0.7, res.quality); store.advance(proc.mins);
       toast(`${proc.name}: ${Math.round(res.quality * 100)}%${res.notes?.[0] ? ' — ' + res.notes[0] : ''}`, res.quality >= 0.7 ? 'good' : 'warn', 5000);
     };
-    m.body.append(h('button.btn.primary', { style: { marginBottom: '10px' }, onclick: () => { m.close(); practiceRooms(store); } }, '🧪 Procedure Practice Rooms — clinical skills stations'), h('p.small.mute', 'Or practise a procedure on the manikin. Each counts toward your procedure requirement.'), h('div.col', Object.entries(PROCEDURES).map(([id, p]) => h('button.btn.small', { style: { justifyContent: 'space-between' }, onclick: () => go(id) }, p.name, h('span.mute', `${p.mins} min`)))),
+    m.body.append(h('button.btn.primary', { style: { marginBottom: '10px' }, onclick: () => { m.close(); practiceRooms(store); } }, '🧪 Procedure Practice Rooms — clinical skills stations'), h('button.btn', { style: { marginBottom: '10px' }, onclick: () => { m.close(); this.openTablet('equipment'); } }, '🩺 Equipment & Machines — library and practice'), h('p.small.mute', 'Or practise a procedure on the manikin. Each counts toward your procedure requirement.'), h('div.col', Object.entries(PROCEDURES).map(([id, p]) => h('button.btn.small', { style: { justifyContent: 'space-between' }, onclick: () => go(id) }, p.name, h('span.mute', `${p.mins} min`)))),
       h('button.btn.primary', { style: { marginTop: '12px' }, onclick: () => { m.close(); this.runModule('stations'); } }, 'Clinical skills stations (question set)'));
   }
   reception() {
