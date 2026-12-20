@@ -3,12 +3,13 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Become A Consultant \u2014 a 3D clinical career simulation and exam-prep game (Nurse Plus pathway).",
+  "description": "Become A Consultant — a 3D clinical career simulation and exam-prep game (Nurse Plus pathway).",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "bank:stats": "node scripts/bank-stats.mjs"
+    "bank:stats": "node scripts/bank-stats.mjs",
+    "verify": "node scripts/verify-content.mjs"
   },
   "dependencies": {
     "three": "^0.187.0"

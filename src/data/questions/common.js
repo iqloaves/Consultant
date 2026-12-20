@@ -108,7 +108,8 @@ export function num(id, meta, stem, value, unit, dp, errors, rat) {
 }
 export function fmtNum(v, dp) {
   const x = Math.round(v * Math.pow(10, dp)) / Math.pow(10, dp);
-  return dp === 0 ? String(Math.round(x)) : x.toFixed(dp).replace(/\.?0+$/, (m) => (m.startsWith('.') ? '' : m));
+  // Never a trailing zero (7.5 mg, not 7.50 mg): a misread decimal is a 10-fold dose error.
+  return dp === 0 ? String(Math.round(x)) : x.toFixed(dp).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
 }
 export const clampD = (d) => Math.max(1, Math.min(4, d));
 
