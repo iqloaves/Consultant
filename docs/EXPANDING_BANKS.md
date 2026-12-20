@@ -3,7 +3,7 @@
 When the instruction is **"expand banks"**, grow *every* bank together — the
 hand-written cores, the knowledge bases the generators draw from, and the
 generators themselves — so all domains and all four difficulty tiers grow in
-step. Item styles mirror the main international licensure, board-CBT and
+step. Item styles mirror the main international licensure, computer-based board and
 clinical-station formats. **No trademarked exam names appear anywhere in the
 game.** Use only the generic labels: *Licensure-style*, *Board CBT-style* and
 *Clinical Station-style*.
