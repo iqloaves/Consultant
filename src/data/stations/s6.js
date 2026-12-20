@@ -17,14 +17,14 @@ v Infected wound >> Take a swab after cleansing and escalate; consider an antimi
 v Cavity wound >> Loosely pack with a ribbon or cavity dressing to avoid pressure | Cavity dressing
 v Wound with a drain >> Dress the drain site separately and secure the drain
 
-## Removing sutures | 8 | Sterile dressing pack; Stitch cutter; Sterile forceps; Steri-strips; Sterile saline; Sharps bin
+## Removing sutures | 8 | Sterile dressing pack; Stitch cutter; Sterile forceps; Adhesive skin closure strips; Sterile saline; Sharps bin
 ? Remove alternate sutures from {name}’s wound.
 @intro @hh @tray
 - Check the wound has healed and the prescription for removal >> Early removal risks dehiscence
 - Lift the knot with forceps and cut close to the skin >> Avoids pulling contaminated suture through the wound
 - Pull the suture through towards the wound >> Prevents opening the wound
 @sharps
-- Apply steri-strips if gaps appear >> Support the wound edges
+- Apply adhesive skin closure strips if gaps appear >> Support the wound edges
 @close @doc
 v Alternate removal >> Remove every other suture first and check healing
 v Continuous subcuticular suture >> Cut one end and pull out from the other
@@ -34,7 +34,7 @@ v Continuous subcuticular suture >> Cut one end and pull out from the other
 @intro @hh @tray
 - Place the remover under the middle of the staple and squeeze fully >> Bends the staple so the legs lift out
 - Lift the staple out vertically >> Reduces pain and tissue damage
-- Apply steri-strips if needed >> Supports healing edges
+- Apply adhesive skin closure strips if needed >> Supports healing edges
 @sharps @close @doc
 v Long abdominal wound >> Remove alternate staples first and review
 

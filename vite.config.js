@@ -41,6 +41,8 @@ export default defineConfig({
     rollupOptions: { output: { manualChunks(id) {
       if (id.includes('node_modules/three')) return 'engine';
       if (id.includes('/src/data/lite/')) return 'conditions'; // loaded after the menu shows
+      if (/\/src\/data\/stations\/(s\d+|files)\.js/.test(id)) return 'stations'; // opened on demand
+      if (/\/src\/data\/equipment\/(e\d+|files)\.js/.test(id)) return 'equipment'; // opened on demand
       if (id.includes('/src/data/questions/')) return 'bank';
       if (id.includes('/src/data/')) return 'data';
       if (id.includes('/src/world/')) return 'world';
